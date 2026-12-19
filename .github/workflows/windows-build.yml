@@ -78,8 +78,27 @@ jobs:
           Get-Process lume-merged -ErrorAction SilentlyContinue |
             Format-Table Id, ProcessName, MainWindowTitle, @{n='MemMB';e={[math]::Round($_.WorkingSet64/1MB)}} |
             Out-String | Write-Host
-          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
           Write-Host 'Smoke test passed.'
+
+      - name: Screenshot desktop
+        if: always()
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g=[System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$PWD\screenshot.png")
+          Write-Host "Screenshot saved $($b.Width)x$($b.Height)"
+
+      - name: Upload screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshot
+          path: screenshot.png
+          if-no-files-found: ignore
 
       - name: Collect panic log
         if: failure()
