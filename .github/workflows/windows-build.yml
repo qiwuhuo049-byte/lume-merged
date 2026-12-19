@@ -89,7 +89,17 @@ jobs:
         shell: pwsh
         run: |
           (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep -Seconds 2
+          Add-Type -Name Win32 -Namespace Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);'
+          Get-Process lume-merged -ErrorAction SilentlyContinue | ForEach-Object {
+            if ($_.MainWindowHandle -ne 0) {
+              [Native.Win32]::ShowWindow($_.MainWindowHandle, 9) | Out-Null
+              [Native.Win32]::SetWindowPos($_.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x43) | Out-Null
+            }
+          }
+          Get-Process | Where-Object { $_.MainWindowTitle -like '*System Properties*' } | ForEach-Object { $_.CloseMainWindow() | Out-Null }
           Start-Sleep -Seconds 3
+          Get-Process lume-merged -ErrorAction SilentlyContinue | Format-Table Id,MainWindowTitle,MainWindowHandle | Out-String | Write-Host
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
