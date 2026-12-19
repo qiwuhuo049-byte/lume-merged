@@ -67,7 +67,6 @@ jobs:
                                 "$env:ProgramFiles\Lume Merged\lume-merged.exe" `
                    -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Error 'lume-merged.exe not found after install'; exit 1 }
-          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           Write-Host "Launching $($exe.FullName)..."
           $proc = Start-Process $exe.FullName -PassThru
@@ -81,7 +80,6 @@ jobs:
           Get-Process lume-merged -ErrorAction SilentlyContinue |
             Format-Table Id, ProcessName, MainWindowTitle, @{n='MemMB';e={[math]::Round($_.WorkingSet64/1MB)}} |
             Out-String | Write-Host
-          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
           Write-Host 'Smoke test passed.'
 
       - name: Screenshot desktop
