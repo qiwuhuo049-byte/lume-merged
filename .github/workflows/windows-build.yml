@@ -88,6 +88,8 @@ jobs:
         if: always()
         shell: pwsh
         run: |
+          (New-Object -ComObject Shell.Application).MinimizeAll()
+          Start-Sleep -Seconds 3
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
