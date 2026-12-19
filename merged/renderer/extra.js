@@ -1,0 +1,106 @@
+// Merged edition extras: data chips (Bluetooth battery / dorm electricity /
+// phone & watch / exam countdown), island quota, do-not-disturb, organize plan,
+// screenshot. Polls Rust cmd_get_extra_data every 60s (low memory / low CPU).
+(() => {
+  const api = () => window.dockAPI || {};
+  const $ = (id) => document.querySelector(id);
+  let dnd = false;
+
+  function chip(id, text, title) {
+    const el = $(id);
+    if (!el) return;
+    if (!text) { el.hidden = true; return; }
+    el.hidden = false;
+    el.textContent = text;
+    if (title) el.title = title;
+  }
+
+  function render(d) {
+    if (!d) return;
+    dnd = d.dnd === true;
+    const bt = (d.bluetooth || [])
+      .filter((b) => b.battery != null)
+      .map((b) => `${shortName(b.name)} ${b.battery}%`)
+      .join(' · ');
+    chip('#extraBtChip', bt ? `🎧 ${bt}` : '', '蓝牙外设电量（鼠标/键盘/耳机切蓝牙后显示）');
+    chip('#extraDormChip',
+      d.dormKwh != null ? `宿舍电 ${Number(d.dormKwh).toFixed(1)}度` : '',
+      d.dormUpdated ? `宿舍剩余电量，更新于 ${d.dormUpdated}` : '宿舍剩余电量');
+    const dormEl = $('#extraDormChip');
+    if (dormEl) dormEl.classList.toggle('is-low', d.dormKwh != null && d.dormKwh < 10);
+    const pw = [
+      d.phoneBattery != null ? `手机 ${d.phoneBattery}%` : '',
+      d.watchBattery != null ? `手表 ${d.watchBattery}%` : '',
+    ].filter(Boolean).join(' · ');
+    chip('#extraPhoneChip', pw ? `📱 ${pw}` : '', '手机/手表电量（由 Miku 维护数据文件）');
+    const exam = (d.exams || []).find((e) => e.daysLeft != null && e.daysLeft >= 0);
+    chip('#extraExamChip',
+      exam ? `${exam.name} ${exam.daysLeft}天` : '',
+      exam ? `${exam.name}：${exam.date}，还有 ${exam.daysLeft} 天` : '');
+    const q = d.quota;
+    chip('#tbQuotaChip',
+      q && (q.remainingText || q.resetDate)
+        ? `Miku ${q.remainingText || ''}${q.resetDate ? ` · ${q.resetDate}重置` : ''}`.trim()
+        : '',
+      'Miku 额度（数据由主聊天维护）');
+    // Desktop widgets window
+    const examW = $('#widgetExam');
+    if (examW) examW.textContent = exam ? `考试倒计时：${exam.name} 还有 ${exam.daysLeft} 天（${exam.date}）` : '考试倒计时：暂无数据';
+    const dormW = $('#widgetDorm');
+    if (dormW) dormW.textContent = d.dormKwh != null ? `宿舍电量：${Number(d.dormKwh).toFixed(1)} 度` : '宿舍电量：--';
+    const quotaW = $('#widgetQuota');
+    if (quotaW) quotaW.textContent = q ? `Miku 额度：${q.remainingText || '--'}${q.resetDate ? ` · ${q.resetDate} 重置` : ''}` : 'Miku 额度：--';
+    const btW = $('#widgetBt');
+    if (btW) btW.textContent = bt ? `外设电量：${bt}` : '外设电量：--（蓝牙连接后显示）';
+    const dndBtn = $('#extraDndBtn');
+    if (dndBtn) {
+      dndBtn.textContent = dnd ? '🌙 勿扰中' : '🌙 勿扰';
+      dndBtn.classList.toggle('is-on', dnd);
+    }
+  }
+
+  function shortName(name) {
+    const n = String(name || '').trim();
+    if (/mouse|snake/i.test(n)) return '鼠标';
+    if (/keyboard|8bitdo/i.test(n)) return '键盘';
+    if (/edifier|head|buds|air/i.test(n)) return '耳机';
+    return n.slice(0, 8);
+  }
+
+  async function refresh() {
+    try { render(await api().getExtraData?.()); } catch (e) { try { api().reportRuntimeError?.('extra:data', e?.message || String(e)); } catch {} }
+  }
+
+  function renderCalendar() {
+    const grid = $('#widgetCalGrid'); const title = $('#widgetMonth');
+    if (!grid || !title) return;
+    const now = new Date(); const y = now.getFullYear(); const m = now.getMonth();
+    title.textContent = `${y} 年 ${m + 1} 月`;
+    const first = new Date(y, m, 1).getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    let html = ['日','一','二','三','四','五','六'].map((d) => `<span class="dow">${d}</span>`).join('');
+    for (let i = 0; i < first; i++) html += '<span></span>';
+    for (let d = 1; d <= days; d++) html += `<span class="${d === now.getDate() ? 'today' : ''}">${d}</span>`;
+    grid.innerHTML = html;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    $('#extraStartBtn')?.addEventListener('click', () => { void api().openWinXMenu?.(); });
+    $('#extraSearchBtn')?.addEventListener('click', () => { void api().openLauncherFromBar?.(); });
+    $('#extraDndBtn')?.addEventListener('click', async () => {
+      try { dnd = await api().setDnd?.(!dnd); } catch {}
+      void refresh();
+    });
+    $('#extraOrganizeBtn')?.addEventListener('click', async () => {
+      try {
+        const r = await api().desktopOrganizePlan?.();
+        if (r?.path) alert(`桌面整理方案已生成（未移动任何文件）：\n${r.path}\n确认后让 Miku 执行。`);
+      } catch {}
+    });
+    $('#extraShotBtn')?.addEventListener('click', () => { void api().screenshot?.(); });
+    $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
+    renderCalendar();
+    // Delay first data poll so dock startup is never blocked by extras.
+    setTimeout(() => { void refresh(); setInterval(refresh, 60000); }, 4000);
+  });
+})();

@@ -1,0 +1,201 @@
+const path = require('node:path');
+
+function isLocalAbsolutePath(value, platform = process.platform) {
+  if (typeof value !== 'string' || !value.trim() || value.length > 4096 || /[\x00-\x1f\x7f]/.test(value)) return false;
+  const trimmed = value.trim();
+  if (platform === 'win32') return /^(?:[a-z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/i.test(trimmed);
+  return path.posix.isAbsolute(trimmed);
+}
+
+function canRevealTarget(target, { platform = process.platform } = {}) {
+  if (!isLocalAbsolutePath(target, platform)) return false;
+  const trimmed = target.trim();
+  if (/^(?:apps-folder:|https?:|mailto:|ms-[a-z\d-]+:|file:)/i.test(trimmed)) return false;
+  return true;
+}
+
+// Resolve a local file/folder path for "Show in Explorer". For .lnk shortcuts
+// (including collected copies in userData/Shortcuts), prefer the real target
+// when it exists locally, and fall back to the shortcut file itself.
+function resolveRevealPath(target, { platform = process.platform, readShortcutLink = null, existsSync = null } = {}) {
+  if (!canRevealTarget(target, { platform })) {
+    return { ok: false, message: '该入口不是本地文件或文件夹，无法打开所在位置' };
+  }
+  const trimmed = target.trim();
+  const exists = typeof existsSync === 'function' ? file => { try { return Boolean(existsSync(file)); } catch { return false; } } : () => true;
+
+  if (platform === 'win32' && /\.lnk$/i.test(trimmed) && typeof readShortcutLink === 'function') {
+    try {
+      const details = readShortcutLink(trimmed);
+      const linked = typeof details?.target === 'string' ? details.target.trim() : '';
+      if (canRevealTarget(linked, { platform }) && exists(linked)) {
+        return { ok: true, path: linked, resolvedFromShortcut: true };
+      }
+    } catch { /* Fall back to the shortcut itself when readable. */ }
+  }
+
+  if (!exists(trimmed)) {
+    return { ok: false, message: '找不到该文件或文件夹，可能已被移动或删除' };
+  }
+  return { ok: true, path: trimmed, resolvedFromShortcut: false };
+}
+
+function buildDockContextMenuTemplate(descriptor, { platform = process.platform, onSelect = () => {} } = {}) {
+  const kind = descriptor?.kind;
+  const isEn = descriptor?.lang === 'en-US';
+  const L = (zh, en) => (isEn ? en : zh);
+  const pick = action => () => onSelect(action);
+
+  if (kind === 'separator') {
+    return [{ label: L('移除分隔线', 'Remove Divider'), click: pick('remove-separator') }];
+  }
+  if (kind === 'group') {
+    return [
+      { label: L('打开分组', 'Open Group'), click: pick('open-group') },
+      { label: L('重命名分组…', 'Rename Group…'), click: pick('rename-group') },
+      { label: L('解散分组（移回程序坞）', 'Ungroup (Return to Dock)'), click: pick('ungroup') },
+      { type: 'separator' },
+      { label: L('更换图标…', 'Change Icon…'), click: pick('edit-icon') },
+      { label: L('移除分组', 'Remove Group'), click: pick('unpin') },
+    ];
+  }
+  if (kind === 'recycle-bin') {
+    return [
+      { label: L('打开回收站', 'Open Recycle Bin'), click: pick('open-recycle-bin') },
+      { label: L('清空回收站…', 'Empty Recycle Bin…'), click: pick('empty-recycle-bin') },
+      { type: 'separator' },
+      { label: L('更换图标…', 'Change Icon…'), click: pick('edit-icon') },
+    ];
+  }
+  if (kind === 'removable-drive') {
+    return [
+      { label: L('打开可移动磁盘', 'Open Removable Drive'), click: pick('open-drive') },
+      { type: 'separator' },
+      { label: L('⏏ 安全弹出磁盘', 'Eject Drive Safely'), click: pick('eject-drive') },
+    ];
+  }
+  if (kind === 'apps') {
+    return [
+      { label: L('打开全部应用', 'Open All Apps'), click: pick('open-apps') },
+      { type: 'separator' },
+      { label: L('更换图标…', 'Change Icon…'), click: pick('edit-icon') },
+    ];
+  }
+  if (kind === 'settings') {
+    const items = [
+      { label: L('打开程序坞设置', 'Open Dock Settings'), click: pick('open-settings') },
+    ];
+    const profiles = Array.isArray(descriptor?.profiles) ? descriptor.profiles.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string').slice(0, 6) : [];
+    if (profiles.length > 1) {
+      items.push({ type: 'separator' });
+      for (const p of profiles) {
+        const prefix = p.active ? '● ' : '  ';
+        items.push({ label: `${prefix}${L('场景：', 'Profile: ')}${p.name.slice(0, 24)}`, click: pick(`switch-profile:${p.id}`) });
+      }
+    }
+    items.push(
+      { type: 'separator' },
+      { label: L('更换图标…', 'Change Icon…'), click: pick('edit-icon') },
+    );
+    return items;
+  }
+  if (kind === 'running-app') {
+    const target = typeof descriptor?.target === 'string' ? descriptor.target.trim() : '';
+    const windows = Array.isArray(descriptor?.windows) ? descriptor.windows.filter(w => w && typeof w.hwnd === 'string' && /^\d{1,20}$/.test(w.hwnd)).slice(0, 6) : [];
+    const items = [];
+    if (windows.length) {
+      for (const w of windows) {
+        const rawTitle = typeof w.title === 'string' ? w.title.replace(/[\x00-\x1f\x7f]/g, ' ').trim() : '';
+        const clipped = rawTitle.length > 42 ? rawTitle.slice(0, 41) + '…' : (rawTitle || L('未命名窗口', 'Untitled Window'));
+        const prefix = w.active ? '● ' : (w.minimized ? '○ ' : '  ');
+        items.push({ label: `${prefix}${clipped}${w.minimized ? L('（已最小化）', ' (Minimized)') : ''}`, click: pick(`focus-window:${w.hwnd}`) });
+      }
+      items.push({ type: 'separator' });
+    }
+    items.push({ label: L('固定到程序坞', 'Pin to Dock'), click: pick('pin-running') });
+    if (target) {
+      items.push({ label: L('新建窗口', 'New Window'), click: pick('open-running') });
+    }
+    if (canRevealTarget(target, { platform })) {
+      items.push({
+        label: platform === 'win32'
+          ? L('在资源管理器中显示', 'Show in Explorer')
+          : L('打开文件所在位置', 'Reveal in Folder'),
+        click: pick('reveal-running'),
+      });
+    }
+    if (windows.length) {
+      items.push(
+        { type: 'separator' },
+        {
+          label: windows.length > 1
+            ? (isEn ? `Close All Windows (${windows.length})` : `关闭全部窗口 (${windows.length})`)
+            : L('关闭窗口', 'Close Window'),
+          click: pick('close-all-windows'),
+        },
+      );
+    }
+    return items;
+  }
+  if (kind === 'item') {
+    const target = typeof descriptor?.target === 'string' ? descriptor.target.trim() : '';
+    const windows = Array.isArray(descriptor?.windows) ? descriptor.windows.filter(w => w && typeof w.hwnd === 'string' && /^\d{1,20}$/.test(w.hwnd)).slice(0, 6) : [];
+    const items = [];
+    if (windows.length) {
+      for (const w of windows) {
+        const rawTitle = typeof w.title === 'string' ? w.title.replace(/[\x00-\x1f\x7f]/g, ' ').trim() : '';
+        const clipped = rawTitle.length > 42 ? rawTitle.slice(0, 41) + '…' : (rawTitle || L('未命名窗口', 'Untitled Window'));
+        const prefix = w.active ? '● ' : (w.minimized ? '○ ' : '  ');
+        items.push({ label: `${prefix}${clipped}${w.minimized ? L('（已最小化）', ' (Minimized)') : ''}`, click: pick(`focus-window:${w.hwnd}`) });
+      }
+      items.push({ type: 'separator' });
+      items.push({ label: L('新建窗口', 'New Window'), click: pick('open') });
+    } else {
+      items.push({ label: L('打开', 'Open'), click: pick('open') });
+    }
+    if (canRevealTarget(target, { platform })) {
+      items.push({
+        label: platform === 'win32'
+          ? L('在资源管理器中显示', 'Show in Explorer')
+          : L('打开文件所在位置', 'Reveal in Folder'),
+        click: pick('reveal'),
+      });
+    }
+    items.push({ type: 'separator' });
+    if (Array.isArray(descriptor?.groups)) {
+      const groups = descriptor.groups
+        .filter(g => g && typeof g.id === 'string' && typeof g.name === 'string')
+        .slice(0, 12);
+      const groupSubmenu = groups.map(g => ({
+        label: g.name.slice(0, 32),
+        click: pick(`move-to-group:${g.id}`),
+      }));
+      if (groupSubmenu.length) groupSubmenu.push({ type: 'separator' });
+      groupSubmenu.push({ label: L('新建分组并移入…', 'New Group & Move…'), click: pick('move-to-new-group') });
+      items.push({ label: L('移入分组', 'Move to Group'), submenu: groupSubmenu });
+    }
+    items.push(
+      { label: L('更换图标…', 'Change Icon…'), click: pick('edit-icon') },
+      { label: L('取消固定', 'Unpin'), click: pick('unpin') },
+    );
+    if (windows.length) {
+      items.push(
+        { type: 'separator' },
+        {
+          label: windows.length > 1
+            ? (isEn ? `Close All Windows (${windows.length})` : `关闭全部窗口 (${windows.length})`)
+            : L('关闭窗口', 'Close Window'),
+          click: pick('close-all-windows'),
+        },
+      );
+    }
+    return items;
+  }
+  return [];
+}
+
+module.exports = {
+  canRevealTarget,
+  resolveRevealPath,
+  buildDockContextMenuTemplate,
+};

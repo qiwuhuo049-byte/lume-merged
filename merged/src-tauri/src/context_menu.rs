@@ -1,0 +1,368 @@
+use serde::{Deserialize, Serialize};
+use tauri::menu::{Menu, MenuItem, PredefinedMenuItem, Submenu};
+use tauri::{AppHandle, WebviewWindow};
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextWindowEntry {
+    pub hwnd: String,
+    pub title: Option<String>,
+    pub active: Option<bool>,
+    pub minimized: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextProfileEntry {
+    pub id: String,
+    pub name: String,
+    pub active: Option<bool>,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextGroupEntry {
+    pub id: String,
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextMenuDescriptor {
+    pub kind: String,
+    pub target: Option<String>,
+    pub windows: Option<Vec<ContextWindowEntry>>,
+    pub profiles: Option<Vec<ContextProfileEntry>>,
+    pub groups: Option<Vec<ContextGroupEntry>>,
+    pub taskbar_hidden: Option<bool>,
+    pub lang: Option<String>,
+    pub x: Option<f64>,
+    pub y: Option<f64>,
+    pub is_physical: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContextMenuResult {
+    pub action: Option<String>,
+}
+
+fn can_reveal(target: &str) -> bool {
+    let t = target.trim();
+    if t.is_empty()
+        || t.starts_with("apps-folder:")
+        || t.starts_with("http://")
+        || t.starts_with("https://")
+        || t.starts_with("ms-")
+        || t.starts_with("mailto:")
+    {
+        return false;
+    }
+    let bytes = t.as_bytes();
+    (bytes.len() >= 3 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' && (bytes[2] == b'\\' || bytes[2] == b'/'))
+        || t.starts_with("\\\\")
+        || t.starts_with('/')
+}
+
+fn clip_title(raw: &str, is_en: bool) -> String {
+    let clean = crate::win_windows::clean_title(raw, 42);
+    if clean.is_empty() {
+        if is_en { "Untitled Window" } else { "未命名窗口" }.into()
+    } else if clean.chars().count() >= 42 {
+        format!("{}…", clean.chars().take(41).collect::<String>())
+    } else {
+        clean
+    }
+}
+
+pub fn build_context_menu(
+    app: &AppHandle,
+    descriptor: &ContextMenuDescriptor,
+    recent_docs: &[crate::win_recent::RecentDocEntry],
+) -> tauri::Result<Option<Menu<tauri::Wry>>> {
+    let is_en = descriptor.lang.as_deref() == Some("en-US");
+    let tr = |zh: &'static str, en: &'static str| -> &'static str {
+        if is_en { en } else { zh }
+    };
+    let menu = Menu::new(app)?;
+    let add = |id: &str, label: &str| -> tauri::Result<()> {
+        let item = MenuItem::with_id(app, id, label, true, None::<&str>)?;
+        menu.append(&item)
+    };
+    let sep = || -> tauri::Result<()> {
+        let s = PredefinedMenuItem::separator(app)?;
+        menu.append(&s)
+    };
+
+    let target = descriptor.target.as_deref().unwrap_or("").trim();
+    let windows: Vec<&ContextWindowEntry> = descriptor
+        .windows
+        .as_deref()
+        .unwrap_or(&[])
+        .iter()
+        .filter(|w| crate::win_windows::is_valid_hwnd(&w.hwnd))
+        .take(6)
+        .collect();
+
+    match descriptor.kind.as_str() {
+        "separator" => {
+            add("ctx:remove-separator", tr("移除分隔线", "Remove Divider"))?;
+        }
+        "group" => {
+            add("ctx:open-group", tr("打开分组", "Open Group"))?;
+            add("ctx:rename-group", tr("重命名分组…", "Rename Group…"))?;
+            add("ctx:ungroup", tr("解散分组（移回程序坞）", "Ungroup (Return to Dock)"))?;
+            sep()?;
+            add("ctx:edit-icon", tr("更换图标…", "Change Icon…"))?;
+            add("ctx:unpin", tr("移除分组", "Remove Group"))?;
+        }
+        "recycle-bin" => {
+            add("ctx:open-recycle-bin", tr("打开回收站", "Open Recycle Bin"))?;
+            add("ctx:empty-recycle-bin", tr("清空回收站…", "Empty Recycle Bin…"))?;
+            sep()?;
+            add("ctx:edit-icon", tr("更换图标…", "Change Icon…"))?;
+        }
+        "removable-drive" => {
+            add("ctx:open-drive", tr("打开可移动磁盘", "Open Removable Drive"))?;
+            sep()?;
+            add("ctx:eject-drive", tr("⏏ 安全弹出磁盘", "Eject Drive Safely"))?;
+        }
+        "tray-app" => {
+            add("ctx:wake-tray-app", tr("打开 / 唤起窗口", "Show Window"))?;
+            add(
+                "ctx:native-tray-menu",
+                tr("呼出原软件托盘菜单", "Open App Native Tray Menu"),
+            )?;
+            if !target.is_empty() {
+                add("ctx:pin-tray-app", tr("固定到程序坞", "Pin to Dock"))?;
+            }
+            if can_reveal(target) {
+                add("ctx:reveal-tray-app", tr("在资源管理器中显示", "Show in Explorer"))?;
+            }
+            sep()?;
+            add(
+                "ctx:hide-tray-app",
+                tr("从托盘区隐藏此应用", "Hide From Dock Tray"),
+            )?;
+            if !target.is_empty() && !crate::win_windows::is_protected_quit_target(target) {
+                add("ctx:quit-tray-app", tr("退出此后台程序", "Quit Background App"))?;
+            }
+            sep()?;
+            add(
+                "ctx:open-tray-overflow",
+                tr("展开系统隐藏托盘 (Win+B)", "Open System Hidden Tray (Win+B)"),
+            )?;
+        }
+        "tray-folder" => {
+            add("ctx:open-tray-drawer", tr("打开后台托盘面板", "Open Background Tray Drawer"))?;
+            add(
+                "ctx:toggle-tray-badge",
+                tr("显示 / 隐藏数量角标", "Show / Hide Count Badge"),
+            )?;
+            add(
+                "ctx:toggle-tray-mode",
+                tr("切换为在 Dock 平铺展开", "Switch to Expanded Tray Icons"),
+            )?;
+            sep()?;
+            add(
+                "ctx:open-tray-overflow",
+                tr("展开系统隐藏托盘 (Win+B)", "Open System Hidden Tray (Win+B)"),
+            )?;
+        }
+        "apps" => {
+            add("ctx:open-apps", tr("打开全部应用", "Open All Apps"))?;
+            add("ctx:open-winx-menu", tr("Windows 系统快捷菜单 (Win+X)", "Windows Power Menu (Win+X)"))?;
+            sep()?;
+            add("ctx:edit-icon", tr("更换图标…", "Change Icon…"))?;
+        }
+        "settings" => {
+            add("ctx:open-settings", tr("打开程序坞设置", "Open Dock Settings"))?;
+            add("ctx:open-winx-menu", tr("Windows 系统快捷菜单 (Win+X)", "Windows Power Menu (Win+X)"))?;
+            add("ctx:open-task-view", tr("任务视图 / 虚拟桌面 (Win+Tab)", "Task View / Virtual Desktops (Win+Tab)"))?;
+            if descriptor.taskbar_hidden == Some(true) {
+                add("ctx:restore-taskbar", tr("恢复显示 Windows 任务栏", "Restore Windows Taskbar"))?;
+            }
+            let profiles = descriptor.profiles.as_deref().unwrap_or(&[]);
+            if profiles.len() > 1 {
+                sep()?;
+                for p in profiles.iter().take(6) {
+                    let prefix = if p.active == Some(true) { "● " } else { "  " };
+                    let label = format!("{prefix}{}{}", tr("场景：", "Profile: "), clip_title(&p.name, is_en));
+                    add(&format!("ctx:switch-profile:{}", p.id), &label)?;
+                }
+            }
+            sep()?;
+            add("ctx:edit-icon", tr("更换图标…", "Change Icon…"))?;
+        }
+        "running-app" => {
+            if !windows.is_empty() {
+                for w in &windows {
+                    let prefix = if w.active == Some(true) {
+                        "● "
+                    } else if w.minimized == Some(true) {
+                        "○ "
+                    } else {
+                        "  "
+                    };
+                    let suffix = if w.minimized == Some(true) {
+                        tr("（已最小化）", " (Minimized)")
+                    } else {
+                        ""
+                    };
+                    let title = clip_title(w.title.as_deref().unwrap_or(""), is_en);
+                    add(
+                        &format!("ctx:focus-window:{}", w.hwnd),
+                        &format!("{prefix}{title}{suffix}"),
+                    )?;
+                }
+                sep()?;
+            }
+            add("ctx:pin-running", tr("固定到程序坞", "Pin to Dock"))?;
+            if !target.is_empty() {
+                add("ctx:open-running", tr("新建窗口", "New Window"))?;
+            }
+            if can_reveal(target) {
+                add("ctx:reveal-running", tr("在资源管理器中显示", "Show in Explorer"))?;
+            }
+            if !recent_docs.is_empty() {
+                let recent_sub = Submenu::new(app, tr("最近打开", "Recent"), true)?;
+                for (idx, doc) in recent_docs.iter().take(5).enumerate() {
+                    let prefix = if doc.is_dir { "📁 " } else { "" };
+                    let r_item = MenuItem::with_id(
+                        app,
+                        &format!("ctx:open-recent:{idx}"),
+                        format!("{prefix}{}", clip_title(&doc.name, is_en)),
+                        true,
+                        None::<&str>,
+                    )?;
+                    recent_sub.append(&r_item)?;
+                }
+                menu.append(&recent_sub)?;
+            }
+            if !windows.is_empty() {
+                sep()?;
+                let label = if windows.len() > 1 {
+                    if is_en {
+                        format!("Close All Windows ({})", windows.len())
+                    } else {
+                        format!("关闭全部窗口 ({})", windows.len())
+                    }
+                } else {
+                    tr("关闭窗口", "Close Window").to_string()
+                };
+                add("ctx:close-all-windows", &label)?;
+            }
+        }
+        "item" => {
+            if !windows.is_empty() {
+                for w in &windows {
+                    let prefix = if w.active == Some(true) {
+                        "● "
+                    } else if w.minimized == Some(true) {
+                        "○ "
+                    } else {
+                        "  "
+                    };
+                    let suffix = if w.minimized == Some(true) {
+                        tr("（已最小化）", " (Minimized)")
+                    } else {
+                        ""
+                    };
+                    let title = clip_title(w.title.as_deref().unwrap_or(""), is_en);
+                    add(
+                        &format!("ctx:focus-window:{}", w.hwnd),
+                        &format!("{prefix}{title}{suffix}"),
+                    )?;
+                }
+                sep()?;
+                add("ctx:open", tr("新建窗口", "New Window"))?;
+            } else {
+                add("ctx:open", tr("打开", "Open"))?;
+            }
+            if can_reveal(target) {
+                add("ctx:reveal", tr("在资源管理器中显示", "Show in Explorer"))?;
+            }
+            if !recent_docs.is_empty() {
+                let recent_sub = Submenu::new(app, tr("最近打开", "Recent"), true)?;
+                for (idx, doc) in recent_docs.iter().take(5).enumerate() {
+                    let prefix = if doc.is_dir { "📁 " } else { "" };
+                    let r_item = MenuItem::with_id(
+                        app,
+                        &format!("ctx:open-recent:{idx}"),
+                        format!("{prefix}{}", clip_title(&doc.name, is_en)),
+                        true,
+                        None::<&str>,
+                    )?;
+                    recent_sub.append(&r_item)?;
+                }
+                menu.append(&recent_sub)?;
+            }
+            sep()?;
+            if let Some(groups) = descriptor.groups.as_deref() {
+                let group_submenu = Submenu::new(app, tr("移入分组", "Move to Group"), true)?;
+                for g in groups.iter().take(12) {
+                    let g_item = MenuItem::with_id(
+                        app,
+                        &format!("ctx:move-to-group:{}", g.id),
+                        clip_title(&g.name, is_en),
+                        true,
+                        None::<&str>,
+                    )?;
+                    group_submenu.append(&g_item)?;
+                }
+                if !groups.is_empty() {
+                    let g_sep = PredefinedMenuItem::separator(app)?;
+                    group_submenu.append(&g_sep)?;
+                }
+                let new_group_item = MenuItem::with_id(
+                    app,
+                    "ctx:move-to-new-group",
+                    tr("新建分组并移入…", "New Group & Move…"),
+                    true,
+                    None::<&str>,
+                )?;
+                group_submenu.append(&new_group_item)?;
+                menu.append(&group_submenu)?;
+            }
+            add("ctx:edit-icon", tr("更换图标…", "Change Icon…"))?;
+            add("ctx:unpin", tr("取消固定", "Unpin"))?;
+            if !windows.is_empty() {
+                sep()?;
+                let label = if windows.len() > 1 {
+                    if is_en {
+                        format!("Close All Windows ({})", windows.len())
+                    } else {
+                        format!("关闭全部窗口 ({})", windows.len())
+                    }
+                } else {
+                    tr("关闭窗口", "Close Window").to_string()
+                };
+                add("ctx:close-all-windows", &label)?;
+            }
+        }
+        _ => return Ok(None),
+    }
+
+    Ok(Some(menu))
+}
+
+pub fn popup_menu(
+    win: &WebviewWindow,
+    menu: &Menu<tauri::Wry>,
+    x: Option<f64>,
+    y: Option<f64>,
+    is_physical: bool,
+) -> tauri::Result<()> {
+    if let (Some(px), Some(py)) = (x, y) {
+        if px.is_finite() && py.is_finite() {
+            if is_physical {
+                return win.popup_menu_at(
+                    menu,
+                    tauri::PhysicalPosition::new(px.round() as i32, py.round() as i32),
+                );
+            }
+            return win.popup_menu_at(menu, tauri::LogicalPosition::new(px, py));
+        }
+    }
+    win.popup_menu(menu)
+}

@@ -1,0 +1,148 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const {
+  canRevealTarget,
+  resolveRevealPath,
+  buildDockContextMenuTemplate,
+} = require('../dock-context-menu');
+
+test('canRevealTarget allows local absolute paths and rejects URLs, UWP IDs and short commands', () => {
+  for (const valid of ['C:\\Program Files\\App\\app.exe', 'D:/Docs/report.pdf', '\\\\server\\share\\file.txt']) {
+    assert.equal(canRevealTarget(valid, { platform: 'win32' }), true, valid);
+  }
+  for (const invalid of [
+    '', null, 'https://example.com', 'ms-calendar:', 'apps-folder:Vendor.App!Main',
+    'wt.exe', 'notepad.exe', 'relative\\path.exe', 'C:\\bad\npath.exe',
+  ]) {
+    assert.equal(canRevealTarget(invalid, { platform: 'win32' }), false, String(invalid));
+  }
+});
+
+test('resolveRevealPath prefers real .lnk target when present and falls back cleanly', () => {
+  const existing = new Set(['C:\\Apps\\Editor.exe', 'C:\\Shortcuts\\Editor.lnk', 'C:\\Shortcuts\\BrokenTarget.lnk']);
+  const existsSync = file => existing.has(file);
+
+  const fromShortcut = resolveRevealPath('C:\\Shortcuts\\Editor.lnk', {
+    platform: 'win32',
+    existsSync,
+    readShortcutLink: () => ({ target: 'C:\\Apps\\Editor.exe' }),
+  });
+  assert.deepEqual(fromShortcut, { ok: true, path: 'C:\\Apps\\Editor.exe', resolvedFromShortcut: true });
+
+  const fallbackShortcut = resolveRevealPath('C:\\Shortcuts\\BrokenTarget.lnk', {
+    platform: 'win32',
+    existsSync,
+    readShortcutLink: () => ({ target: 'C:\\Missing\\Gone.exe' }),
+  });
+  assert.deepEqual(fallbackShortcut, { ok: true, path: 'C:\\Shortcuts\\BrokenTarget.lnk', resolvedFromShortcut: false });
+
+  const missingFile = resolveRevealPath('C:\\Missing\\File.exe', { platform: 'win32', existsSync });
+  assert.equal(missingFile.ok, false);
+
+  const url = resolveRevealPath('https://example.com', { platform: 'win32', existsSync });
+  assert.equal(url.ok, false);
+});
+
+test('buildDockContextMenuTemplate constructs exact actions for all Dock entry types', () => {
+  const picked = [];
+  const collect = descriptor => {
+    picked.length = 0;
+    const template = buildDockContextMenuTemplate(descriptor, {
+      platform: 'win32',
+      onSelect: action => picked.push(action),
+    });
+    const labels = template.map(item => item.type === 'separator' ? '---' : item.label);
+    for (const item of template) item.click?.();
+    return { labels, actions: [...picked] };
+  };
+
+  assert.deepEqual(collect({ kind: 'item', target: 'C:\\Tools\\Code.exe' }), {
+    labels: ['打开', '在资源管理器中显示', '---', '更换图标…', '取消固定'],
+    actions: ['open', 'reveal', 'edit-icon', 'unpin'],
+  });
+  assert.deepEqual(collect({ kind: 'item', target: 'https://www.bing.com' }), {
+    labels: ['打开', '---', '更换图标…', '取消固定'],
+    actions: ['open', 'edit-icon', 'unpin'],
+  });
+  assert.deepEqual(collect({ kind: 'separator' }), {
+    labels: ['移除分隔线'],
+    actions: ['remove-separator'],
+  });
+  assert.deepEqual(collect({ kind: 'recycle-bin' }), {
+    labels: ['打开回收站', '清空回收站…', '---', '更换图标…'],
+    actions: ['open-recycle-bin', 'empty-recycle-bin', 'edit-icon'],
+  });
+  assert.deepEqual(collect({ kind: 'removable-drive', target: 'E:\\' }), {
+    labels: ['打开可移动磁盘', '---', '⏏ 安全弹出磁盘'],
+    actions: ['open-drive', 'eject-drive'],
+  });
+  assert.deepEqual(collect({ kind: 'apps' }), {
+    labels: ['打开全部应用', '---', '更换图标…'],
+    actions: ['open-apps', 'edit-icon'],
+  });
+  assert.deepEqual(collect({ kind: 'settings' }), {
+    labels: ['打开程序坞设置', '---', '更换图标…'],
+    actions: ['open-settings', 'edit-icon'],
+  });
+  assert.deepEqual(collect({ kind: 'unknown' }), { labels: [], actions: [] });
+
+  assert.deepEqual(collect({
+    kind: 'item',
+    target: 'C:\\Tools\\Code.exe',
+    windows: [
+      { hwnd: '101', title: 'main.js', active: true, minimized: false },
+      { hwnd: '102', title: 'README.md', active: false, minimized: true },
+    ],
+  }), {
+    labels: ['● main.js', '○ README.md（已最小化）', '---', '新建窗口', '在资源管理器中显示', '---', '更换图标…', '取消固定', '---', '关闭全部窗口 (2)'],
+    actions: ['focus-window:101', 'focus-window:102', 'open', 'reveal', 'edit-icon', 'unpin', 'close-all-windows'],
+  });
+
+  assert.deepEqual(collect({
+    kind: 'running-app',
+    target: 'C:\\Windows\\System32\\notepad.exe',
+    windows: [{ hwnd: '201', title: 'Notes.txt', active: false, minimized: false }],
+  }), {
+    labels: ['  Notes.txt', '---', '固定到程序坞', '新建窗口', '在资源管理器中显示', '---', '关闭窗口'],
+    actions: ['focus-window:201', 'pin-running', 'open-running', 'reveal-running', 'close-all-windows'],
+  });
+
+  assert.deepEqual(collect({
+    kind: 'settings',
+    profiles: [
+      { id: 'default', name: '默认', active: true },
+      { id: 'work', name: '办公', active: false },
+    ],
+  }), {
+    labels: ['打开程序坞设置', '---', '● 场景：默认', '  场景：办公', '---', '更换图标…'],
+    actions: ['open-settings', 'switch-profile:default', 'switch-profile:work', 'edit-icon'],
+  });
+
+  // Virtual App Group context menu & "Move to Group" submenu on pinned items
+  assert.deepEqual(collect({ kind: 'group', name: '开发工具' }), {
+    labels: ['打开分组', '重命名分组…', '解散分组（移回程序坞）', '---', '更换图标…', '移除分组'],
+    actions: ['open-group', 'rename-group', 'ungroup', 'edit-icon', 'unpin'],
+  });
+
+  const subPicked = [];
+  const itemWithGroups = buildDockContextMenuTemplate(
+    { kind: 'item', target: 'C:\\Tools\\Code.exe', groups: [{ id: 'g1', name: '开发工具' }] },
+    { platform: 'win32', onSelect: action => subPicked.push(action) },
+  );
+  const moveMenu = itemWithGroups.find(e => e.label === '移入分组');
+  assert.ok(moveMenu && Array.isArray(moveMenu.submenu));
+  assert.deepEqual(moveMenu.submenu.map(e => e.type === 'separator' ? '---' : e.label), ['开发工具', '---', '新建分组并移入…']);
+  moveMenu.submenu[0].click();
+  moveMenu.submenu[2].click();
+  assert.deepEqual(subPicked, ['move-to-group:g1', 'move-to-new-group']);
+
+  // English context menu labels when lang === 'en-US'
+  assert.deepEqual(collect({ kind: 'group', name: 'Dev', lang: 'en-US' }), {
+    labels: ['Open Group', 'Rename Group…', 'Ungroup (Return to Dock)', '---', 'Change Icon…', 'Remove Group'],
+    actions: ['open-group', 'rename-group', 'ungroup', 'edit-icon', 'unpin'],
+  });
+  assert.deepEqual(collect({ kind: 'recycle-bin', lang: 'en-US' }), {
+    labels: ['Open Recycle Bin', 'Empty Recycle Bin…', '---', 'Change Icon…'],
+    actions: ['open-recycle-bin', 'empty-recycle-bin', 'edit-icon'],
+  });
+});

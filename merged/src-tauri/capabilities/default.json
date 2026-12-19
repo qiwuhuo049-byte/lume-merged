@@ -1,0 +1,23 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Default capabilities for Lume Merged main, settings, topbar, and mirror windows",
+  "windows": [
+    "main",
+    "settings",
+    "topbar",
+    "dock-mirror-*",
+    "widgets"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging",
+    "core:window:allow-close",
+    "core:window:allow-show",
+    "core:window:allow-hide",
+    "core:window:allow-set-focus",
+    "core:event:default",
+    "dialog:default",
+    "global-shortcut:default"
+  ]
+}
