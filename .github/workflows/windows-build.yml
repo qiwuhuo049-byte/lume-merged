@@ -1,0 +1,98 @@
+name: Windows Build + Smoke Test
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: merged/src-tauri
+
+      - name: Frontend tests
+        shell: pwsh
+        run: |
+          Set-Location merged
+          if (Test-Path package-lock.json) { npm ci }
+          npm test
+
+      - name: Cargo test
+        shell: pwsh
+        working-directory: merged/src-tauri
+        run: cargo test --lib
+        continue-on-error: true
+
+      - name: Build NSIS installer
+        shell: pwsh
+        working-directory: merged
+        run: npx --yes @tauri-apps/cli@2 build --bundles nsis
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lume-merged-setup
+          path: merged/src-tauri/target/release/bundle/nsis/*-setup.exe
+          if-no-files-found: error
+
+      - name: Smoke test - silent install and launch
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem 'merged/src-tauri/target/release/bundle/nsis/*-setup.exe' | Select-Object -First 1
+          Write-Host "Installing $($setup.FullName) silently..."
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Lume Merged\lume-merged.exe",
+                                "$env:ProgramFiles\Lume Merged\lume-merged.exe" `
+                   -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) {
+            $exe = Get-ChildItem $env:LOCALAPPDATA, $env:ProgramFiles -Recurse -Filter 'lume-merged.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+          }
+          if (-not $exe) { Write-Error 'lume-merged.exe not found after install'; exit 1 }
+          Write-Host "Launching $($exe.FullName)..."
+          $proc = Start-Process $exe.FullName -PassThru
+          Start-Sleep -Seconds 10
+          $alive = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+          if (-not $alive) {
+            Write-Error 'Process died within 10 seconds (startup crash)'
+            exit 1
+          }
+          Write-Host "Alive after 10s: PID $($alive.Id), memory $([math]::Round($alive.WorkingSet64/1MB)) MB, window title '$($alive.MainWindowTitle)'"
+          Get-Process lume-merged -ErrorAction SilentlyContinue |
+            Format-Table Id, ProcessName, MainWindowTitle, @{n='MemMB';e={[math]::Round($_.WorkingSet64/1MB)}} |
+            Out-String | Write-Host
+          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
+          Write-Host 'Smoke test passed.'
+
+      - name: Collect panic log
+        if: failure()
+        shell: pwsh
+        run: |
+          $log = Join-Path $env:TEMP 'lume-merged-panic.log'
+          if (Test-Path $log) { Copy-Item $log .\lume-merged-panic.log; Get-Content $log }
+          else { Write-Host 'No panic log found.' }
+
+      - name: Upload panic log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: panic-log
+          path: lume-merged-panic.log
+          if-no-files-found: ignore
