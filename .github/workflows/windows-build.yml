@@ -67,10 +67,12 @@ jobs:
                                 "$env:ProgramFiles\Lume Merged\lume-merged.exe" `
                    -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Error 'lume-merged.exe not found after install'; exit 1 }
+          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
           Write-Host "Launching $($exe.FullName)..."
           $proc = Start-Process $exe.FullName -PassThru
           Start-Sleep -Seconds 10
-          $alive = Get-Process -Id $proc.Id -ErrorAction SilentlyContinue
+          $alive = Get-Process -Name lume-merged -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $alive) {
             Write-Error 'Process died within 10 seconds (startup crash)'
             exit 1
