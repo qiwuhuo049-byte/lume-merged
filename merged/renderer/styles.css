@@ -1887,3 +1887,18 @@ body.topbar-window .top-status-bar:not(.is-mini) .clock-time{text-shadow:0 0 24p
 /* Muse avatar: glossy teal orb */
 .island-muse-avatar{background:radial-gradient(120% 120% at 30% 25%, #7ff0dd, #14b8a6 55%, #0f766e);box-shadow:inset 0 1px 2px rgba(255,255,255,.55), 0 6px 16px rgba(20,184,166,.35)}
 .island-muse-open{background:linear-gradient(180deg,#2dd4bf,#14b8a6);color:#04211d;border:none}
+
+/* v27 bug: island is always obsidian — light theme must not whiten it
+   (white text on white). Higher specificity than the old light rule. */
+:root[data-theme="light"] body.topbar-window .top-status-bar{
+  background:
+    radial-gradient(120% 90% at 50% -30%, rgba(64,224,208,.14), transparent 55%),
+    radial-gradient(90% 70% at 85% 0%, rgba(80,140,255,.10), transparent 60%),
+    linear-gradient(180deg, rgba(28,30,36,.97), rgba(8,9,12,.97));
+  color:#fff;border-bottom:none;
+}
+:root[data-theme="light"] body.topbar-window .top-status-bar.is-mini{
+  background:
+    radial-gradient(120% 140% at 50% -40%, rgba(64,224,208,.16), transparent 60%),
+    linear-gradient(180deg, rgba(26,28,34,.97), rgba(8,9,12,.97));
+}
