@@ -41,7 +41,7 @@
     chip('#tbQuotaChip',
       q && (q.remainingText || q.resetDate)
         ? `Miku ${q.remainingText || ''}${q.resetDate ? ` · ${q.resetDate}重置` : ''}`.trim()
-        : '',
+        : 'Miku 额度 --',
       'Miku 额度（数据由主聊天维护）');
     // Desktop widgets window
     const examW = $('#widgetExam');
