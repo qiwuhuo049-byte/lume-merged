@@ -2,6 +2,8 @@
 // phone & watch / exam countdown), island quota, do-not-disturb, organize plan,
 // screenshot. Polls Rust cmd_get_extra_data every 5min (low memory / low CPU).
 (() => {
+  const _view = new URLSearchParams(location.search).get('view');
+  if (_view !== 'topbar' && _view !== 'widgets') return; // island/widgets only, not every window
   const api = () => window.dockAPI || {};
   const $ = (id) => document.querySelector(id);
   let dnd = false;
@@ -124,7 +126,7 @@
       try { dnd = await api().setDnd?.(!dnd); } catch {}
       void refresh();
     });
-    $('#ccTileShot')?.addEventListener('click', () => {
+    $('#ccTileShot')?.addEventListener('click', (e) => { e.stopPropagation(); window.__suppressWakeUntil = Date.now() + 900;
       // Tuck the island away first so it isn't in its own screenshot.
       try { window.__shrinkIsland?.(); } catch {}
       setTimeout(() => { void api().screenshot?.(); }, 500);
