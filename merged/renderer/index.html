@@ -32,8 +32,8 @@
             <span class="topbar-media-title" id="tbMediaTitle"></span>
           </div>
           <button class="topbar-chip topbar-sysmon" id="tbSysMonBtn" type="button" hidden title="点击展开实时网速与性能小卡">CPU --%</button>
-          <button class="topbar-chip topbar-weather" id="tbWeatherBtn" type="button" hidden title="点击查看实时天气">⛅ --°C</button>
-          <span class="topbar-chip" id="tbQuotaChip" hidden title="Miku 额度"></span>
+          <button class="topbar-chip topbar-weather" id="tbWeatherBtn" type="button" title="点击查看实时天气">⛅ --°C</button>
+          <span class="topbar-chip" id="tbQuotaChip" title="Miku 额度">Miku 额度 --</span>
           <button class="topbar-chip" id="tbFocusBtn" type="button" title="番茄专注钟与随手便签">🍅</button>
           <button class="topbar-chip" id="tbKeepAwakeBtn" type="button" title="防息屏咖啡因模式（左键开关 · 右键切换定时）">☕</button>
           <button class="topbar-chip" id="tbColorPickerBtn" type="button" title="屏幕像素取色器（拾取任意颜色 #HEX）">💧</button>
@@ -43,7 +43,6 @@
           <span class="topbar-chip topbar-battery" id="tbBatteryChip" hidden></span>
           <button class="topbar-chip topbar-tray-btn" id="tbTrayProxyBtn" type="button" title="系统托盘聚合图标（左键激活 / 右键呼出原菜单）">⌃ 托盘</button>
           <button class="topbar-chip" id="tbThemeToggleBtn" type="button" title="一键同步切换 Windows 与程序坞深浅色模式">☾</button>
-          <button class="topbar-chip" id="tbSettingsBtn" type="button" title="打开 Lume Merged 设置">⚙</button>
         </div>
       </header>
       <section class="desktop-widgets" id="desktopWidgets" aria-label="桌面组件">
@@ -102,8 +101,6 @@
           <span class="status-copy" id="statusCopy">已固定 7 个应用</span>
         </div>
         <div class="dock-row" id="dockRow" aria-label="固定应用"></div>
-        <button class="dock-scroll dock-scroll-prev" id="dockScrollPrev" type="button" aria-label="向左查看程序坞应用" title="向左滚动" hidden>‹</button>
-        <button class="dock-scroll dock-scroll-next" id="dockScrollNext" type="button" aria-label="向右查看程序坞应用" title="向右滚动" hidden>›</button>
         <div class="drop-hint" id="dropHint" role="status" aria-live="polite" hidden>释放以添加到程序坞</div>
       </section>
 
