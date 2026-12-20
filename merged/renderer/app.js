@@ -7194,6 +7194,21 @@ if (isTopBarWindow) {
     try { await window.dockAPI?.clearClipboardHistory?.(); } catch {}
     void renderClip();
   });
+  // Muse page (Muse desktop floating capsule merged into the island):
+  // Miku avatar, quota, message status, click to open Muse.
+  const musePage = mkPage('muse', `<div class="island-muse">
+    <div class="island-muse-avatar" aria-hidden="true">M<span class="island-muse-dot" id="islandMuseDot" hidden></span></div>
+    <div class="island-muse-main"><strong>Miku</strong>
+    <small id="islandMuseStatus">暂无新消息</small>
+    <small id="islandMuseQuota" class="island-muse-quota">Miku 额度 --</small></div>
+    <button type="button" id="islandMuseOpen" class="island-muse-open">打开 Muse</button></div>`);
+  musePage.querySelector('#islandMuseOpen').addEventListener('click', () => void window.dockAPI?.openTarget?.('https://muse.ai'));
+  const syncMusePage = () => {
+    const q = document.querySelector('#tbQuotaChip')?.textContent?.trim();
+    const el = musePage.querySelector('#islandMuseQuota');
+    if (el && q) el.textContent = q;
+  };
+  window.__syncMusePage = syncMusePage;
   // Wheel over island cycles pages (Lume: expanded wheel switching), throttled
   let islandWheelAt = 0;
   islandEl?.addEventListener('wheel', e => {
@@ -7223,7 +7238,7 @@ if (isTopBarWindow) {
   document.addEventListener('copy', (e) => { if (/INPUT|TEXTAREA/.test(e.target?.tagName || '')) return; islandWake(true); });
   const islandNav = document.createElement('nav');
   islandNav.className = 'island-nav'; islandNav.setAttribute('aria-label','灵动岛分页');
-  const NAV = [['home','主页','⌂'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉'],['settings','设置','⚙']];
+  const NAV = [['home','主页','⌂'],['muse','Muse','✦'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉'],['settings','设置','⚙']];
   for (const [name,label,glyph] of NAV) {
     const b = document.createElement('button');
     b.type='button'; b.dataset.page=name; b.title=label; b.setAttribute('aria-label', label);
@@ -7234,7 +7249,7 @@ if (isTopBarWindow) {
   }
   islandEl.appendChild(islandNav);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:300, calendar:456, weather:366, media:336, todo:416, countdown:376, clip:436, volume:476, tray:396, perf:386, focus:426 };
+  const PAGE_HEIGHT = { home:300, muse:336, calendar:456, weather:366, media:336, todo:416, countdown:376, clip:436, volume:476, tray:396, perf:386, focus:426 };
   let islandPageSeq = 0;
   async function showIslandPage(name) {
     if (!islandPages[name]) name = 'home'; // settings/unknown must never blank the island
@@ -7247,22 +7262,23 @@ if (isTopBarWindow) {
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
-      for (const k of ['todo','countdown','clip']) if (islandPages[k]) islandPages[k].hidden = true;
+      for (const k of ['todo','countdown','clip','muse']) if (islandPages[k]) islandPages[k].hidden = true;
       void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.home);
       return;
     }
     islandHome.hidden = true;
-    if (['todo','countdown','clip'].includes(name)) {
+    if (['todo','countdown','clip','muse'].includes(name)) {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true;
-      for (const k of ['todo','countdown','clip']) islandPages[k].hidden = k !== name;
+      for (const k of ['todo','countdown','clip','muse']) islandPages[k].hidden = k !== name;
       if (name === 'todo') renderTodos();
       if (name === 'countdown') renderCountdown();
       if (name === 'clip') void renderClip();
+      if (name === 'muse') syncMusePage();
       void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT[name]);
       return;
     }
-    for (const k of ['todo','countdown','clip']) if (islandPages[k]) islandPages[k].hidden = true;
+    for (const k of ['todo','countdown','clip','muse']) if (islandPages[k]) islandPages[k].hidden = true;
     if (name === 'media') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
@@ -7346,6 +7362,13 @@ if (isTopBarWindow) {
       } else if (islandDemo === 'clip') {
         window.__islandDemoClip = ['示例剪贴板文本一', 'https://example.com/示例链接', '宿舍电量还剩很多（示例）'];
         void showIslandPage('clip');
+      } else if (islandDemo === 'muse') {
+        islandEl?.classList.add('has-muse-unread');
+        void showIslandPage('muse').then(() => {
+          const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
+          const dot = document.querySelector('#islandMuseDot'); if (dot) dot.hidden = false;
+          const mq = document.querySelector('#islandMuseQuota'); if (mq) mq.textContent = 'Miku 额度 68% · 示例';
+        });
       } else if (islandDemo === 'settings') {
         void window.dockAPI?.openSettings?.();
       } else if (islandDemo === 'launcher') {
