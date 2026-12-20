@@ -78,6 +78,8 @@ jobs:
             exit 1
           }
           Write-Host "Alive after 10s: PID $($alive.Id), memory $([math]::Round($alive.WorkingSet64/1MB)) MB, window title '$($alive.MainWindowTitle)'"
+          $totalMB = [math]::Round(((Get-Process lume-merged -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum)/1MB)
+          Write-Host "TOTAL_MEMORY_MB=$totalMB"
           Get-Process lume-merged -ErrorAction SilentlyContinue |
             Format-Table Id, ProcessName, MainWindowTitle, @{n='MemMB';e={[math]::Round($_.WorkingSet64/1MB)}} |
             Out-String | Write-Host
