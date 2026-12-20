@@ -7208,13 +7208,13 @@ if (isTopBarWindow) {
   document.addEventListener('copy', () => islandWake());
   const islandNav = document.createElement('nav');
   islandNav.className = 'island-nav'; islandNav.setAttribute('aria-label','灵动岛分页');
-  const NAV = [['home','主页','⌂'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉']];
+  const NAV = [['home','主页','⌂'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉'],['settings','设置','⚙']];
   for (const [name,label,glyph] of NAV) {
     const b = document.createElement('button');
     b.type='button'; b.dataset.page=name; b.title=label;
     b.innerHTML = `<span>${glyph}</span><small>${label}</small>`;
     if (name==='home') b.classList.add('is-active');
-    b.addEventListener('click', () => void showIslandPage(name));
+    b.addEventListener('click', () => { if (name === 'settings') void window.dockAPI?.openSettings?.(); else void showIslandPage(name); });
     islandNav.appendChild(b);
   }
   islandEl.appendChild(islandNav);
