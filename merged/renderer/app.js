@@ -7205,6 +7205,7 @@ if (isTopBarWindow) {
   });
   islandEl?.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { document.activeElement?.blur?.(); shrinkIsland(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && islandEl.classList.contains('is-mini') && e.target === islandEl) { e.preventDefault(); islandWake(true); return; }
     islandLastInputAt = Date.now();
     islandWake(true);
   });
@@ -7383,7 +7384,7 @@ if (isTopBarWindow) {
   miniLive.className = 'island-mini-live'; miniLive.setAttribute('aria-live', 'polite');
   miniLive.innerHTML = '<span class="mini-live-icon" aria-hidden="true"></span><span class="mini-live-text"></span><span class="mini-live-wave" aria-hidden="true" hidden><i></i><i></i><i></i></span>';
   islandEl.appendChild(miniLive);
-  islandEl.setAttribute('role', 'button'); islandEl.setAttribute('aria-label', '灵动岛');
+  islandEl.setAttribute('aria-label', '灵动岛'); islandEl.tabIndex = 0; // focusable pill, no nested role=button
   const MINI_ORDER = ['time', 'quota', 'weather', 'media', 'muse'];
   let miniCurrent = '', miniManualState = 'time', miniManualUntil = 0, miniCopiedUntil = 0;
   const miniMediaTitle = () => {
