@@ -7059,7 +7059,17 @@ if (isTopBarWindow) {
   let islandIdleTimer = null;
   let islandLastWake = 0;
   let islandShrinkTimer = null;
+  let islandTuckTimer = null;
+  const scheduleTuck = (delay = 5000) => {
+    clearTimeout(islandTuckTimer);
+    if (new URLSearchParams(location.search).get('demo')) return; // screenshots stay put
+    islandTuckTimer = setTimeout(() => {
+      if (islandEl?.classList.contains('is-mini')) islandEl.classList.add('is-tucked');
+    }, delay);
+  };
+  const untuckIsland = () => { clearTimeout(islandTuckTimer); islandEl?.classList.remove('is-tucked'); };
   const islandWake = (force = false) => {
+    untuckIsland();
     const now = Date.now();
     const wasMini = islandEl?.classList.contains('is-mini');
     if (!force && !wasMini && now - islandLastWake < 1000) return; // throttle pointermove
@@ -7072,12 +7082,13 @@ if (isTopBarWindow) {
       // Never shrink while the user is typing in the island (todo/countdown inputs).
       if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { islandWake(true); return; }
       if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); // morph back to minimal pill
-      islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(48), 380);
+      islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(48), 380); scheduleTuck();
     }, 9000);
     if (wasMini) void refreshTopBarTelemetry(); // fresh data on expand
   };
   let islandDwellTimer = null;
   islandEl?.addEventListener('pointerenter', () => {
+    if (islandEl.classList.contains('is-tucked')) untuckIsland(); // top line -> slide out mini pill
     if (islandEl.classList.contains('is-mini')) {
       // Dwell 900ms before expanding so the mini pill can be wheeled/swiped first.
       clearTimeout(islandDwellTimer);
@@ -7088,7 +7099,7 @@ if (isTopBarWindow) {
   islandEl?.addEventListener('click', () => { if (Date.now() < (window.__miniSwipeUntil || 0)) return; islandWake(true); });
   islandEl?.addEventListener('keydown', () => islandWake(true));
   islandEl?.addEventListener('input', () => islandWake(true));
-  islandEl?.addEventListener('pointerleave', () => { clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(() => { if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(48), 380); }, 2200); });
+  islandEl?.addEventListener('pointerleave', () => { clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer); if (islandEl.classList.contains('is-mini')) scheduleTuck(3500); islandIdleTimer = setTimeout(() => { if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(48), 380); scheduleTuck(4000); }, 2200); });
   islandWake();
 
   // === v9: all panels live INSIDE the island as pages (no separate popups) ===
@@ -7282,7 +7293,16 @@ if (isTopBarWindow) {
     const dx = e.clientX - miniSwipeX; miniSwipeX = null;
     if (Math.abs(dx) > 24) { window.__miniSwipeUntil = Date.now() + 400; cycleMini(dx < 0 ? 1 : -1); }
   });
-  setInterval(() => renderMiniLive(), 1000);
+  let lastUnreadText = '';
+  setInterval(() => {
+    renderMiniLive();
+    const unreadText = islandEl.classList.contains('has-muse-unread')
+      ? (document.querySelector('#islandMuseStatus')?.textContent?.trim() || 'unread') : '';
+    if (unreadText && unreadText !== lastUnreadText && islandEl.classList.contains('is-tucked')) {
+      untuckIsland(); renderMiniLive(); scheduleTuck(8000); // slide out to remind, then hide again
+    }
+    lastUnreadText = unreadText;
+  }, 1000);
   // Wheel over island cycles pages (Lume: expanded wheel switching), throttled
   let islandWheelAt = 0;
   islandEl?.addEventListener('wheel', e => {
@@ -7404,7 +7424,7 @@ if (isTopBarWindow) {
     setTimeout(() => {
       clearTimeout(islandIdleTimer);
       show('#tbQuotaChip', 'Miku 额度 68% · 示例');
-      if (islandDemo === 'mini' || islandDemo === 'mini-msg' || islandDemo === 'mini-media') {
+      if (islandDemo === 'mini' || islandDemo === 'mini-msg' || islandDemo === 'mini-media' || islandDemo === 'tucked') {
         if (islandDemo === 'mini-msg') {
           islandEl?.classList.add('has-muse-unread');
           const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
@@ -7414,6 +7434,7 @@ if (isTopBarWindow) {
           if (title) title.textContent = '示例歌曲 · 播放中';
         }
         islandEl?.classList.add('is-mini');
+        if (islandDemo === 'tucked') islandEl?.classList.add('is-tucked');
         renderMiniLive();
         void window.dockAPI?.setTopBarHeight?.(48);
       } else if (islandDemo === 'media') {
@@ -7478,7 +7499,7 @@ if (isTopBarWindow) {
           const wf=document.querySelector('#weatherFeelsVal'); if(wf) wf.textContent='17°C';
           const wh=document.querySelector('#weatherHumVal'); if(wh) wh.textContent='62%';
           const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; }
-        if (islandDemo.startsWith('mini')) { islandEl?.classList.add('is-mini'); renderMiniLive(); }
+        if (islandDemo.startsWith('mini') || islandDemo === 'tucked') { islandEl?.classList.add('is-mini'); if (islandDemo === 'tucked') islandEl?.classList.add('is-tucked'); renderMiniLive(); }
         if (islandDemo === 'muse') {
           islandEl?.classList.add('has-muse-unread');
           const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
