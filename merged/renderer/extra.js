@@ -72,6 +72,12 @@
       dndBtn.textContent = dnd ? '🌙 勿扰中' : '🌙 勿扰';
       dndBtn.classList.toggle('is-on', dnd);
     }
+    const dndTile = $('#ccTileDnd');
+    if (dndTile) {
+      dndTile.classList.toggle('is-lit', dnd);
+      dndTile.setAttribute('aria-pressed', String(dnd));
+      const lbl = dndTile.querySelector('small'); if (lbl) lbl.textContent = dnd ? '勿扰中' : '勿扰';
+    }
   }
 
   function shortName(name) {
@@ -113,9 +119,19 @@
       } catch {}
     });
     $('#extraShotBtn')?.addEventListener('click', () => { void api().screenshot?.(); });
+    // Dock removed: DND / screenshot must be reachable inside the island.
+    $('#ccTileDnd')?.addEventListener('click', async () => {
+      try { dnd = await api().setDnd?.(!dnd); } catch {}
+      void refresh();
+    });
+    $('#ccTileShot')?.addEventListener('click', () => {
+      // Tuck the island away first so it isn't in its own screenshot.
+      try { window.__shrinkIsland?.(); } catch {}
+      setTimeout(() => { void api().screenshot?.(); }, 500);
+    });
     $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
     renderCalendar();
     // Delay first data poll so dock startup is never blocked by extras.
-    setTimeout(() => { void refresh(); setInterval(refresh, 300000); }, 4000);
+    setTimeout(() => { void refresh(); setInterval(refresh, 60000); }, 4000); // 60s: Muse unread/quota must not lag 5min (bluetooth is Rust-cached 5min)
   });
 })();
