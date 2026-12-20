@@ -15,6 +15,14 @@ const defaults = [
   { id: 'terminal', name: '终端', target: 'wt.exe', glyph: '>_', color: 'mint', pinned: true },
 ];
 const REMOVED_DEFAULT_IDS = new Set(['browser', 'files', 'music', 'notes', 'calendar', 'downloads']);
+// User 2026-12-20: never show these, incl. taskbar auto-import / old saves.
+function isRemovedApp(item) {
+  if (!item) return false;
+  if (REMOVED_DEFAULT_IDS.has(item.id)) return true;
+  const t = String(item.target || '').toLowerCase();
+  const n = String(item.name || '').toLowerCase();
+  return /explorer\.exe|file explorer|文件资源管理器|资源管理器/.test(t) || /^(file explorer|文件资源管理器|资源管理器|finder)$/.test(n);
+}
 
 const colorMap = {
   amber: ['oklch(0.27 0.055 77)', 'oklch(0.83 0.14 77)'],
@@ -259,7 +267,7 @@ function mergeItemChanges(base, current, desired) {
   });
 }
 
-let items = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true).filter(item => !REMOVED_DEFAULT_IDS.has(item.id));
+let items = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true).filter(item => !isRemovedApp(item));
 let settings = normalizeSettings(readJSON(SETTINGS_KEY, defaultSettings));
 // Merged edition one-time migration: full-width dock + island overlay defaults.
 try {
@@ -5274,7 +5282,7 @@ async function importTaskbarPinned({ automatic = false } = {}) {
     for (const entry of list) {
       const tk = targetKey(entry.target);
       const nk = String(entry.name || '').trim().toLowerCase();
-      if (!tk || existingTargets.has(tk)) continue;
+      if (!tk || existingTargets.has(tk) || isRemovedApp(entry)) continue;
       if (automatic && existingNames.has(nk)) continue;
       existingTargets.add(tk);
       existingNames.add(nk);
@@ -5987,7 +5995,7 @@ function syncSharedState(hint = null) {
   savedSettings = { ...incoming };
   savedState.set(SETTINGS_KEY, JSON.stringify(incoming));
   settings = { ...incoming, ...dirty };
-  const incomingItems = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true).filter(item => !REMOVED_DEFAULT_IDS.has(item.id));
+  const incomingItems = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true).filter(item => !isRemovedApp(item));
   const itemsJSON = JSON.stringify(incomingItems);
   const itemsChanged = itemsJSON !== savedState.get(STORAGE_KEY);
   if (itemsChanged) { items = incomingItems; savedState.set(STORAGE_KEY, itemsJSON); }
