@@ -882,6 +882,10 @@ pub fn apply_dock_bounds(win: &WebviewWindow, state: &Arc<Mutex<RuntimeState>>, 
 /// Synchronizes secondary mirror Dock windows when `display_mode == "all"` (one independent
 /// transparent Dock per connected non-primary monitor) and destroys them in single-monitor modes.
 pub fn sync_mirror_dock_windows(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) {
+    // Dock removed: no mirror docks.
+    let _ = (app, state);
+    return;
+    #[allow(unreachable_code)]
     use crate::state::MirrorDockRuntime;
     use std::sync::atomic::{AtomicBool, Ordering};
     use tauri::{WebviewUrl, WebviewWindowBuilder};
@@ -1298,6 +1302,10 @@ pub fn set_click_through(win: &WebviewWindow, ignore: bool) -> bool {
 }
 
 pub fn set_dock_visible(win: &WebviewWindow, visible: bool) {
+    // Dock removed (user 2026-12-20): only the island remains, system taskbar stays.
+    // Main/mirror dock windows are never shown; topbar/settings unaffected.
+    let label = win.label().to_string();
+    let visible = if label == "main" || label.starts_with("mirror") { false } else { visible };
     let currently = win.is_visible().unwrap_or(true);
     if visible != currently {
         if visible {
