@@ -7091,7 +7091,7 @@ if (isTopBarWindow) {
   }
   const mediaPage = document.createElement('section');
   mediaPage.className = 'island-page island-media-page'; mediaPage.dataset.page = 'media'; mediaPage.hidden = true;
-  mediaPage.innerHTML = `<div class="island-media-art" aria-hidden="true">♪</div>
+  mediaPage.innerHTML = `<div class="island-media-art" aria-hidden="true"><span class="island-spectrum"><i></i><i></i><i></i><i></i><i></i></span></div>
     <div class="island-media-main"><strong id="islandMediaTitle">暂无播放</strong>
     <small id="islandMediaLyric">播放音乐后这里显示歌词</small>
     <div class="island-media-controls">
@@ -7160,7 +7160,7 @@ if (isTopBarWindow) {
     renderCountdown();
   });
   // Clipboard history (Lume island tools: clipboard history, click to copy)
-  const clipPage = mkPage('clip', `<h3>剪贴板历史</h3><div class="island-sub">点一条即可复制</div>
+  const clipPage = mkPage('clip', `<h3>剪贴板历史</h3><div class="island-sub">点一条即可复制 · <button type="button" id="islandClipClear" class="island-clear-btn">清空</button></div>
     <div class="island-items" id="islandClipList"><div class="island-empty">暂无记录</div></div>`);
   async function renderClip() {
     const list = clipPage.querySelector('#islandClipList');
@@ -7175,6 +7175,23 @@ if (isTopBarWindow) {
       void window.dockAPI?.copyClipboardText?.(b.dataset.clip);
     }));
   }
+  clipPage.querySelector('#islandClipClear')?.addEventListener('click', async () => {
+    window.__islandDemoClip = null;
+    try { await window.dockAPI?.clearClipboardHistory?.(); } catch {}
+    void renderClip();
+  });
+  // Wheel over island cycles pages (Lume: expanded wheel switching), throttled
+  let islandWheelAt = 0;
+  islandEl?.addEventListener('wheel', e => {
+    if (islandEl.classList.contains('is-mini')) return;
+    if (e.target.closest('.island-items,input,textarea,select')) return;
+    const now = Date.now(); if (now - islandWheelAt < 450) return;
+    islandWheelAt = now;
+    const order = NAV.map(n => n[0]);
+    const idx = order.indexOf(islandCurrentPage);
+    const next = order[(idx + (e.deltaY > 0 ? 1 : -1) + order.length) % order.length];
+    void showIslandPage(next);
+  }, { passive: true });
   // Day progress in mini pill (Lume compact widget)
   const paintDayProgress = () => {
     const n = new Date(); const p = (n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds()) / 86400;
