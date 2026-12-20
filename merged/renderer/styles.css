@@ -1841,3 +1841,8 @@ body.topbar-window .top-status-bar.is-tucked .mini-live-wave i{animation-play-st
 /* v26 round7: tall pages scroll inside island, nav never clipped */
 body.topbar-window .top-status-bar .island-page{max-height:400px;overflow-y:auto;scrollbar-width:none}
 body.topbar-window .top-status-bar .island-page::-webkit-scrollbar{display:none}
+
+/* v26 round11: island home chips not killed by old width media queries */
+body.topbar-window .top-status-bar:not(.is-mini) #tbFocusBtn,
+body.topbar-window .top-status-bar:not(.is-mini) #tbKeepAwakeBtn{display:inline-flex}
+body.topbar-window .top-status-bar:not(.is-mini) #tbSysMonBtn:not([hidden]){display:inline-flex}
