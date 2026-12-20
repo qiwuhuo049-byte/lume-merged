@@ -76,12 +76,15 @@ window.createDockMotion = function createDockMotion(row) {
       }
     } else {
       dock.style.height = '';
+      // Row side padding is 20px each side (v11); dock width must hug the
+      // icon group exactly or the group sits left of screen center.
+      const rowPad = (parseFloat(rowStyle.paddingLeft) || 0) + (parseFloat(rowStyle.paddingRight) || 0);
       if (shellW > 0 && shellH > 0 && shellH > shellW + 20) {
-        dock.style.width = `${Math.ceil(contentSpan + 192)}px`;
+        dock.style.width = `${Math.ceil(contentSpan + rowPad)}px`;
         row.classList.remove('is-scrollable');
       } else {
-        dock.style.width = `${Math.ceil(contentSpan + 192)}px`;
-        row.classList.toggle('is-scrollable', contentSpan + 192 > dock.clientWidth + 1);
+        dock.style.width = `${Math.ceil(contentSpan + rowPad)}px`;
+        row.classList.toggle('is-scrollable', shellW > 0 && contentSpan + rowPad > shellW + 1);
       }
     }
     metricsDirty = true;
