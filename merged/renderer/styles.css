@@ -1570,7 +1570,7 @@ body.topbar-window .top-status-bar{
     radial-gradient(300px 200px at 8% -30%,rgba(57,197,187,.20),transparent 65%),
     radial-gradient(320px 220px at 96% -20%,rgba(10,132,255,.18),transparent 65%),
     linear-gradient(180deg,rgba(28,30,38,.94),rgba(8,9,13,.96));
-  backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
+  backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%);
   box-shadow:
     0 14px 36px rgba(0,0,0,.34),
     0 2px 10px rgba(57,197,187,.10),
@@ -1697,3 +1697,7 @@ body.topbar-window .top-status-bar.is-mini.is-tucked.has-muse-unread{
   .island-media-page.is-playing .island-media-art::before{animation:none}
   body.topbar-window .top-status-bar{transition:none}
 }
+
+/* v21 perf: hidden/mini states pause decorative animation */
+body.topbar-window .top-status-bar.is-mini .island-spectrum i,
+body.topbar-window .top-status-bar.is-mini .island-media-art::before{animation-play-state:paused!important}
