@@ -1902,3 +1902,13 @@ body.topbar-window .top-status-bar:not(.is-mini) .clock-time{text-shadow:0 0 24p
     radial-gradient(120% 140% at 50% -40%, rgba(64,224,208,.16), transparent 60%),
     linear-gradient(180deg, rgba(26,28,34,.97), rgba(8,9,12,.97));
 }
+
+/* v27 audit fixes: lit states, toast above nav, chip cap, nav contrast */
+body.topbar-window .top-status-bar .cc-tile.is-lit,
+body.topbar-window .top-status-bar .cc-tile[aria-pressed="true"]{background:rgba(45,212,191,.22);color:#99f6e4;box-shadow:inset 0 0 0 1px rgba(45,212,191,.45)}
+body.topbar-window .top-status-bar .topbar-chip.is-lit{background:rgba(45,212,191,.20);color:#99f6e4}
+body.topbar-window .top-status-bar .cc-tile:hover{background:rgba(255,255,255,.12)}
+body.topbar-window .toast{bottom:76px;max-width:420px}
+body.topbar-window .top-status-bar .topbar-chip{max-width:210px}
+body.topbar-window .top-status-bar span.topbar-chip{cursor:default}
+.island-nav button{color:rgba(255,255,255,.58)}
