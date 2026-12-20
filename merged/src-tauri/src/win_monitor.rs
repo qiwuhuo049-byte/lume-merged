@@ -1113,21 +1113,21 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
 }
 
 
-/// Centered floating island rect: width capped, 8px from top, no work-area reserve.
+/// Notch island rect: width capped, flush with the top edge (y = display top), no work-area reserve.
 fn island_rects(disp: &DisplayInfo, raw_height: i32) -> (Rect, Rect) {
     let sf = disp.scale_factor.max(0.5);
     let h = raw_height.clamp(40, 520);
     let w = (disp.bounds.width * 62 / 100).clamp(420, 860).min(disp.bounds.width - 16);
     let dip = Rect {
         x: disp.bounds.x + (disp.bounds.width - w) / 2,
-        y: disp.bounds.y + 8,
+        y: disp.bounds.y,
         width: w,
         height: h,
     };
     let phys = if let Some(bp) = disp.bounds_phys {
         Rect {
             x: bp.x + ((dip.x - disp.bounds.x) as f64 * sf).round() as i32,
-            y: bp.y + (8.0 * sf).round() as i32,
+            y: bp.y,
             width: (w as f64 * sf).round() as i32,
             height: (h as f64 * sf).round() as i32,
         }
