@@ -1823,3 +1823,8 @@ body.topbar-window .top-status-bar #tbWeatherBtn{
 /* Mini pill: calm medium time */
 .mini-live-text{font-size:14px;font-weight:550;letter-spacing:.04em}
 body.topbar-window .top-status-bar.is-mini[data-mini-state="time"] .mini-live-text{font-size:14.5px;font-weight:600;letter-spacing:.05em}
+/* v25.1: date over time, both centered — no right-heavy clock */
+body.topbar-window .top-status-bar:not(.is-mini) #tbClockBtn{
+  flex-direction:column;align-items:center;gap:1px;padding:0 6px}
+body.topbar-window .top-status-bar:not(.is-mini) .clock-date{font-size:11.5px;letter-spacing:.22em;text-indent:.22em}
+body.topbar-window .top-status-bar:not(.is-mini) .clock-time{font-size:30px}
