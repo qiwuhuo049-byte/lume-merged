@@ -111,7 +111,7 @@ jobs:
           }
           $exe = Get-ChildItem "$env:LOCALAPPDATA\Lume Merged\lume-merged.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Host 'exe not found, skip screenshots'; exit 0 }
-          $states = @('mini','expanded','muse','todo','countdown','clip','media','weather','calendar','volume','tray','focus','perf','settings','launcher')
+          $states = @('mini','mini-msg','mini-media','expanded','muse','todo','countdown','clip','media','weather','calendar','volume','tray','focus','perf','settings','launcher')
           foreach ($s in $states) {
             Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
             Start-Sleep -Seconds 2
