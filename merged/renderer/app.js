@@ -7474,7 +7474,7 @@ if (isTopBarWindow) {
   });
   let lastUnreadText = '';
   setInterval(() => {
-    if (document.hidden) return;
+    if (document.hidden || !islandEl.classList.contains('is-mini')) return;
     // Tucked: near-zero work — only the unread check below runs, no re-render.
     if (islandEl.classList.contains('is-mini') && !islandEl.classList.contains('is-tucked')) renderMiniLive();
     const unreadText = islandEl.classList.contains('has-muse-unread')
