@@ -350,7 +350,7 @@ fn open_settings_window_inner(app: &AppHandle, shared: &SharedApp) -> Result<(),
                 }
             }
         }
-        tauri::WindowEvent::Destroyed => {
+        tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed => {
             if let Ok(mut g) = state_arc.lock() {
                 g.settings_open = false;
                 g.auto_hide_policy.reset();
