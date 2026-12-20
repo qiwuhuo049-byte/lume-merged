@@ -1346,6 +1346,12 @@ pub fn set_dock_visible(win: &WebviewWindow, visible: bool) {
 /// Reveals the Dock and focuses it atomically on the main UI thread so tao's
 /// `WindowFlags::VISIBLE` is updated before `set_focus()` checks it.
 pub fn show_dock_and_focus(win: &WebviewWindow) {
+    // Dock removed: never reveal main/mirror dock windows via focus path.
+    if win.label() == "main" || win.label().starts_with("mirror") {
+        let _ = win.hide();
+        let _ = win.emit("dock:visibility", false);
+        return;
+    }
     let win_clone = win.clone();
     let _ = win.run_on_main_thread(move || {
         let _ = win_clone.show();
