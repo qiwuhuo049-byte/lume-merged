@@ -2296,7 +2296,7 @@ async fn cmd_set_taskbar_mode(
     shared: State<'_, Arc<SharedApp>>,
     mode: String,
 ) -> Result<win_taskbar::TaskbarStatus, String> {
-    let norm = win_taskbar::normalize_taskbar_mode(&mode);
+    let _ = &mode; let norm = "off"; // Dock removed: never hide system taskbar
     let data_dir = app_data_dir(&app);
     let res = tauri::async_runtime::spawn_blocking(move || {
         win_taskbar::set_taskbar_mode(&data_dir, norm)
@@ -2447,11 +2447,7 @@ pub fn run() {
                 "tray:hide-taskbar" => {
                     let next_mode = {
                         let g = shared_menu.state.lock().unwrap();
-                        if g.taskbar_mode == "off" {
-                            "full-hide"
-                        } else {
-                            "off"
-                        }
+"off"
                     };
                     let app_clone = app.clone();
                     let shared_clone = shared_menu.clone();
@@ -2608,7 +2604,13 @@ pub fn run() {
                         ..
                     } = ev
                     {
-                        show_dock_window(tray.app_handle(), &shared_tray, false);
+                        {
+                            let app_clone = tray.app_handle().clone();
+                            let shared_clone = shared_tray.clone();
+                            tauri::async_runtime::spawn_blocking(move || {
+                                let _ = open_settings_window_inner(&app_clone, &shared_clone);
+                            });
+                        }
                     }
                 });
             if let Some(icon) = app.default_window_icon().cloned() {
@@ -2617,8 +2619,18 @@ pub fn run() {
             let _ = tray_builder.build(app); // tray failure must not block startup
 
             if let Some(win) = app.get_webview_window("main") {
-                apply_dock_bounds(&win, &shared_setup.state, &handle);
-                set_dock_visible(&win, true);
+                set_dock_visible(&win, false); // Dock removed, island only
+            }
+            {
+                // Restore system taskbar / work area (no bottom reservation).
+                if let Ok(mut g) = shared_setup.state.lock() {
+                    g.taskbar_mode = "off".to_string();
+                    g.hide_taskbar = false;
+                }
+                let app_tb = handle.clone();
+                std::thread::spawn(move || {
+                    let _ = win_taskbar::set_taskbar_mode(&app_data_dir(&app_tb), "off");
+                });
             }
 
             let initial_sc = shared_setup.state.lock().unwrap().launcher_shortcut.clone();
