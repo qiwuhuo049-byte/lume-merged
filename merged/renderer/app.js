@@ -7097,7 +7097,7 @@ if (isTopBarWindow) {
       w = 508; // 452 island + 28px transparent margin each side for shadow fade
       let fallback = 252;
       try { fallback = PAGE_HEIGHT[islandEl.dataset.page] || PAGE_HEIGHT.home; } catch {}
-      h = Math.min(520, Math.max(120, islandEl.scrollHeight ? islandEl.scrollHeight + 34 : fallback));
+      h = Math.min(560, Math.max(120, islandEl.scrollHeight ? islandEl.scrollHeight + 34 : fallback));
     }
     const key = `${w}x${h}`;
     if (key === lastIslandSize) return; // no IPC spam / resize-observer loop
