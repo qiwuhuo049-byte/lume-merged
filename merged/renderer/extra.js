@@ -6,7 +6,8 @@
   if (_view !== 'topbar' && _view !== 'widgets') return; // island/widgets only, not every window
   const api = () => window.dockAPI || {};
   const $ = (id) => document.querySelector(id);
-  let dnd = false;
+  let dnd = false, dndBusy = false;
+  async function toggleDnd(){ if(dndBusy) return; dndBusy=true; try{ const r=await api().setDnd?.(!dnd); if(typeof r==='boolean') dnd=r; }catch{} finally{ dndBusy=false; } void refresh(); }
 
   function chip(id, text, title) {
     const el = $(id);
@@ -24,9 +25,11 @@
     if (sig === lastSig) return; // no DOM writes when nothing changed
     lastSig = sig;
     dnd = d.dnd === true;
+    const btSeen = new Set();
     const bt = (d.bluetooth || [])
       .filter((b) => b.battery != null)
-      .map((b) => `${shortName(b.name)} ${b.battery}%`)
+      .map((b) => `${shortName(b.name)} ${Math.max(0, Math.min(100, b.battery))}%`)
+      .filter((t) => !btSeen.has(t) && btSeen.add(t)).sort().slice(0, 3)
       .join(' · ');
     chip('#extraBtChip', bt ? `🎧 ${bt}` : '', '蓝牙外设电量（鼠标/键盘/耳机切蓝牙后显示）');
     chip('#extraDormChip',
@@ -114,10 +117,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     $('#extraStartBtn')?.addEventListener('click', () => { void api().openWinXMenu?.(); });
     $('#extraSearchBtn')?.addEventListener('click', () => { void api().openLauncherFromBar?.(); });
-    $('#extraDndBtn')?.addEventListener('click', async () => {
-      try { dnd = await api().setDnd?.(!dnd); } catch {}
-      void refresh();
-    });
+    $('#extraDndBtn')?.addEventListener('click', () => void toggleDnd());
     $('#extraOrganizeBtn')?.addEventListener('click', async () => {
       try {
         const r = await api().desktopOrganizePlan?.();
@@ -126,10 +126,7 @@
     });
     $('#extraShotBtn')?.addEventListener('click', () => { void api().screenshot?.(); });
     // Dock removed: DND / screenshot must be reachable inside the island.
-    $('#ccTileDnd')?.addEventListener('click', async () => {
-      try { dnd = await api().setDnd?.(!dnd); } catch {}
-      void refresh();
-    });
+    $('#ccTileDnd')?.addEventListener('click', () => void toggleDnd());
     $('#ccTileShot')?.addEventListener('click', (e) => { e.stopPropagation(); window.__suppressWakeUntil = Date.now() + 900;
       // Tuck the island away first so it isn't in its own screenshot.
       try { window.__shrinkIsland?.(); } catch {}
@@ -138,6 +135,6 @@
     $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
     renderCalendar();
     // Delay first data poll so dock startup is never blocked by extras.
-    setTimeout(() => { void refresh(); setInterval(refresh, 60000); }, 4000); // 60s: Muse unread/quota must not lag 5min (bluetooth is Rust-cached 5min)
+    setTimeout(() => { void refresh(); setInterval(refresh, 60000); }, 600); // 60s: Muse unread/quota must not lag 5min (bluetooth is Rust-cached 5min)
   });
 })();
