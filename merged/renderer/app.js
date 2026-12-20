@@ -7251,7 +7251,13 @@ if (isTopBarWindow) {
       <button type="button" data-media="play-pause" class="is-main" aria-label="播放或暂停" id="islandMediaPlayBtn">▶</button>
       <button type="button" data-media="next" aria-label="下一首">❯❯</button>
     </div></div>`;
-  mediaPage.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => void window.dockAPI?.controlMedia?.(b.dataset.media)));
+  mediaPage.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.media === 'play-pause') { // optimistic toggle, event sync confirms
+      window.lumeMediaPlaying = !window.lumeMediaPlaying;
+      try { window.__syncIslandMedia?.(); } catch {}
+    }
+    void window.dockAPI?.controlMedia?.(b.dataset.media);
+  }));
   islandEl.appendChild(mediaPage); islandPages.media = mediaPage;
 
   // === Borrowed from Lume island: todos / countdown / clipboard pages ===
