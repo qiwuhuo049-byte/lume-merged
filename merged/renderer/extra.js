@@ -56,6 +56,17 @@
     if (quotaW) quotaW.textContent = q ? `Miku 额度：${q.remainingText || '--'}${q.resetDate ? ` · ${q.resetDate} 重置` : ''}` : 'Miku 额度：--';
     const btW = $('#widgetBt');
     if (btW) btW.textContent = bt ? `外设电量：${bt}` : '外设电量：--（蓝牙连接后显示）';
+    // Muse status in the island (Muse desktop capsule merged in):
+    // unread count drives the mini-pill reminder dot + Muse page status.
+    const muse = d.muse || {};
+    const unread = Number(muse.unread) || 0;
+    const bar = $('#topStatusBar');
+    if (bar) bar.classList.toggle('has-muse-unread', unread > 0);
+    const museStatus = $('#islandMuseStatus');
+    if (museStatus) museStatus.textContent = muse.message || (unread > 0 ? `有 ${unread} 条新消息` : '暂无新消息');
+    const museDot = $('#islandMuseDot');
+    if (museDot) museDot.hidden = unread <= 0;
+    try { window.__syncMusePage?.(); } catch {}
     const dndBtn = $('#extraDndBtn');
     if (dndBtn) {
       dndBtn.textContent = dnd ? '🌙 勿扰中' : '🌙 勿扰';
