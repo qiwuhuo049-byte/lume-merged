@@ -7539,7 +7539,16 @@ if (isTopBarWindow) {
     islandSubtab.querySelectorAll('[data-sub]').forEach(b =>
       b.addEventListener('click', () => void showIslandPage(b.dataset.sub, { noToggle: true })));
   };
-  const NAV = [['home','主页','⌂'],['muse','Muse','✦'],['day','日历','▦'],['media','媒体','♪'],['tasks','任务','✓'],['clip','剪贴板','▤'],['control','控制','♬']];
+  const _svg = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const NAV = [
+    ['home','主页',_svg('<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/>')],
+    ['muse','Muse',_svg('<path d="M12 3v18M5 7l14 10M19 7L5 17"/>')],
+    ['day','日历',_svg('<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>')],
+    ['media','媒体',_svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/>')],
+    ['tasks','任务',_svg('<path d="M5 12.5 10 17.5 19 6.5"/>')],
+    ['clip','剪贴板',_svg('<rect x="6" y="4.5" width="12" height="16" rx="2.5"/><path d="M9.5 4.5a2.5 2.5 0 0 1 5 0M9.5 11h5M9.5 15h5"/>')],
+    ['control','控制',_svg('<path d="M5 8h9M18 8h1M5 16h3M12 16h7"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/>')],
+  ];
   for (const [name,label,glyph] of NAV) {
     const b = document.createElement('button');
     b.type='button'; b.dataset.page=name; b.title=label; b.setAttribute('aria-label', label);
