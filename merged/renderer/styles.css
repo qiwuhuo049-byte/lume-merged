@@ -1382,3 +1382,25 @@ body.topbar-window .top-status-bar.is-mini #tbClockBtn{
   font-size:15px;font-weight:600;padding:0;white-space:nowrap;
   font-variant-numeric:tabular-nums;letter-spacing:.02em;
 }
+
+/* Muse page inside island + mini-pill unread reminder dot */
+.island-muse{display:flex;gap:16px;align-items:center;padding:14px 6px 6px;color:#fff}
+.island-muse-avatar{position:relative;width:76px;height:76px;flex:none;border-radius:50%;display:grid;place-items:center;
+  font-size:34px;font-weight:800;color:#fff;background:linear-gradient(145deg,#39c5bb,#0a84ff);
+  box-shadow:0 12px 28px rgba(57,197,187,.35),inset 0 2px 0 rgba(255,255,255,.5)}
+.island-muse-dot{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;
+  background:#ff453a;border:3px solid #000}
+.island-muse-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
+.island-muse-main strong{font-size:21px}
+.island-muse-main small{color:rgba(255,255,255,.65);font-size:13px}
+.island-muse-main .island-muse-quota{color:#30d158;font-weight:600}
+.island-muse-open{flex:none;border:none;cursor:pointer;background:#fff;color:#000;font-weight:700;
+  border-radius:999px;padding:11px 18px;font-size:13.5px;transition:transform .25s cubic-bezier(.34,1.56,.4,1)}
+.island-muse-open:hover{transform:scale(1.05)}
+/* Nav now 13 entries: 7-column grid keeps labels clear */
+.island-nav{grid-template-columns:repeat(7,1fr)}
+/* Mini pill: time only, plus a red dot when Muse has unread messages */
+body.topbar-window .top-status-bar.is-mini.has-muse-unread::before{
+  display:block!important;content:""!important;position:absolute;top:7px;right:12px;
+  width:8px;height:8px;border-radius:50%;background:#ff453a;
+  box-shadow:0 0 0 2px rgba(255,69,58,.35)}
