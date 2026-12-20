@@ -1558,3 +1558,142 @@ body.topbar-window .top-status-bar.is-mini .island-extra-chip{display:none!impor
 .island-subtab button:active{transform:scale(.96)}
 body.topbar-window .top-status-bar.is-mini .island-subtab{display:none!important}
 @media (prefers-reduced-motion:reduce){.island-subtab button:active{transform:none}}
+
+/* ===== v21: liquid-glass beautify (predecessor-inspired, 2026-12-21) =====
+   AuraBar/Had Island/OpenPixel cues: SDF-like liquid glass, hairline
+   specular edge, caustic glow, cursor-follow gloss, spring morph,
+   Miku teal accent, vinyl media disc. Still light, still black pill. */
+body.topbar-window .top-status-bar{
+  --accent:#39c5bb;--accent2:#0a84ff;
+  background:
+    radial-gradient(420px 160px at var(--mx,50%) -40px,rgba(255,255,255,.16),transparent 62%),
+    radial-gradient(300px 200px at 8% -30%,rgba(57,197,187,.20),transparent 65%),
+    radial-gradient(320px 220px at 96% -20%,rgba(10,132,255,.18),transparent 65%),
+    linear-gradient(180deg,rgba(28,30,38,.94),rgba(8,9,13,.96));
+  backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
+  box-shadow:
+    0 14px 36px rgba(0,0,0,.34),
+    0 2px 10px rgba(57,197,187,.10),
+    inset 0 1px 0 rgba(255,255,255,.38),
+    inset 0 0 0 1px rgba(255,255,255,.13),
+    inset 0 -1px 0 rgba(255,255,255,.05),
+    inset 1px 0 0 rgba(57,197,187,.14),
+    inset -1px 0 0 rgba(10,132,255,.14)!important;
+  transition:width .42s cubic-bezier(.3,1.45,.35,1),height .42s cubic-bezier(.3,1.45,.35,1),
+    border-radius .38s cubic-bezier(.3,1.35,.35,1),padding .34s ease,
+    transform .44s cubic-bezier(.3,1.35,.35,1),top .38s ease;
+}
+/* Home clock: crisp, slight specular lift, tabular */
+body.topbar-window .top-status-bar #tbClockBtn{
+  letter-spacing:.015em;text-shadow:0 1px 0 rgba(255,255,255,.14),0 6px 22px rgba(57,197,187,.18);
+}
+body.topbar-window .top-status-bar .clock-date{color:rgba(255,255,255,.55);font-weight:600}
+/* Chips: little glass capsules with hairline edge + top sheen */
+body.topbar-window .top-status-bar .topbar-chip{
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 3px 10px rgba(0,0,0,.20);
+  transition:transform .22s cubic-bezier(.3,1.5,.4,1),background .18s ease;
+}
+body.topbar-window .top-status-bar .topbar-chip:hover{transform:translateY(-1px);background:linear-gradient(180deg,rgba(255,255,255,.19),rgba(255,255,255,.08))}
+body.topbar-window .top-status-bar .topbar-chip:active{transform:scale(.96)}
+body.topbar-window .top-status-bar #tbQuotaChip{
+  color:#3ce882;background:linear-gradient(180deg,rgba(48,209,88,.22),rgba(48,209,88,.10));
+  border-color:rgba(48,209,88,.32);box-shadow:inset 0 1px 0 rgba(255,255,255,.20),0 3px 12px rgba(48,209,88,.14)}
+body.topbar-window .top-status-bar #tbWeatherBtn{
+  color:#7ddcff;background:linear-gradient(180deg,rgba(100,210,255,.20),rgba(100,210,255,.08));
+  border-color:rgba(100,210,255,.28)}
+/* Corner buttons: glass orbs */
+body.topbar-window .top-status-bar #tbWinXBtn,
+body.topbar-window .top-status-bar .island-gear{
+  background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(255,255,255,.05));
+  border:1px solid rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 3px 9px rgba(0,0,0,.22);
+  transition:transform .22s cubic-bezier(.3,1.5,.4,1),background .18s ease}
+body.topbar-window .top-status-bar #tbWinXBtn:hover,
+body.topbar-window .top-status-bar .island-gear:hover{transform:scale(1.08);color:var(--accent)}
+/* Nav: accent-lit active pill + indicator dot, refined glyphs */
+.island-nav{border-top:1px solid rgba(255,255,255,.08)}
+.island-nav button{position:relative;color:rgba(255,255,255,.52);border-radius:13px;
+  transition:background .2s ease,color .2s ease,transform .22s cubic-bezier(.3,1.5,.4,1)}
+.island-nav button span{transition:transform .22s cubic-bezier(.3,1.6,.4,1)}
+.island-nav button:hover{color:#fff;background:rgba(255,255,255,.07)}
+.island-nav button:hover span{transform:translateY(-1px) scale(1.1)}
+.island-nav button.is-active{color:#fff;
+  background:linear-gradient(180deg,rgba(57,197,187,.30),rgba(10,132,255,.20));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(57,197,187,.35),0 4px 14px rgba(57,197,187,.16)}
+.island-nav button.is-active span{color:#8ff5ec;transform:scale(1.08)}
+.island-nav button.is-active::after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;
+  border-radius:50%;background:var(--accent);transform:translateX(-50%);
+  box-shadow:0 0 7px rgba(57,197,187,.9)}
+/* Sub-tabs: segmented glass, accent active */
+.island-subtab{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.08);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
+.island-subtab button.is-active{color:#fff;
+  background:linear-gradient(180deg,rgba(57,197,187,.34),rgba(10,132,255,.24));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.30),0 3px 10px rgba(57,197,187,.18)}
+/* Pages/cards: glass tiles with sheen */
+body.topbar-window .top-status-bar .cc-tile,
+body.topbar-window .top-status-bar .tray-proxy-item,
+body.topbar-window .top-status-bar .weather-stat,
+.island-item{
+  background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(255,255,255,.045));
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.16)}
+.island-add-row input{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.12);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.island-add-row input:focus{border-color:rgba(57,197,187,.55);box-shadow:0 0 0 3px rgba(57,197,187,.18)}
+.island-add-row button{background:linear-gradient(180deg,#2dd4c4,#0a84ff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 14px rgba(10,132,255,.28)}
+/* Media: vinyl disc (grooves rotate, spectrum stays upright) */
+.island-media-art{position:relative;overflow:hidden;border-radius:50%;isolation:isolate;
+  background:radial-gradient(circle at 50% 50%,#123 0 18%,#05070a 19% 100%);
+  box-shadow:0 12px 28px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.14),0 0 24px rgba(57,197,187,.14)}
+.island-media-art::before{content:"";position:absolute;inset:0;border-radius:50%;z-index:0;
+  background:
+    radial-gradient(circle at 50% 50%,rgba(57,197,187,.95) 0 16%,rgba(10,132,255,.9) 17% 22%,transparent 23%),
+    repeating-radial-gradient(circle at 50% 50%,rgba(255,255,255,.10) 0 1px,transparent 1px 4px),
+    conic-gradient(from 210deg,transparent 0deg,rgba(255,255,255,.20) 38deg,transparent 80deg,transparent 180deg,rgba(255,255,255,.13) 225deg,transparent 270deg);
+}
+.island-media-page.is-playing .island-media-art::before{animation:islandVinyl 7s linear infinite}
+@keyframes islandVinyl{to{transform:rotate(360deg)}}
+.island-media-art .island-spectrum{position:relative;z-index:1;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+.island-spectrum i{background:linear-gradient(180deg,#8ff5ec,#39c5bb)}
+.island-media-main strong{letter-spacing:.01em}
+.island-media-main small{color:rgba(255,255,255,.62)}
+.island-media-controls button{
+  background:linear-gradient(180deg,rgba(255,255,255,.16),rgba(255,255,255,.06));
+  border:1px solid rgba(255,255,255,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 5px 14px rgba(0,0,0,.28)}
+.island-media-controls button:hover{background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.10))}
+.island-media-controls button.is-main{
+  background:linear-gradient(180deg,#ffffff,#d9f7f3);color:#06231f;
+  box-shadow:inset 0 1px 0 #fff,0 7px 20px rgba(57,197,187,.30)}
+/* Muse avatar: glossy orb + accent ring */
+.island-muse-avatar{overflow:visible;
+  background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.75),transparent 42%),
+    linear-gradient(145deg,#39c5bb,#0a84ff 72%);
+  box-shadow:0 12px 30px rgba(57,197,187,.36),inset 0 2px 0 rgba(255,255,255,.55),
+    inset 0 -8px 16px rgba(0,40,60,.28),0 0 0 2px rgba(57,197,187,.28)}
+.island-muse-open{background:linear-gradient(180deg,#ffffff,#dcf8f4);color:#06231f;
+  box-shadow:inset 0 1px 0 #fff,0 6px 18px rgba(57,197,187,.28)}
+.island-muse-open:hover{transform:scale(1.05)}
+.island-muse-main .island-muse-quota{color:#3ce882}
+/* Mini pill: same liquid glass, accent-kissed edge, springy width morph */
+body.topbar-window .top-status-bar.is-mini{
+  box-shadow:0 8px 24px rgba(0,0,0,.34),0 0 18px rgba(57,197,187,.10),
+    inset 0 1px 0 rgba(255,255,255,.40),inset 0 0 0 1px rgba(255,255,255,.14),
+    inset 0 -1px 0 rgba(57,197,187,.18)!important}
+.mini-live-icon{color:#8ff5ec}
+.mini-live-icon.is-muse{background:radial-gradient(circle at 32% 24%,rgba(255,255,255,.7),transparent 45%),linear-gradient(145deg,#39c5bb,#0a84ff);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 3px 9px rgba(57,197,187,.35)}
+.mini-live-wave i{background:linear-gradient(180deg,#8ff5ec,#30d158)}
+/* Tucked line: faint accent thread so it reads as intentional */
+body.topbar-window .top-status-bar.is-mini.is-tucked{
+  box-shadow:inset 0 -3px 0 rgba(57,197,187,.55)!important}
+body.topbar-window .top-status-bar.is-mini.is-tucked.has-muse-unread{
+  box-shadow:inset 0 -3px 0 #ff453a!important}
+@media (prefers-reduced-motion:reduce){
+  .island-media-page.is-playing .island-media-art::before{animation:none}
+  body.topbar-window .top-status-bar{transition:none}
+}
