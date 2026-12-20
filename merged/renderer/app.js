@@ -2836,7 +2836,7 @@ function renderDock() {
       : '后台托盘抽屉（左键展开 / 右键展开系统托盘）';
     dockTraySection = `<article class="dock-item dock-separator dock-tray-divider" role="separator" aria-label="后台托盘分隔线"><span></span></article>`
       + `<article class="dock-item dock-tray-item dock-tray-folder" data-tray-folder="1" title="${escapeHtml(tip)}">
-    <button class="dock-icon" type="button" aria-label="${escapeHtml(tip)}"><span class="dock-tray-folder-chevron" aria-hidden="true">⌃</span>${settings.showTrayCountBadge && count > 0 ? `<span class="dock-tray-count-badge">${count > 99 ? '99+' : count}</span>` : ''}</button>
+    <button class="dock-icon" type="button" aria-label="${escapeHtml(tip)}"><span class="dock-tray-folder-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 15.5L12 8l7.5 7.5"/></svg></span>${settings.showTrayCountBadge && count > 0 ? `<span class="dock-tray-count-badge">${count > 99 ? '99+' : count}</span>` : ''}</button>
     <span class="dock-label">托盘</span>
   </article>`;
   } else if (trayMode === 'expanded' && visibleTray.length) {
