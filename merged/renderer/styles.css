@@ -1769,3 +1769,17 @@ body.topbar-window .top-status-bar.is-mini .mini-live-text{font-weight:650;lette
 .island-subtab button{font-weight:550;letter-spacing:.04em}
 body.topbar-window .top-status-bar .topbar-chip{font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .island-add-row button,.island-muse-open{font-weight:650;letter-spacing:.03em}
+
+/* ===== v24: MiSans subset (UI glyphs only, ~564KB total) =====
+   This software uses the MiSans font by Xiaomi (free for commercial use;
+   subset embedded for UI text, missing glyphs fall back to system fonts). */
+@font-face{font-family:"MiSans";src:url("./assets/fonts/MiSans-Regular.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"MiSans";src:url("./assets/fonts/MiSans-Medium.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"MiSans";src:url("./assets/fonts/MiSans-Demibold.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"MiSans";src:url("./assets/fonts/MiSans-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
+:root{
+  --font-ui:"MiSans","Microsoft YaHei UI","Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  --font-display:"MiSans","Microsoft YaHei UI","PingFang SC",sans-serif;
+  --font-num:"MiSans","Segoe UI Variable Display","Microsoft YaHei UI",sans-serif;
+  --mac-font:var(--font-ui);
+}
