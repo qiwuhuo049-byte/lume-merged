@@ -1041,3 +1041,33 @@ body.topbar-window .top-status-bar.is-mini .topbar-right{justify-content:center}
 #tbQuotaChip{flex:none;font-weight:600}
 body.topbar-window .top-status-bar.is-mini #tbQuotaChip{display:inline-flex!important}
 body.topbar-window .top-status-bar.is-mini{left:calc(50% - 190px);right:calc(50% - 190px)}
+
+/* ===== Fix 10.0.6: notch island flush with top edge (user 2026-12-20) =====
+   Classic notch: hangs from the top edge, shoulders curve into the edge.
+   Idle: shrinks to a thin strip against the top edge; hover strip to expand. */
+body.topbar-window .top-status-bar{
+  top:0;left:24px;right:24px;height:40px;padding:3px 16px 5px;
+  border-radius:0 0 20px 20px;border-top:none;
+  overflow:visible;
+  background:linear-gradient(180deg,rgba(38,41,52,.72),rgba(22,25,34,.74));
+  box-shadow:inset 0 -1px 0 rgba(255,255,255,.10),0 8px 22px rgba(0,0,0,.30);
+  transition:left .5s var(--mac-spring),right .5s var(--mac-spring),height .45s var(--mac-spring),background .3s;
+}
+body.topbar-window .top-status-bar::before,
+body.topbar-window .top-status-bar::after{
+  content:"";position:absolute;top:0;width:24px;height:24px;pointer-events:none;
+}
+body.topbar-window .top-status-bar::before{
+  left:-24px;
+  background:radial-gradient(circle at 0 100%,transparent 23px,rgba(38,41,52,.72) 24px);
+}
+body.topbar-window .top-status-bar::after{
+  right:-24px;
+  background:radial-gradient(circle at 100% 100%,transparent 23px,rgba(38,41,52,.72) 24px);
+}
+/* Idle thin strip flush with top edge */
+body.topbar-window .top-status-bar.is-mini{
+  left:calc(50% - 190px);right:calc(50% - 190px);height:8px;padding:0 16px;
+  border-radius:0 0 10px 10px;
+}
+body.topbar-window .top-status-bar.is-mini>*{opacity:0;visibility:hidden;pointer-events:none}
