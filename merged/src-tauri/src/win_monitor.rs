@@ -1196,9 +1196,6 @@ pub fn set_top_bar_size(
     let bar_w = raw_width.clamp(120, 900);
     let (display_mode, current_id) = {
         let mut g = state.lock().unwrap();
-        if g.top_bar_height == bar_h && g.top_bar_width == bar_w {
-            return; // identical size report: skip display enumeration + resize
-        }
         g.top_bar_height = bar_h;
         g.top_bar_width = bar_w;
         (g.display_mode.clone(), g.current_display_id.clone())
