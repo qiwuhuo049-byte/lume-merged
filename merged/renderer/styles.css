@@ -1532,7 +1532,5 @@ body.topbar-window .top-status-bar.is-mini.is-tucked.has-muse-unread::after{
 .island-nav button:active{transform:scale(.94)}
 /* Mini pill width morph stays centered; text never pushes layout */
 body.topbar-window .top-status-bar.is-mini .mini-live-text{max-width:100%}
-/* Expanded card: hint GPU layer only during morph, cheaper shadow */
-body.topbar-window .top-status-bar{will-change:width,transform}
-body.topbar-window .top-status-bar.is-mini{will-change:width,transform}
+/* No permanent will-change: it pins a GPU layer for an always-on overlay. */
 @media (prefers-reduced-motion:reduce){.island-nav button:active{transform:none}}
