@@ -7156,6 +7156,7 @@ if (isTopBarWindow) {
     }
     if (typeof islandCurrentPage !== 'undefined' && islandCurrentPage !== 'home') void showIslandPage('home', { wake: false });
     islandEl?.classList.add('is-mini');
+    if (ae && ae !== islandEl && islandEl?.contains(ae)) islandEl.focus?.({ preventScroll: true });
     try { window.__renderMiniLive?.(); } catch {}
     clearTimeout(islandShrinkTimer);
     islandShrinkTimer = setTimeout(syncIslandWindowSize, 380);
