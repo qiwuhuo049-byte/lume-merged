@@ -6240,7 +6240,7 @@ function closeAllStatusFlyouts({ restoreWindow = true } = {}) {
   perfFlyoutTimer = null;
   if (!wasOpen || !restoreWindow) return;
   if (isTopBarWindow) {
-    void window.dockAPI?.setTopBarHeight?.(172);
+    void window.dockAPI?.setTopBarHeight?.(248);
   } else if (!launcher.isOpen() && !settingsPanel.classList.contains('is-open')) {
     void window.dockAPI?.setPopoverOpen?.(false);
     scheduleReportHitRects();
@@ -6352,7 +6352,7 @@ async function refreshTrayProxyList() {
 }
 
 async function openTrayProxyPopover() {
-  if (!(await openStatusFlyout(trayProxyPopover, 310))) return;
+  if (!(await openStatusFlyout(trayProxyPopover, 360))) return;
   await refreshTrayProxyList();
 }
 
@@ -6401,7 +6401,7 @@ async function toggleCalendarFlyout() {
   calViewYear = now.getFullYear();
   calViewMonth = now.getMonth();
   renderCalendarFlyout();
-  await openStatusFlyout(calendarPopover, 356);
+  await openStatusFlyout(calendarPopover, 420);
 }
 
 function paintVolumeUI(vol) {
@@ -6530,7 +6530,7 @@ document.querySelector('#ccMixerList')?.addEventListener('click', async (event) 
 });
 
 async function toggleVolumeFlyout() {
-  if (!(await openStatusFlyout(volumePopover, 460))) return;
+  if (!(await openStatusFlyout(volumePopover, 440))) return;
   void refreshSystemVolumeUI();
   void refreshControlCenterBrightness();
   void refreshControlCenterMixer();
@@ -6592,7 +6592,7 @@ function renderPerfFlyout(snap) {
 }
 
 async function togglePerfFlyout() {
-  if (!(await openStatusFlyout(perfPopover, 266))) return;
+  if (!(await openStatusFlyout(perfPopover, 350))) return;
   const pull = async () => {
     try {
       const snap = await window.dockAPI?.getSystemMonitor?.();
@@ -6691,7 +6691,7 @@ document.querySelector('#perfOpenTaskMgrBtn')?.addEventListener('click', () => {
 });
 
 document.querySelector('#trayProxyBtn')?.addEventListener('click', () => void openTrayProxyPopover());
-document.querySelector('#tbTrayProxyBtn')?.addEventListener('click', () => void openTrayProxyPopover());
+document.querySelector('#tbTrayProxyBtn')?.addEventListener('click', () => { if (window.__showIslandPage) void window.__showIslandPage('tray'); else void openTrayProxyPopover(); });
 document.querySelector('#trayProxyClose')?.addEventListener('click', () => closeAllStatusFlyouts());
 document.querySelector('#trayProxyRefresh')?.addEventListener('click', () => void refreshTrayProxyList());
 document.querySelector('#trayProxyShowHidden')?.addEventListener('click', () => {
@@ -7020,11 +7020,11 @@ async function openFocusHubFlyout(tab = null) {
   if (!focusHubPopover) return;
   if (tab) selectFocusTab(tab);
   else selectFocusTab(focusActiveTab);
-  await openStatusFlyout(focusHubPopover, 326);
+  await openStatusFlyout(focusHubPopover, 390);
   if (focusActiveTab === 'notes') document.querySelector('#quickNoteInput')?.focus();
 }
 
-document.querySelector('#tbFocusBtn')?.addEventListener('click', () => void openFocusHubFlyout());
+document.querySelector('#tbFocusBtn')?.addEventListener('click', () => { if (window.__showIslandPage) void window.__showIslandPage('focus'); else void openFocusHubFlyout(); });
 document.querySelector('#focusStatusBtn')?.addEventListener('click', () => void openFocusHubFlyout());
 document.querySelector('#focusTabPomo')?.addEventListener('click', () => selectFocusTab('pomo'));
 document.querySelector('#focusTabNotes')?.addEventListener('click', () => selectFocusTab('notes'));
@@ -7064,11 +7064,11 @@ if (isTopBarWindow) {
     if (!wasMini && now - islandLastWake < 1000) return; // throttle pointermove
     islandLastWake = now;
     clearTimeout(islandShrinkTimer);
-    if (wasMini) void window.dockAPI?.setTopBarHeight?.(172); // room for expanded card
+    if (wasMini) void window.dockAPI?.setTopBarHeight?.(248); // room for expanded card
     islandEl?.classList.remove('is-mini');
     clearTimeout(islandIdleTimer);
     islandIdleTimer = setTimeout(() => {
-      islandEl?.classList.add('is-mini'); // morph back to minimal pill
+      if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); // morph back to minimal pill
       islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(56), 650);
     }, 9000);
     if (wasMini) void refreshTopBarTelemetry(); // fresh data on expand
@@ -7077,6 +7077,78 @@ if (isTopBarWindow) {
   islandEl?.addEventListener('pointermove', islandWake);
   islandEl?.addEventListener('click', islandWake);
   islandWake();
+
+  // === v9: all panels live INSIDE the island as pages (no separate popups) ===
+  const islandHome = document.createElement('div');
+  islandHome.className = 'island-home island-page is-active';
+  islandHome.dataset.page = 'home';
+  [...islandEl.children].forEach(el => islandHome.appendChild(el));
+  islandEl.appendChild(islandHome);
+  const islandPages = { home: islandHome };
+  for (const [name, sel] of [['calendar','#calendarPopover'],['weather','#weatherPopover'],['volume','#volumePopover'],['tray','#trayProxyPopover'],['focus','#focusHubPopover'],['perf','#perfPopover']]) {
+    const el = document.querySelector(sel);
+    if (el) { el.classList.add('island-page'); el.dataset.page = name; islandEl.appendChild(el); islandPages[name] = el; }
+  }
+  const mediaPage = document.createElement('section');
+  mediaPage.className = 'island-page island-media-page'; mediaPage.dataset.page = 'media'; mediaPage.hidden = true;
+  mediaPage.innerHTML = `<div class="island-media-art" aria-hidden="true">♪</div>
+    <div class="island-media-main"><strong id="islandMediaTitle">暂无播放</strong>
+    <small id="islandMediaLyric">播放音乐后这里显示歌词</small>
+    <div class="island-media-controls">
+      <button type="button" data-media="previous" aria-label="上一首">⏮</button>
+      <button type="button" data-media="play-pause" class="is-main" aria-label="播放或暂停">⏯</button>
+      <button type="button" data-media="next" aria-label="下一首">⏭</button>
+    </div></div>`;
+  mediaPage.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => void window.dockAPI?.controlMedia?.(b.dataset.media)));
+  islandEl.appendChild(mediaPage); islandPages.media = mediaPage;
+  const islandNav = document.createElement('nav');
+  islandNav.className = 'island-nav'; islandNav.setAttribute('aria-label','灵动岛分页');
+  const NAV = [['home','主页','⌂'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉']];
+  for (const [name,label,glyph] of NAV) {
+    const b = document.createElement('button');
+    b.type='button'; b.dataset.page=name; b.title=label;
+    b.innerHTML = `<span>${glyph}</span><small>${label}</small>`;
+    if (name==='home') b.classList.add('is-active');
+    b.addEventListener('click', () => void showIslandPage(name));
+    islandNav.appendChild(b);
+  }
+  islandEl.appendChild(islandNav);
+  let islandCurrentPage = 'home';
+  const PAGE_HEIGHT = { home:248, calendar:420, weather:330, media:300, volume:440, tray:360, perf:350, focus:390 };
+  async function showIslandPage(name) {
+    islandWake();
+    if (name === islandCurrentPage && name !== 'home') name = 'home';
+    islandCurrentPage = name;
+    islandEl.dataset.page = name;
+    islandNav.querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.page === name));
+    if (name === 'home') {
+      closeAllStatusFlyouts({ restoreWindow:false });
+      mediaPage.hidden = true; islandHome.hidden = false;
+      void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.home);
+      return;
+    }
+    islandHome.hidden = true;
+    if (name === 'media') {
+      closeAllStatusFlyouts({ restoreWindow:false });
+      mediaPage.hidden = false;
+      const t = document.querySelector('#tbMediaTitle')?.textContent;
+      const titleEl = mediaPage.querySelector('#islandMediaTitle');
+      if (titleEl && t) titleEl.textContent = t;
+      void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.media);
+      return;
+    }
+    mediaPage.hidden = true;
+    // Reuse existing flyout logic; the element now lives inside the island.
+    const target = islandPages[name];
+    if (target && !target.hidden) target.hidden = true; // force reopen, not toggle-close
+    if (name === 'calendar') await toggleCalendarFlyout();
+    else if (name === 'weather') await toggleWeatherFlyout();
+    else if (name === 'volume') await toggleVolumeFlyout();
+    else if (name === 'tray') await openTrayProxyPopover();
+    else if (name === 'focus') await openFocusHubFlyout();
+    else if (name === 'perf') await togglePerfFlyout();
+  }
+  window.__showIslandPage = showIslandPage;
   // Demo/screenshot mode (?demo=<state>, set via LUME_DEMO env in cloud CI):
   // force one island interface state so every state can be screenshotted.
   const islandDemo = new URLSearchParams(location.search).get('demo');
@@ -7104,18 +7176,22 @@ if (isTopBarWindow) {
         if (play) play.textContent = '⏸';
         show('#tbLyricsBtn', '♪ 示例歌词一行（占位）');
         void chip;
+        void showIslandPage('media').then(() => {
+          const mt = document.querySelector('#islandMediaTitle'); if (mt) mt.textContent = '示例歌曲 · 播放中（示例）';
+          const ml = document.querySelector('#islandMediaLyric'); if (ml) ml.textContent = '♪ 示例歌词一行（占位）';
+        });
       } else if (islandDemo === 'weather') {
-        show('#tbWeatherBtn', '⛅ 18°C 示例')?.click();
+        show('#tbWeatherBtn', '⛅ 18°C 示例'); void showIslandPage('weather');
       } else if (islandDemo === 'calendar') {
-        document.querySelector('#tbClockBtn')?.click();
+        void showIslandPage('calendar');
       } else if (islandDemo === 'volume') {
-        document.querySelector('#tbSoundBtn')?.click();
+        void showIslandPage('volume');
       } else if (islandDemo === 'tray') {
-        document.querySelector('#tbTrayProxyBtn')?.click();
+        void showIslandPage('tray');
       } else if (islandDemo === 'focus') {
-        show('#tbFocusBtn', '🍅 专注')?.click();
+        show('#tbFocusBtn', '🍅 专注'); void showIslandPage('focus');
       } else if (islandDemo === 'perf') {
-        show('#tbSysMonBtn', '↓1.2M ↑0.3M · CPU 23% 示例')?.click();
+        show('#tbSysMonBtn', '↓1.2M ↑0.3M · CPU 23% 示例'); void showIslandPage('perf');
       } else if (islandDemo === 'settings') {
         void window.dockAPI?.openSettings?.();
       } else if (islandDemo === 'launcher') {
@@ -7140,16 +7216,16 @@ if (isTopBarWindow) {
   document.querySelector('#tbPrevDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(-1));
   document.querySelector('#tbTaskViewBtn')?.addEventListener('click', () => void window.dockAPI?.openTaskView?.());
   document.querySelector('#tbNextDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(1));
-  document.querySelector('#tbClockBtn')?.addEventListener('click', () => void toggleCalendarFlyout());
+  document.querySelector('#tbClockBtn')?.addEventListener('click', () => void showIslandPage('calendar'));
   document.querySelector('#tbLyricsBtn')?.addEventListener('click', () => void window.dockAPI?.openSettings?.());
   document.querySelector('#tbMediaPrev')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('previous'));
   document.querySelector('#tbMediaPlay')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('play-pause'));
   document.querySelector('#tbMediaNext')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('next'));
-  document.querySelector('#tbSysMonBtn')?.addEventListener('click', () => void togglePerfFlyout());
+  document.querySelector('#tbSysMonBtn')?.addEventListener('click', () => void showIslandPage('perf'));
   document.querySelector('#tbWifiBtn')?.addEventListener('click', () => void window.dockAPI?.openTarget?.('ms-settings:network-wifi'));
   document.querySelector('#tbBluetoothBtn')?.addEventListener('click', () => void window.dockAPI?.openTarget?.('ms-settings:bluetooth'));
   const tbSound = document.querySelector('#tbSoundBtn');
-  tbSound?.addEventListener('click', () => void toggleVolumeFlyout());
+  tbSound?.addEventListener('click', () => void showIslandPage('volume'));
   tbSound?.addEventListener('wheel', handleVolumeWheel, { passive: false });
   tbSound?.addEventListener('auxclick', (e) => {
     if (e.button === 1 && window.dockAPI?.adjustVolume) {
@@ -7337,13 +7413,13 @@ function syncWeatherTimer() {
 }
 
 async function toggleWeatherFlyout() {
-  if (!(await openStatusFlyout(weatherPopover, 232))) return;
+  if (!(await openStatusFlyout(weatherPopover, 330))) return;
   paintWeatherUI(readCachedWeather());
   void refreshWeather({ force: false, silent: true });
 }
 
 document.querySelector('#weatherStatus')?.addEventListener('click', () => void toggleWeatherFlyout());
-document.querySelector('#tbWeatherBtn')?.addEventListener('click', () => void toggleWeatherFlyout());
+document.querySelector('#tbWeatherBtn')?.addEventListener('click', () => { if (window.__showIslandPage) void window.__showIslandPage('weather'); else void toggleWeatherFlyout(); });
 document.querySelector('#weatherRefreshBtn')?.addEventListener('click', () => void refreshWeather({ force: true, silent: false }));
 document.querySelector('#weatherConfigBtn')?.addEventListener('click', () => {
   closeAllStatusFlyouts();
