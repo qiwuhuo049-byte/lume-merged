@@ -613,6 +613,7 @@ pub struct RuntimeState {
     pub taskbar_mode: String,
     pub top_bar_enabled: bool,
     pub top_bar_height: i32,
+    pub top_bar_width: i32,
     pub boss_hidden: bool,
     pub boss_key: String,
     pub clipboard_history_enabled: bool,
@@ -644,7 +645,8 @@ impl RuntimeState {
     pub fn new() -> Self {
         Self {
             panel_height: 600,
-            top_bar_height: 172,
+            top_bar_height: 252,
+            top_bar_width: 484,
             top_bar_enabled: true, // merged: island on by default, not frontend-dependent
             fullscreen_hide: true,
             display_mode: "primary".to_string(),
