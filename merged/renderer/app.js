@@ -6240,7 +6240,7 @@ function closeAllStatusFlyouts({ restoreWindow = true } = {}) {
   perfFlyoutTimer = null;
   if (!wasOpen || !restoreWindow) return;
   if (isTopBarWindow) {
-    void window.dockAPI?.setTopBarHeight?.(248);
+    void window.dockAPI?.setTopBarHeight?.(304);
   } else if (!launcher.isOpen() && !settingsPanel.classList.contains('is-open')) {
     void window.dockAPI?.setPopoverOpen?.(false);
     scheduleReportHitRects();
@@ -7064,7 +7064,7 @@ if (isTopBarWindow) {
     if (!wasMini && now - islandLastWake < 1000) return; // throttle pointermove
     islandLastWake = now;
     clearTimeout(islandShrinkTimer);
-    if (wasMini) void window.dockAPI?.setTopBarHeight?.(248); // room for expanded card
+    if (wasMini) void window.dockAPI?.setTopBarHeight?.(304); // room for expanded card
     islandEl?.classList.remove('is-mini');
     clearTimeout(islandIdleTimer);
     islandIdleTimer = setTimeout(() => {
@@ -7114,7 +7114,7 @@ if (isTopBarWindow) {
   }
   islandEl.appendChild(islandNav);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:248, calendar:420, weather:330, media:300, volume:440, tray:360, perf:350, focus:390 };
+  const PAGE_HEIGHT = { home:304, calendar:420, weather:330, media:300, volume:440, tray:360, perf:350, focus:390 };
   async function showIslandPage(name) {
     islandWake();
     if (name === islandCurrentPage && name !== 'home') name = 'home';
@@ -7149,6 +7149,7 @@ if (isTopBarWindow) {
     else if (name === 'perf') await togglePerfFlyout();
   }
   window.__showIslandPage = showIslandPage;
+  void window.dockAPI?.setTopBarHeight?.(304);
   // Demo/screenshot mode (?demo=<state>, set via LUME_DEMO env in cloud CI):
   // force one island interface state so every state can be screenshotted.
   const islandDemo = new URLSearchParams(location.search).get('demo');
@@ -7207,7 +7208,12 @@ if (isTopBarWindow) {
           if (t && !t.textContent) t.textContent = '示例歌曲 · 播放中';
           show('#tbLyricsBtn', '♪ 示例歌词一行（占位）');
         }
-        if (islandDemo === 'weather') show('#tbWeatherBtn', '⛅ 18°C 示例');
+        if (islandDemo === 'weather') { show('#tbWeatherBtn', '⛅ 18°C 示例');
+          const wt=document.querySelector('#weatherBigTemp'); if(wt) wt.textContent='18°C';
+          const wc=document.querySelector('#weatherCondLabel'); if(wc) wc.textContent='多云 · 示例';
+          const wf=document.querySelector('#weatherFeelsVal'); if(wf) wf.textContent='17°C';
+          const wh=document.querySelector('#weatherHumVal'); if(wh) wh.textContent='62%';
+          const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; }
         if (islandDemo === 'mini') islandEl?.classList.add('is-mini');
       }, 1000);
     }, 1800);
