@@ -7077,6 +7077,65 @@ if (isTopBarWindow) {
   islandEl?.addEventListener('pointermove', islandWake);
   islandEl?.addEventListener('click', islandWake);
   islandWake();
+  // Demo/screenshot mode (?demo=<state>, set via LUME_DEMO env in cloud CI):
+  // force one island interface state so every state can be screenshotted.
+  const islandDemo = new URLSearchParams(location.search).get('demo');
+  if (islandDemo) {
+    clearTimeout(islandIdleTimer);
+    const show = (sel, text) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      el.hidden = false;
+      el.style.display = 'inline-flex';
+      if (text != null) el.textContent = text;
+      return el;
+    };
+    setTimeout(() => {
+      clearTimeout(islandIdleTimer);
+      show('#tbQuotaChip', 'Miku 额度 68% · 示例');
+      if (islandDemo === 'mini') {
+        islandEl?.classList.add('is-mini');
+        void window.dockAPI?.setTopBarHeight?.(56);
+      } else if (islandDemo === 'media') {
+        const chip = show('#tbMediaChip');
+        const title = document.querySelector('#tbMediaTitle');
+        if (title) title.textContent = '示例歌曲 · 播放中';
+        const play = document.querySelector('#tbMediaPlay');
+        if (play) play.textContent = '⏸';
+        show('#tbLyricsBtn', '♪ 示例歌词一行（占位）');
+        void chip;
+      } else if (islandDemo === 'weather') {
+        show('#tbWeatherBtn', '⛅ 18°C 示例')?.click();
+      } else if (islandDemo === 'calendar') {
+        document.querySelector('#tbClockBtn')?.click();
+      } else if (islandDemo === 'volume') {
+        document.querySelector('#tbSoundBtn')?.click();
+      } else if (islandDemo === 'tray') {
+        document.querySelector('#tbTrayProxyBtn')?.click();
+      } else if (islandDemo === 'focus') {
+        show('#tbFocusBtn', '🍅 专注')?.click();
+      } else if (islandDemo === 'perf') {
+        show('#tbSysMonBtn', '↓1.2M ↑0.3M · CPU 23% 示例')?.click();
+      } else if (islandDemo === 'settings') {
+        void window.dockAPI?.openSettings?.();
+      } else if (islandDemo === 'launcher') {
+        void window.dockAPI?.openLauncherFromBar?.();
+      }
+      // expanded: default hover-expanded card, nothing extra
+      // Keep demo placeholders from being overwritten by data polling.
+      setInterval(() => {
+        show('#tbQuotaChip', 'Miku 额度 68% · 示例');
+        if (islandDemo === 'media') {
+          show('#tbMediaChip');
+          const t = document.querySelector('#tbMediaTitle');
+          if (t && !t.textContent) t.textContent = '示例歌曲 · 播放中';
+          show('#tbLyricsBtn', '♪ 示例歌词一行（占位）');
+        }
+        if (islandDemo === 'weather') show('#tbWeatherBtn', '⛅ 18°C 示例');
+        if (islandDemo === 'mini') islandEl?.classList.add('is-mini');
+      }, 1000);
+    }, 1800);
+  }
   document.querySelector('#tbWinXBtn')?.addEventListener('click', () => void window.dockAPI?.openWinXMenu?.());
   document.querySelector('#tbPrevDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(-1));
   document.querySelector('#tbTaskViewBtn')?.addEventListener('click', () => void window.dockAPI?.openTaskView?.());
