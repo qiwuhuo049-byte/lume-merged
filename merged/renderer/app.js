@@ -7645,6 +7645,9 @@ if (isTopBarWindow) {
         void showIslandPage('media').then(() => {
           const mt = document.querySelector('#islandMediaTitle'); if (mt) mt.textContent = '示例歌曲 · 播放中（示例）';
           const ml = document.querySelector('#islandMediaLyric'); if (ml) ml.textContent = '♪ 示例歌词一行（占位）';
+          window.lumeMediaPlaying = true; syncIslandMedia();
+          const mt2 = document.querySelector('#islandMediaTitle'); if (mt2) mt2.textContent = '示例歌曲 · 播放中（示例）';
+          if (ml) ml.textContent = '♪ 示例歌词一行（占位）';
         });
       } else if (islandDemo === 'weather') {
         show('#tbWeatherBtn', '⛅ 18°C 示例'); void showIslandPage('weather');
