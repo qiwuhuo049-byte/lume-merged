@@ -1828,3 +1828,8 @@ body.topbar-window .top-status-bar:not(.is-mini) #tbClockBtn{
   flex-direction:column;align-items:center;gap:1px;padding:0 6px}
 body.topbar-window .top-status-bar:not(.is-mini) .clock-date{font-size:11.5px;letter-spacing:.22em;text-indent:.22em}
 body.topbar-window .top-status-bar:not(.is-mini) .clock-time{font-size:30px}
+
+/* v26 round2: near-opaque black pill needs no backdrop blur (gray halo +
+   per-frame GPU cost in transparent window); tucked pauses mini wave. */
+body.topbar-window .top-status-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+body.topbar-window .top-status-bar.is-tucked .mini-live-wave i{animation-play-state:paused!important}
