@@ -231,13 +231,14 @@ fn show_dock_window(app: &AppHandle, shared: &SharedApp, focus: bool) {
         g.fullscreen_policy.reveal();
         g.auto_hide_policy.reset();
     }
+    // Dock removed: "show" reveals the island (topbar), never the dock.
     if let Some(win) = app.get_webview_window("main") {
-        let _ = set_click_through(&win, false);
-        if focus {
-            show_dock_and_focus(&win);
-        } else {
-            set_dock_visible(&win, true);
-        }
+        set_dock_visible(&win, false);
+    }
+    if let Some(tb) = app.get_webview_window("topbar") {
+        let _ = set_click_through(&tb, false);
+        set_dock_visible(&tb, true);
+        if focus { let _ = tb.set_focus(); }
     }
 }
 
