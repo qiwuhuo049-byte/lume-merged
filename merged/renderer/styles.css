@@ -1833,3 +1833,7 @@ body.topbar-window .top-status-bar:not(.is-mini) .clock-time{font-size:30px}
    per-frame GPU cost in transparent window); tucked pauses mini wave. */
 body.topbar-window .top-status-bar{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.topbar-window .top-status-bar.is-tucked .mini-live-wave i{animation-play-state:paused!important}
+
+/* v26 round6: unified SVG nav icons */
+.island-nav button span{display:grid;place-items:center;height:18px}
+.island-nav button svg{display:block}
