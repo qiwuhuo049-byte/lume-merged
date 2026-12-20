@@ -1072,10 +1072,18 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
             set_dock_visible(&existing, !should_hide_fs);
             continue;
         }
+        // Demo/screenshot mode: LUME_DEMO=<state> forces one island state
+        // (used by cloud CI to screenshot every island interface).
+        let demo = std::env::var("LUME_DEMO").unwrap_or_default();
+        let topbar_url = if demo.is_empty() {
+            "index.html?view=topbar".to_string()
+        } else {
+            format!("index.html?view=topbar&demo={demo}")
+        };
         let builder = tauri::WebviewWindowBuilder::new(
             app,
             "topbar",
-            tauri::WebviewUrl::App("index.html?view=topbar".into()),
+            tauri::WebviewUrl::App(topbar_url.into()),
         )
         .title("Lume Merged Status Bar")
         .inner_size(dip_rect.width as f64, dip_rect.height as f64)
