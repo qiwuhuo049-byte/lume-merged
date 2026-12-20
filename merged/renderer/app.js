@@ -8,15 +8,13 @@ const MIGRATION_DISMISSED_KEY = 'lume-merged-migration-dismissed-v1';
 const TASKBAR_IMPORTED_KEY = 'lume-merged-taskbar-imported-v1';
 const WELCOME_TASKBAR_DISMISSED_KEY = 'lume-merged-welcome-taskbar-v1';
 
+// User 2026-12-20: no bundled placeholder apps. Only terminal by default;
+// recycle bin + running apps + tray are system sections, settings lives in
+// the dock right-click menu / tray, launcher in the island.
 const defaults = [
-  { id: 'browser', name: '浏览器', target: 'https://www.bing.com', glyph: '⌁', color: 'blue', pinned: true },
-  { id: 'files', name: '文件', target: '', glyph: '▰', color: 'amber', pinned: true },
   { id: 'terminal', name: '终端', target: 'wt.exe', glyph: '>_', color: 'mint', pinned: true },
-  { id: 'music', name: '音乐', target: '', glyph: '♪', color: 'rose', pinned: true },
-  { id: 'notes', name: '便签', target: '', glyph: 'N', color: 'amber', pinned: true },
-  { id: 'calendar', name: '日历', target: '', glyph: '31', color: 'blue', pinned: true },
-  { id: 'downloads', name: '下载', target: '', glyph: '↓', color: 'mint', pinned: true },
 ];
+const REMOVED_DEFAULT_IDS = new Set(['browser', 'files', 'music', 'notes', 'calendar', 'downloads']);
 
 const colorMap = {
   amber: ['oklch(0.27 0.055 77)', 'oklch(0.83 0.14 77)'],
@@ -39,7 +37,7 @@ const defaultSettings = {
   accentColor: '#0A84FF', iconSize: 52, iconGap: 6, dockWidth: 100, magnifyScale: 140, dockBottomGap: 0,
   glassStyle: 'liquid', glassRadius: 26, glassOpacity: 28, glassBlur: 36, glassHighlight: 80, glassShadow: 32,
   glassTexture: 'none', dockGradStart: '#38BDF8', dockGradEnd: '#A855F7', dockGradAngle: 135,
-  hideDockBackground: false, iconReflection: true, reflectionOpacity: 38, clickEffect: 'bounce', clickSound: 'off', iconShape: 'original', hoverEffect: 'magnify',
+  hideDockBackground: false, iconReflection: false, reflectionOpacity: 38, clickEffect: 'bounce', clickSound: 'off', iconShape: 'original', hoverEffect: 'magnify',
   topBar: true, dynamicIcons: true, wheelSwitchDesktop: false,
   showWeather: true, weatherCity: '泰州', weatherUnit: 'c',
   clipboardHistory: true, customSearchEngines: '', quickBookmarks: '', quickSnippets: '', autoProfileSwitch: false,
@@ -261,7 +259,7 @@ function mergeItemChanges(base, current, desired) {
   });
 }
 
-let items = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true);
+let items = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true).filter(item => !REMOVED_DEFAULT_IDS.has(item.id));
 let settings = normalizeSettings(readJSON(SETTINGS_KEY, defaultSettings));
 // Merged edition one-time migration: full-width dock + island overlay defaults.
 try {
@@ -2854,16 +2852,13 @@ function renderDock() {
       : '');
   }
   const nativeDragAttr = window.__TAURI__?.core?.invoke ? 'draggable="false"' : 'draggable="true"';
-  dockRow.innerHTML = `<article class="dock-item launcher-dock-item">
-    <button class="dock-icon" id="appsButton" type="button" style="${stylesFor({ color: 'blue' })}" aria-label="${escapeHtml(tr('dock.openAppsAria'))}" aria-controls="launcherPanel">${iconContent({ id: 'apps', name: tr('dock.apps') })}</button>
-    <span class="dock-label">${escapeHtml(tr('dock.apps'))}</span>
-  </article>` + (settings.showRecycleBin ? `<article class="dock-item recycle-bin-item" data-system-id="recycle-bin">
+  dockRow.innerHTML = (settings.showRecycleBin ? `<article class="dock-item recycle-bin-item" data-system-id="recycle-bin">
     <button class="dock-icon" id="recycleBinButton" type="button" aria-label="${escapeHtml(recycleBinCount > 0 ? tr('dock.openRecycleCountAria', { count: recycleBinCount }) : tr('dock.openRecycleAria'))}">${iconContent({ id: 'recycle-bin', name: tr('dock.recycleBin'), full: recycleBinCount > 0 })}</button>
     <span class="dock-label">${escapeHtml(recycleBinCount > 0 ? tr('dock.recycleBinCount', { count: recycleBinCount }) : tr('dock.recycleBin'))}</span>
   </article>` : '') + items.map((item) => item.type === 'separator' ? `<article class="dock-item dock-separator" data-id="${escapeHtml(item.id)}" ${nativeDragAttr} role="separator" aria-label="${escapeHtml(tr('dock.separator'))}"><span></span></article>` : `<article class="dock-item${item.type === 'group' ? ' dock-group-item' : ''}" data-id="${escapeHtml(item.id)}" ${nativeDragAttr}>
     <button class="dock-icon" style="${stylesFor(item)}" type="button" aria-label="${escapeHtml(item.type === 'group' ? tr('dock.openGroupAria', { name: item.name }) : tr('dock.openItemAria', { name: item.name }))}">${iconContent(item)}</button>
     <span class="dock-label">${escapeHtml(item.name)}</span>
-  </article>`).join('') + runningSection + driveSection + `<article class="dock-item dock-footer"><button class="dock-icon" id="settingsButton" type="button" aria-label="${escapeHtml(tr('dock.openSettingsAria'))}">${iconContent({id:'settings',name:tr('dock.settings')})}</button><span class="dock-label">${escapeHtml(tr('dock.settings'))}</span></article>` + dockTraySection;
+  </article>`).join('') + runningSection + driveSection + dockTraySection;
   dockMotion.refresh();
   paintRunningIndicators();
   hydrateDockIcons();
@@ -5989,7 +5984,7 @@ function syncSharedState(hint = null) {
   savedSettings = { ...incoming };
   savedState.set(SETTINGS_KEY, JSON.stringify(incoming));
   settings = { ...incoming, ...dirty };
-  const incomingItems = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true);
+  const incomingItems = normalizeItems(readJSON(STORAGE_KEY, defaults), defaults, true).filter(item => !REMOVED_DEFAULT_IDS.has(item.id));
   const itemsJSON = JSON.stringify(incomingItems);
   const itemsChanged = itemsJSON !== savedState.get(STORAGE_KEY);
   if (itemsChanged) { items = incomingItems; savedState.set(STORAGE_KEY, itemsJSON); }
@@ -7045,6 +7040,20 @@ paintPomoUI();
 
 // === Standalone macOS-style Top Status Bar Controller (?view=topbar) ===
 if (isTopBarWindow) {
+  // Island data lives in the island: quota (extra.js), weather, media/lyrics.
+  try { paintWeatherUI(); } catch {}
+  // Floating capsule: idle 9s -> mini pill (clock + quota), hover expands.
+  const islandEl = document.querySelector('#topStatusBar');
+  let islandIdleTimer = null;
+  const islandWake = () => {
+    islandEl?.classList.remove('is-mini');
+    clearTimeout(islandIdleTimer);
+    islandIdleTimer = setTimeout(() => islandEl?.classList.add('is-mini'), 9000);
+  };
+  islandEl?.addEventListener('pointerenter', islandWake);
+  islandEl?.addEventListener('pointermove', islandWake);
+  islandEl?.addEventListener('click', islandWake);
+  islandWake();
   document.querySelector('#tbWinXBtn')?.addEventListener('click', () => void window.dockAPI?.openWinXMenu?.());
   document.querySelector('#tbLauncherBtn')?.addEventListener('click', () => void window.dockAPI?.openLauncherFromBar?.());
   document.querySelector('#tbPrevDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(-1));
