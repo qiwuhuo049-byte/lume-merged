@@ -32,8 +32,16 @@ pub struct ExamInfo {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
+pub struct MuseInfo {
+    pub unread: Option<u32>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct ExtraDataFile {
     pub quota: Option<QuotaInfo>,
+    pub muse: Option<MuseInfo>,
     pub phone_battery: Option<u8>,
     pub watch_battery: Option<u8>,
     pub exams: Vec<ExamInfo>,
@@ -46,6 +54,7 @@ pub struct ExtraData {
     pub dorm_kwh: Option<f64>,
     pub dorm_updated: String,
     pub quota: Option<QuotaInfo>,
+    pub muse: Option<MuseInfo>,
     pub phone_battery: Option<u8>,
     pub watch_battery: Option<u8>,
     pub exams: Vec<ExamInfo>,
@@ -137,6 +146,7 @@ pub fn read_extra_file(app_data_dir: &std::path::Path) -> ExtraDataFile {
         let template = serde_json::json!({
             "_说明": "Miku 维护此文件：quota=额度(重置日期/剩余), phoneBattery/watchBattery=手机手表电量, exams=考试倒计时[{name,date:YYYY-MM-DD}]。不要编造数值，没数据就留 null/空。",
             "quota": null,
+            "muse": null,
             "phoneBattery": null,
             "watchBattery": null,
             "exams": []
@@ -286,6 +296,7 @@ pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
         dorm_kwh,
         dorm_updated,
         quota: file.quota,
+        muse: file.muse,
         phone_battery: file.phone_battery,
         watch_battery: file.watch_battery,
         exams,
