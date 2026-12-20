@@ -1168,7 +1168,7 @@ function syncRunningTimer() {
   }
   if (!isSettingsWindow && settings.showRemovableDrives && window.dockAPI?.listRemovableDrives && isForegroundActive()) {
     void refreshRemovableDrives();
-    drivesTimer = setInterval(() => void refreshRemovableDrives(), 4500);
+    drivesTimer = setInterval(() => void refreshRemovableDrives(), 9000);
   } else if (!settings.showRemovableDrives && removableDrives.length) {
     removableDrives = [];
     removableDrivesSignature = '';
@@ -1176,7 +1176,7 @@ function syncRunningTimer() {
   }
   if (!isSettingsWindow && settings.showDockTray && window.dockAPI?.listSystemTrayIcons && isForegroundActive()) {
     void refreshDockTray();
-    dockTrayTimer = setInterval(() => void refreshDockTray(), 4500);
+    dockTrayTimer = setInterval(() => void refreshDockTray(), 9000);
   } else if (!settings.showDockTray && dockTrayItems.length) {
     dockTrayItems = [];
     dockTraySignature = '';
@@ -7056,17 +7056,22 @@ if (isTopBarWindow) {
   // Floating capsule: idle 9s -> mini pill (clock + quota), hover expands.
   const islandEl = document.querySelector('#topStatusBar');
   let islandIdleTimer = null;
+  let islandLastWake = 0;
   const islandWake = () => {
+    const now = Date.now();
+    const wasMini = islandEl?.classList.contains('is-mini');
+    if (!wasMini && now - islandLastWake < 1000) return; // throttle pointermove
+    islandLastWake = now;
     islandEl?.classList.remove('is-mini');
     clearTimeout(islandIdleTimer);
     islandIdleTimer = setTimeout(() => islandEl?.classList.add('is-mini'), 9000);
+    if (wasMini) void refreshTopBarTelemetry(); // fresh data on expand
   };
   islandEl?.addEventListener('pointerenter', islandWake);
   islandEl?.addEventListener('pointermove', islandWake);
   islandEl?.addEventListener('click', islandWake);
   islandWake();
   document.querySelector('#tbWinXBtn')?.addEventListener('click', () => void window.dockAPI?.openWinXMenu?.());
-  document.querySelector('#tbLauncherBtn')?.addEventListener('click', () => void window.dockAPI?.openLauncherFromBar?.());
   document.querySelector('#tbPrevDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(-1));
   document.querySelector('#tbTaskViewBtn')?.addEventListener('click', () => void window.dockAPI?.openTaskView?.());
   document.querySelector('#tbNextDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(1));
@@ -7092,7 +7097,6 @@ if (isTopBarWindow) {
     tbThemeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☾' : '☀';
     tbThemeBtn.addEventListener('click', () => void toggleSystemAndDockTheme());
   }
-  document.querySelector('#tbSettingsBtn')?.addEventListener('click', () => void window.dockAPI?.openSettings?.());
 
   const refreshTopBarTelemetry = async () => {
     updateSystemTime();
@@ -7143,7 +7147,7 @@ if (isTopBarWindow) {
     } catch {}
   };
   void refreshTopBarTelemetry();
-  setInterval(() => { if (!document.hidden && !powerPaused) void refreshTopBarTelemetry(); }, 2000);
+  setInterval(() => { if (!document.hidden && !powerPaused && !islandEl?.classList.contains('is-mini')) void refreshTopBarTelemetry(); }, 2000); // mini strip: no polling
 }
 // === v0.23.0: Optional Minimal Weather Capsule (Default OFF, Zero Background Traffic) ===
 function formatWeatherTemp(tempC) {
