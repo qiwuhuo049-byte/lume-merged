@@ -7619,12 +7619,14 @@ if (isTopBarWindow) {
     // Reuse existing flyout logic; the element now lives inside the island.
     const target = islandPages[name];
     if (target && !target.hidden) target.hidden = true; // force reopen, not toggle-close
-    if (name === 'calendar') await toggleCalendarFlyout();
-    else if (name === 'weather') await toggleWeatherFlyout();
-    else if (name === 'volume') await toggleVolumeFlyout();
-    else if (name === 'tray') await openTrayProxyPopover();
-    else if (name === 'focus') await openFocusHubFlyout();
-    else if (name === 'perf') await togglePerfFlyout();
+    try {
+      if (name === 'calendar') await toggleCalendarFlyout();
+      else if (name === 'weather') await toggleWeatherFlyout();
+      else if (name === 'volume') await toggleVolumeFlyout();
+      else if (name === 'tray') await openTrayProxyPopover();
+      else if (name === 'focus') await openFocusHubFlyout();
+      else if (name === 'perf') await togglePerfFlyout();
+    } catch { if (seq === islandPageSeq) { islandHome.hidden = false; islandCurrentPage = 'home'; } }
     if (seq !== islandPageSeq) {
       // A newer page switch happened while this flyout was opening; the
       // toggle above already unhid this page, so hide it again instead of
