@@ -1794,7 +1794,7 @@ function renderMediaBar() {
     tbMediaChip.hidden = !Boolean(mediaState?.active);
     const tbTitle = document.querySelector('#tbMediaTitle');
     const tbPlay = document.querySelector('#tbMediaPlay');
-    if (tbTitle) tbTitle.textContent = label;
+    if (tbTitle) tbTitle.textContent = mediaState?.active ? label : '';
     if (tbPlay) tbPlay.textContent = playing ? '❚❚' : '▶';
   }
   if (!mediaStatus) return;
@@ -6241,7 +6241,10 @@ function closeAllStatusFlyouts({ restoreWindow = true } = {}) {
   perfFlyoutTimer = null;
   if (!wasOpen || !restoreWindow) return;
   if (isTopBarWindow) {
-    void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.home);
+    // PAGE_HEIGHT lives inside the island block; route home instead of
+    // referencing it here (that threw and left the window tall + nav stale).
+    if (window.__showIslandPage) void window.__showIslandPage('home');
+    else void window.dockAPI?.setTopBarHeight?.(252);
   } else if (!launcher.isOpen() && !settingsPanel.classList.contains('is-open')) {
     void window.dockAPI?.setPopoverOpen?.(false);
     scheduleReportHitRects();
@@ -7056,6 +7059,31 @@ if (isTopBarWindow) {
   try { paintWeatherUI(); } catch {}
   // Floating capsule: idle 9s -> mini pill (clock + quota), hover expands.
   const islandEl = document.querySelector('#topStatusBar');
+  // Window hugs the island so its transparent area never blocks clicks
+  // on the app underneath (it used to be a fixed ~860px-wide strip).
+  const MINI_WIDTH = { time: 104, copied: 128, weather: 172, quota: 216, muse: 224, media: 248 };
+  let islandSizeTimer = null;
+  const syncIslandWindowSize = () => {
+    if (!islandEl) return;
+    const mini = islandEl.classList.contains('is-mini');
+    const tucked = islandEl.classList.contains('is-tucked');
+    let w; let h;
+    if (tucked) { w = 212; h = 24; }
+    else if (mini) { w = (MINI_WIDTH[islandEl.dataset.miniState] || 104) + 32; h = 48; }
+    else {
+      w = 484;
+      let fallback = 252;
+      try { fallback = PAGE_HEIGHT[islandEl.dataset.page] || PAGE_HEIGHT.home; } catch {}
+      h = Math.min(520, Math.max(120, (islandEl.scrollHeight || 0) + 18 || fallback));
+    }
+    void window.dockAPI?.setTopBarSize?.(w, h);
+  };
+  const scheduleIslandSizeSync = (delay = 360) => {
+    clearTimeout(islandSizeTimer);
+    islandSizeTimer = setTimeout(syncIslandWindowSize, delay);
+  };
+  window.__syncIslandWindowSize = syncIslandWindowSize;
+  window.__scheduleIslandSizeSync = scheduleIslandSizeSync;
   let islandIdleTimer = null;
   let islandLastWake = 0;
   let islandShrinkTimer = null;
@@ -7064,20 +7092,29 @@ if (isTopBarWindow) {
     clearTimeout(islandTuckTimer);
     if (new URLSearchParams(location.search).get('demo')) return; // screenshots stay put
     islandTuckTimer = setTimeout(() => {
-      if (islandEl?.classList.contains('is-mini')) islandEl.classList.add('is-tucked');
+      if (islandEl?.classList.contains('is-mini')) {
+        islandEl.classList.add('is-tucked');
+        scheduleIslandSizeSync(420); // shrink window after slide-up
+      }
     }, delay);
   };
-  const untuckIsland = () => { clearTimeout(islandTuckTimer); islandEl?.classList.remove('is-tucked'); };
+  const untuckIsland = () => {
+    clearTimeout(islandTuckTimer);
+    if (islandEl?.classList.contains('is-tucked')) {
+      islandEl.classList.remove('is-tucked');
+      syncIslandWindowSize(); // grow window before the pill slides out
+    }
+  };
   let islandUntuckedAt = 0;
   // Single shrink path: page reset must NOT wake the island (that re-expanded it 9s later).
   const shrinkIsland = () => {
     if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { islandWake(true); return; }
     if (typeof islandCurrentPage !== 'undefined' && islandCurrentPage !== 'home') void showIslandPage('home', { wake: false });
     islandEl?.classList.add('is-mini');
-    clearTimeout(islandShrinkTimer);
-    islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(48), 380);
-    scheduleTuck();
     try { window.__renderMiniLive?.(); } catch {}
+    clearTimeout(islandShrinkTimer);
+    islandShrinkTimer = setTimeout(syncIslandWindowSize, 380);
+    scheduleTuck();
   };
   const islandWake = (force = false) => {
     untuckIsland();
@@ -7086,8 +7123,8 @@ if (isTopBarWindow) {
     if (!force && !wasMini && now - islandLastWake < 1000) return; // throttle pointermove
     islandLastWake = now;
     clearTimeout(islandShrinkTimer);
-    if (wasMini) void window.dockAPI?.setTopBarHeight?.(typeof PAGE_HEIGHT !== 'undefined' ? PAGE_HEIGHT[islandCurrentPage] || PAGE_HEIGHT.home : 252);
     islandEl?.classList.remove('is-mini');
+    if (wasMini) { syncIslandWindowSize(); scheduleIslandSizeSync(420); }
     clearTimeout(islandIdleTimer);
     islandIdleTimer = setTimeout(shrinkIsland, 9000);
     if (wasMini) void refreshTopBarTelemetry(); // fresh data on expand
@@ -7107,7 +7144,10 @@ if (isTopBarWindow) {
     if (Date.now() - islandUntuckedAt < 350) return; // click that revealed the pill shouldn't expand it
     islandWake(true);
   });
-  islandEl?.addEventListener('keydown', () => islandWake(true));
+  islandEl?.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { document.activeElement?.blur?.(); shrinkIsland(); return; }
+    islandWake(true);
+  });
   islandEl?.addEventListener('input', () => islandWake(true));
   islandEl?.addEventListener('pointerleave', () => {
     clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer);
@@ -7204,7 +7244,14 @@ if (isTopBarWindow) {
   async function renderClip() {
     const list = clipPage.querySelector('#islandClipList');
     let items = [];
-    try { items = await window.dockAPI?.listClipboardHistory?.('') || []; } catch {}
+    try {
+      const res = await window.dockAPI?.listClipboardHistory?.('');
+      items = Array.isArray(res) ? res : (res?.items || []); // Rust returns {enabled,supported,items}
+      if (res && res.enabled === false) {
+        list.innerHTML = '<div class="island-empty">剪贴板历史未开启（设置里打开）</div>';
+        return;
+      }
+    } catch {}
     if (window.__islandDemoClip) items = window.__islandDemoClip;
     const seen = new Set();
     const texts = (Array.isArray(items) ? items : []).map(it => typeof it === 'string' ? it : (it.text || it.preview || ''))
@@ -7234,7 +7281,14 @@ if (isTopBarWindow) {
     <small id="islandMuseStatus">暂无新消息</small>
     <small id="islandMuseQuota" class="island-muse-quota">Miku 额度 --</small></div>
     <button type="button" id="islandMuseOpen" class="island-muse-open">打开 Muse</button></div>`);
-  musePage.querySelector('#islandMuseOpen').addEventListener('click', () => void window.dockAPI?.openTarget?.('https://muse.ai'));
+  musePage.querySelector('#islandMuseOpen').addEventListener('click', () => {
+    void window.dockAPI?.openTarget?.('https://muse.ai');
+    // Opening Muse counts as read; extra-data poll only re-adds on change.
+    islandEl?.classList.remove('has-muse-unread');
+    const dot = musePage.querySelector('#islandMuseDot'); if (dot) dot.hidden = true;
+    const st = musePage.querySelector('#islandMuseStatus'); if (st) st.textContent = '暂无新消息';
+    try { window.__renderMiniLive?.(); } catch {}
+  });
   const syncMusePage = () => {
     const q = document.querySelector('#tbQuotaChip')?.textContent?.trim();
     const el = musePage.querySelector('#islandMuseQuota');
@@ -7253,7 +7307,11 @@ if (isTopBarWindow) {
   islandEl.setAttribute('role', 'button'); islandEl.setAttribute('aria-label', '灵动岛');
   const MINI_ORDER = ['time', 'quota', 'weather', 'media', 'muse'];
   let miniCurrent = '', miniManualState = 'time', miniManualUntil = 0, miniCopiedUntil = 0;
-  const miniMediaTitle = () => document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+  const miniMediaTitle = () => {
+    const chip = document.querySelector('#tbMediaChip');
+    if (!chip || chip.hidden) return ''; // stale title after playback stops
+    return document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+  };
   const miniAutoState = () => {
     if (islandEl.classList.contains('has-muse-unread')) return 'muse';
     if (miniMediaTitle()) return 'media';
@@ -7261,12 +7319,12 @@ if (isTopBarWindow) {
     return 'time';
   };
   const miniContent = (state) => {
-    const time = document.querySelector('.clock-time')?.textContent?.trim() ||
-      new Date().toTimeString().slice(0, 5);
+    const nowDate = new Date();
+    const time = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`;
     switch (state) {
       case 'quota': return ['✦', document.querySelector('#tbQuotaChip')?.textContent?.trim() || 'Miku 额度 --', false];
       case 'weather': return ['⛅', document.querySelector('#tbWeatherBtn')?.textContent?.trim() || '天气 --', false];
-      case 'media': return ['♪', miniMediaTitle() || '暂无播放', Boolean(miniMediaTitle())];
+      case 'media': return ['♪', miniMediaTitle() || '暂无播放', Boolean(miniMediaTitle() && window.lumeMediaPlaying)];
       case 'muse': return ['M', document.querySelector('#islandMuseStatus')?.textContent?.trim() || '暂无新消息', false];
       case 'copied': return ['✓', '已复制', false];
       default: return ['', time, false];
@@ -7280,15 +7338,22 @@ if (isTopBarWindow) {
     const textEl = miniLive.querySelector('.mini-live-text');
     const waveEl = miniLive.querySelector('.mini-live-wave');
     if (state !== miniCurrent || textEl.textContent !== text) {
+      const stateChanged = state !== miniCurrent;
+      const prevWidth = MINI_WIDTH[miniCurrent] || 104;
       miniCurrent = state;
       islandEl.dataset.miniState = state;
       iconEl.textContent = icon; iconEl.hidden = !icon;
       iconEl.classList.toggle('is-muse', state === 'muse');
       textEl.textContent = text;
       waveEl.hidden = !wave;
-      miniLive.classList.remove('slide-next', 'slide-prev');
-      void miniLive.offsetWidth; // restart slide animation
-      miniLive.classList.add(dir < 0 ? 'slide-prev' : 'slide-next');
+      if (stateChanged) {
+        miniLive.classList.remove('slide-next', 'slide-prev');
+        void miniLive.offsetWidth; // restart slide animation
+        miniLive.classList.add(dir < 0 ? 'slide-prev' : 'slide-next');
+        // Grow the window at once, shrink it after the pill morphs.
+        if ((MINI_WIDTH[state] || 104) >= prevWidth) syncIslandWindowSize();
+        else scheduleIslandSizeSync(360);
+      }
     }
   }
   window.__renderMiniLive = renderMiniLive;
@@ -7381,7 +7446,7 @@ if (isTopBarWindow) {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
       for (const k of ['todo','countdown','clip','muse']) if (islandPages[k]) islandPages[k].hidden = true;
-      void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.home);
+      syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
     islandHome.hidden = true;
@@ -7393,7 +7458,7 @@ if (isTopBarWindow) {
       if (name === 'countdown') renderCountdown();
       if (name === 'clip') void renderClip();
       if (name === 'muse') syncMusePage();
-      void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT[name]);
+      syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
     for (const k of ['todo','countdown','clip','muse']) if (islandPages[k]) islandPages[k].hidden = true;
@@ -7401,7 +7466,7 @@ if (isTopBarWindow) {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
       syncIslandMedia();
-      void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.media);
+      syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
     mediaPage.hidden = true;
@@ -7416,17 +7481,18 @@ if (isTopBarWindow) {
     else if (name === 'perf') { await togglePerfFlyout(); if (seq !== islandPageSeq) return; }
   }
   const syncIslandMedia = () => {
-    const t = document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+    const chip = document.querySelector('#tbMediaChip');
+    const t = chip && !chip.hidden ? (document.querySelector('#tbMediaTitle')?.textContent?.trim() || '') : '';
     const titleEl = mediaPage.querySelector('#islandMediaTitle');
     const lyricEl = mediaPage.querySelector('#islandMediaLyric');
     const lyr = document.querySelector('#tbLyricsBtn')?.textContent?.trim() || '';
     if (titleEl) titleEl.textContent = t || '暂无播放';
     if (lyricEl) lyricEl.textContent = lyr || (t ? '播放中' : '播放音乐后这里显示歌词');
-    mediaPage.classList.toggle('is-playing', Boolean(t));
+    mediaPage.classList.toggle('is-playing', Boolean(t && window.lumeMediaPlaying));
   };
   window.__syncIslandMedia = syncIslandMedia;
   window.__showIslandPage = showIslandPage;
-  void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.home);
+  syncIslandWindowSize(); scheduleIslandSizeSync(420);
   // Demo/screenshot mode (?demo=<state>, set via LUME_DEMO env in cloud CI):
   // force one island interface state so every state can be screenshotted.
   const islandDemo = new URLSearchParams(location.search).get('demo');
@@ -7451,11 +7517,13 @@ if (isTopBarWindow) {
         if (islandDemo === 'mini-media') {
           const title = document.querySelector('#tbMediaTitle');
           if (title) title.textContent = '示例歌曲 · 播放中';
+          const chip = document.querySelector('#tbMediaChip'); if (chip) chip.hidden = false;
+          window.lumeMediaPlaying = true;
         }
         islandEl?.classList.add('is-mini');
         if (islandDemo === 'tucked') islandEl?.classList.add('is-tucked');
         renderMiniLive();
-        void window.dockAPI?.setTopBarHeight?.(48);
+        syncIslandWindowSize();
       } else if (islandDemo === 'media') {
         const chip = show('#tbMediaChip');
         const title = document.querySelector('#tbMediaTitle');
@@ -7481,11 +7549,11 @@ if (isTopBarWindow) {
       } else if (islandDemo === 'perf') {
         show('#tbSysMonBtn', '↓1.2M ↑0.3M · CPU 23% 示例'); void showIslandPage('perf');
       } else if (islandDemo === 'todo') {
-        try { localStorage.setItem('lume-island-todos', JSON.stringify([{text:'复习金融学测试四',done:false},{text:'取快递',done:true},{text:'给 Miku 额度续上',done:false}])); } catch {}
+        try { if (!localStorage.getItem('lume-island-todos')) localStorage.setItem('lume-island-todos', JSON.stringify([{text:'复习金融学测试四',done:false},{text:'取快递',done:true},{text:'给 Miku 额度续上',done:false}])); } catch {}
         void showIslandPage('todo');
       } else if (islandDemo === 'countdown') {
         const d = new Date(Date.now() + 18 * 86400000).toISOString().slice(0, 10);
-        try { localStorage.setItem('lume-island-countdown', JSON.stringify({ name: '期末考试（示例）', date: d })); } catch {}
+        try { if (!localStorage.getItem('lume-island-countdown')) localStorage.setItem('lume-island-countdown', JSON.stringify({ name: '期末考试（示例）', date: d })); } catch {}
         void showIslandPage('countdown');
       } else if (islandDemo === 'clip') {
         window.__islandDemoClip = ['示例剪贴板文本一', 'https://example.com/示例链接', '宿舍电量还剩很多（示例）'];
@@ -7520,7 +7588,7 @@ if (isTopBarWindow) {
           const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; }
         if (islandDemo.startsWith('mini') || islandDemo === 'tucked') { islandEl?.classList.add('is-mini'); if (islandDemo === 'tucked') islandEl?.classList.add('is-tucked');
           if (islandDemo === 'mini-msg') { islandEl?.classList.add('has-muse-unread'); const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）'; }
-          if (islandDemo === 'mini-media') { const t = document.querySelector('#tbMediaTitle'); if (t) t.textContent = '示例歌曲 · 播放中'; }
+          if (islandDemo === 'mini-media') { const t = document.querySelector('#tbMediaTitle'); if (t) t.textContent = '示例歌曲 · 播放中'; const c = document.querySelector('#tbMediaChip'); if (c) c.hidden = false; window.lumeMediaPlaying = true; }
           renderMiniLive(); }
         if (islandDemo === 'muse') {
           islandEl?.classList.add('has-muse-unread');
