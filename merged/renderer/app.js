@@ -6709,7 +6709,7 @@ document.querySelector('#trayProxyOverflow')?.addEventListener('click', () => {
 document.addEventListener('pointerdown', (event) => {
   if (!hasOpenStatusFlyout() || contextMenuPending) return;
   if (performance.now() - statusFlyoutOpenedAt < 140) return;
-  if (event.target.closest('#trayProxyPopover, #calendarPopover, #volumePopover, #perfPopover, #focusHubPopover, #eyedropperPopover, #weatherPopover, #trayProxyBtn, #tbTrayProxyBtn, .dock-tray-folder, .dock-tray-more, #systemTime, #tbClockBtn, #soundStatus, #tbSoundBtn, #sysMonitorStatus, #tbSysMonBtn, #focusStatusBtn, #tbFocusBtn, #tbColorPickerBtn, #screenColorPickerBtn, #weatherStatus, #tbWeatherBtn')) return;
+  if (event.target.closest('#topStatusBar, #trayProxyPopover, #calendarPopover, #volumePopover, #perfPopover, #focusHubPopover, #eyedropperPopover, #weatherPopover, #trayProxyBtn, #tbTrayProxyBtn, .dock-tray-folder, .dock-tray-more, #systemTime, #tbClockBtn, #soundStatus, #tbSoundBtn, #sysMonitorStatus, #tbSysMonBtn, #focusStatusBtn, #tbFocusBtn, #tbColorPickerBtn, #screenColorPickerBtn, #weatherStatus, #tbWeatherBtn')) return;
   closeAllStatusFlyouts();
 });
 
@@ -6882,6 +6882,7 @@ let pomoDurationSec = 25 * 60;
 let pomoRemainingSec = 25 * 60;
 let pomoRunning = false;
 let pomoTimer = null;
+let pomoEndsAt = 0;
 
 function formatPomo(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -6907,6 +6908,7 @@ function setPomoMinutes(mins) {
   clearInterval(pomoTimer);
   pomoTimer = null;
   pomoRunning = false;
+  pomoEndsAt = 0;
   pomoDurationSec = Math.max(1, Math.min(180, Number(mins) || 25)) * 60;
   pomoRemainingSec = pomoDurationSec;
   paintPomoUI();
@@ -6914,30 +6916,37 @@ function setPomoMinutes(mins) {
 
 function togglePomoRunning() {
   if (pomoRunning) {
+    pomoRemainingSec = Math.max(0, Math.ceil((pomoEndsAt - Date.now()) / 1000));
     clearInterval(pomoTimer);
     pomoTimer = null;
     pomoRunning = false;
+    pomoEndsAt = 0;
     paintPomoUI();
     return;
   }
   if (pomoRemainingSec <= 0) pomoRemainingSec = pomoDurationSec;
   pomoRunning = true;
+  // Wall-clock deadline: decrementing per tick drifts badly when the
+  // tucked/hidden webview throttles timers or the PC sleeps.
+  pomoEndsAt = Date.now() + pomoRemainingSec * 1000;
   paintPomoUI();
   clearInterval(pomoTimer);
   pomoTimer = setInterval(() => {
-    pomoRemainingSec -= 1;
+    pomoRemainingSec = Math.ceil((pomoEndsAt - Date.now()) / 1000);
     if (pomoRemainingSec <= 0) {
       pomoRemainingSec = 0;
       pomoRunning = false;
+      pomoEndsAt = 0;
       clearInterval(pomoTimer);
       pomoTimer = null;
       paintPomoUI();
       window.lumeSoundFx?.playChime?.();
       showToast('🍅 专注倒计时完成！起来活动放松一下吧');
+      try { window.__islandAlert?.(); } catch {}
       return;
     }
     paintPomoUI();
-  }, 1000);
+  }, 500);
 }
 
 function readQuickNotes() {
@@ -7063,6 +7072,7 @@ if (isTopBarWindow) {
   // on the app underneath (it used to be a fixed ~860px-wide strip).
   const MINI_WIDTH = { time: 104, copied: 128, weather: 172, quota: 216, muse: 224, media: 248 };
   let islandSizeTimer = null;
+  let lastIslandSize = '';
   const syncIslandWindowSize = () => {
     if (!islandEl) return;
     const mini = islandEl.classList.contains('is-mini');
@@ -7076,6 +7086,9 @@ if (isTopBarWindow) {
       try { fallback = PAGE_HEIGHT[islandEl.dataset.page] || PAGE_HEIGHT.home; } catch {}
       h = Math.min(520, Math.max(120, (islandEl.scrollHeight || 0) + 18 || fallback));
     }
+    const key = `${w}x${h}`;
+    if (key === lastIslandSize) return; // no IPC spam / resize-observer loop
+    lastIslandSize = key;
     void window.dockAPI?.setTopBarSize?.(w, h);
   };
   const scheduleIslandSizeSync = (delay = 360) => {
@@ -7084,6 +7097,14 @@ if (isTopBarWindow) {
   };
   window.__syncIslandWindowSize = syncIslandWindowSize;
   window.__scheduleIslandSizeSync = scheduleIslandSizeSync;
+  // Async page content (tray list, mixer, clipboard, media chip appearing)
+  // changes island height after the page-open sync; without this the window
+  // stays at the old height and clips the page.
+  if (islandEl && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => {
+      if (!islandEl.classList.contains('is-mini')) scheduleIslandSizeSync(60);
+    }).observe(islandEl);
+  }
   let islandIdleTimer = null;
   let islandLastWake = 0;
   let islandShrinkTimer = null;
@@ -7106,9 +7127,16 @@ if (isTopBarWindow) {
     }
   };
   let islandUntuckedAt = 0;
+  let islandLastInputAt = 0;
   // Single shrink path: page reset must NOT wake the island (that re-expanded it 9s later).
   const shrinkIsland = () => {
-    if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { islandWake(true); return; }
+    const ae = document.activeElement;
+    if (islandEl?.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
+      // Defer only while actually typing; a forgotten focused input used to
+      // keep the island expanded forever and it never tucked away.
+      if (Date.now() - islandLastInputAt < 30000) { islandWake(true); return; }
+      ae.blur?.();
+    }
     if (typeof islandCurrentPage !== 'undefined' && islandCurrentPage !== 'home') void showIslandPage('home', { wake: false });
     islandEl?.classList.add('is-mini');
     try { window.__renderMiniLive?.(); } catch {}
@@ -7120,7 +7148,13 @@ if (isTopBarWindow) {
     untuckIsland();
     const now = Date.now();
     const wasMini = islandEl?.classList.contains('is-mini');
-    if (!force && !wasMini && now - islandLastWake < 1000) return; // throttle pointermove
+    if (!force && !wasMini && now - islandLastWake < 1000) {
+      // Throttled, but re-entering must still cancel the pointerleave shrink
+      // timer or the island collapses while the cursor is on it.
+      clearTimeout(islandIdleTimer);
+      islandIdleTimer = setTimeout(shrinkIsland, 9000);
+      return;
+    }
     islandLastWake = now;
     clearTimeout(islandShrinkTimer);
     islandEl?.classList.remove('is-mini');
@@ -7146,9 +7180,16 @@ if (isTopBarWindow) {
   });
   islandEl?.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { document.activeElement?.blur?.(); shrinkIsland(); return; }
+    islandLastInputAt = Date.now();
     islandWake(true);
   });
-  islandEl?.addEventListener('input', () => islandWake(true));
+  islandEl?.addEventListener('input', () => { islandLastInputAt = Date.now(); islandWake(true); });
+  islandEl?.addEventListener('focusin', (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) islandLastInputAt = Date.now();
+  });
+  // Completion alerts (pomodoro) must be visible even when tucked away.
+  window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus'); };
+  window.__shrinkIsland = () => { shrinkIsland(); scheduleTuck(0); };
   islandEl?.addEventListener('pointerleave', () => {
     clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer);
     if (islandEl.classList.contains('is-mini')) { scheduleTuck(3500); return; }
@@ -7231,6 +7272,9 @@ if (isTopBarWindow) {
       countPage.querySelector('#islandCountDate').value = cfg.date;
     } else { daysEl.innerHTML = '-- <small>天</small>'; titleEl.textContent = '设置一个目标日期'; }
   }
+  countPage.querySelectorAll('input').forEach(inp => inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter') countPage.querySelector('#islandCountSave').click();
+  }));
   countPage.querySelector('#islandCountSave').addEventListener('click', () => {
     const name = countPage.querySelector('#islandCountName').value.trim();
     const date = countPage.querySelector('#islandCountDate').value;
@@ -7254,15 +7298,20 @@ if (isTopBarWindow) {
     } catch {}
     if (window.__islandDemoClip) items = window.__islandDemoClip;
     const seen = new Set();
+    // Keep the RAW text for copying (trimming destroyed code indentation);
+    // only the one-line display is collapsed.
     const texts = (Array.isArray(items) ? items : []).map(it => typeof it === 'string' ? it : (it.text || it.preview || ''))
-      .map(t => String(t).trim()).filter(t => t && !seen.has(t) && seen.add(t)).slice(0, 12);
+      .map(t => String(t)).filter(t => t.trim() && !seen.has(t) && seen.add(t)).slice(0, 12);
     list.innerHTML = texts.length ? texts.map((t, i) =>
-      `<button type="button" class="island-item" data-clip-idx="${i}" title="点击复制"><span class="grow">${esc(t.replace(/\s+/g, ' '))}</span><small class="island-copied" hidden>已复制</small></button>`).join('')
+      `<button type="button" class="island-item" data-clip-idx="${i}" title="点击复制"><span class="grow">${esc(t.trim().replace(/\s+/g, ' '))}</span><small class="island-copied" hidden>已复制</small></button>`).join('')
       : '<div class="island-empty">暂无记录，复制点东西再来看看</div>';
     list.querySelectorAll('[data-clip-idx]').forEach(b => b.addEventListener('click', async () => {
       const text = texts[+b.dataset.clipIdx]; if (text == null) return;
-      try { await window.dockAPI?.copyClipboardText?.(text); } catch { try { await navigator.clipboard?.writeText(text); } catch {} }
-      const tag = b.querySelector('.island-copied'); if (tag) { tag.hidden = false; setTimeout(() => { tag.hidden = true; }, 1200); }
+      let ok = false;
+      try { const r = await window.dockAPI?.copyClipboardText?.(text); ok = r ? r.ok !== false : false; } catch {}
+      if (!ok) { try { await navigator.clipboard?.writeText(text); ok = true; } catch {} }
+      const tag = b.querySelector('.island-copied');
+      if (tag) { tag.textContent = ok ? '已复制' : '复制失败'; tag.hidden = false; setTimeout(() => { tag.hidden = true; }, 1200); }
     }));
   }
   let clipClearArm = 0;
@@ -7270,7 +7319,9 @@ if (isTopBarWindow) {
     if (Date.now() - clipClearArm > 3000) { clipClearArm = Date.now(); e.currentTarget.textContent = '再点确认清空'; setTimeout(() => { e.currentTarget.textContent = '清空'; }, 3000); return; }
     clipClearArm = 0; e.currentTarget.textContent = '清空';
     window.__islandDemoClip = null;
-    try { await window.dockAPI?.clearClipboardHistory?.(); } catch {}
+    let cleared = false;
+    try { const r = await window.dockAPI?.clearClipboardHistory?.(); cleared = !r || r.ok !== false; } catch {}
+    if (!cleared) { e.currentTarget.textContent = '清空失败'; setTimeout(() => { e.currentTarget.textContent = '清空'; }, 1500); return; }
     void renderClip();
   });
   // Muse page (Muse desktop floating capsule merged into the island):
@@ -7337,7 +7388,7 @@ if (isTopBarWindow) {
     const iconEl = miniLive.querySelector('.mini-live-icon');
     const textEl = miniLive.querySelector('.mini-live-text');
     const waveEl = miniLive.querySelector('.mini-live-wave');
-    if (state !== miniCurrent || textEl.textContent !== text) {
+    if (state !== miniCurrent || textEl.textContent !== text || waveEl.hidden === wave || iconEl.textContent !== icon) {
       const stateChanged = state !== miniCurrent;
       const prevWidth = MINI_WIDTH[miniCurrent] || 104;
       miniCurrent = state;
@@ -7359,8 +7410,10 @@ if (isTopBarWindow) {
   window.__renderMiniLive = renderMiniLive;
   const cycleMini = (dir) => {
     const cur = Date.now() < miniManualUntil ? miniManualState : miniAutoState();
-    const base = MINI_ORDER.includes(cur) ? cur : 'time';
-    miniManualState = MINI_ORDER[(MINI_ORDER.indexOf(base) + dir + MINI_ORDER.length) % MINI_ORDER.length];
+    // Weather disabled in settings -> don't cycle onto a dead "--" state.
+    const order = MINI_ORDER.filter(st => st !== 'weather' || !document.querySelector('#tbWeatherBtn')?.hidden);
+    const base = order.includes(cur) ? cur : 'time';
+    miniManualState = order[(order.indexOf(base) + dir + order.length) % order.length];
     miniManualUntil = Date.now() + 8000;
     window.__miniHoldUntil = Date.now() + 4000; // don't dwell-expand while sliding
     clearTimeout(islandDwellTimer);
@@ -7473,12 +7526,21 @@ if (isTopBarWindow) {
     // Reuse existing flyout logic; the element now lives inside the island.
     const target = islandPages[name];
     if (target && !target.hidden) target.hidden = true; // force reopen, not toggle-close
-    if (name === 'calendar') { await toggleCalendarFlyout(); if (seq !== islandPageSeq) return; }
-    else if (name === 'weather') { await toggleWeatherFlyout(); if (seq !== islandPageSeq) return; }
-    else if (name === 'volume') { await toggleVolumeFlyout(); if (seq !== islandPageSeq) return; }
-    else if (name === 'tray') { await openTrayProxyPopover(); if (seq !== islandPageSeq) return; }
-    else if (name === 'focus') { await openFocusHubFlyout(); if (seq !== islandPageSeq) return; }
-    else if (name === 'perf') { await togglePerfFlyout(); if (seq !== islandPageSeq) return; }
+    if (name === 'calendar') await toggleCalendarFlyout();
+    else if (name === 'weather') await toggleWeatherFlyout();
+    else if (name === 'volume') await toggleVolumeFlyout();
+    else if (name === 'tray') await openTrayProxyPopover();
+    else if (name === 'focus') await openFocusHubFlyout();
+    else if (name === 'perf') await togglePerfFlyout();
+    if (seq !== islandPageSeq) {
+      // A newer page switch happened while this flyout was opening; the
+      // toggle above already unhid this page, so hide it again instead of
+      // leaving it stacked over the current page.
+      if (target) target.hidden = true;
+      if (name === 'perf') { clearInterval(perfFlyoutTimer); perfFlyoutTimer = null; }
+      return;
+    }
+    syncIslandWindowSize(); scheduleIslandSizeSync(420);
   }
   const syncIslandMedia = () => {
     const chip = document.querySelector('#tbMediaChip');
