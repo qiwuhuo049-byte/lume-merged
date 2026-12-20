@@ -1545,3 +1545,16 @@ body.topbar-window .cc-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 body.topbar-window .top-status-bar .island-extra-chip[hidden]{display:none!important}
 body.topbar-window .top-status-bar .island-extra-chip.is-low{color:#ff6961;background:rgba(255,69,58,.16)}
 body.topbar-window .top-status-bar.is-mini .island-extra-chip{display:none!important}
+
+/* ===== v20: merged pages — 12 nav entries -> 7, sub-tabs inside ===== */
+.island-nav{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;width:100%}
+.island-subtab{display:flex;gap:3px;width:100%;padding:3px;border-radius:999px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.05)}
+.island-subtab[hidden]{display:none!important}
+.island-subtab button{flex:1 1 0;border:none;cursor:pointer;background:transparent;color:rgba(255,255,255,.6);
+  font-size:11.5px;font-weight:600;padding:5px 0;border-radius:999px;transition:all .16s ease}
+.island-subtab button:hover{color:#fff}
+.island-subtab button.is-active{background:rgba(255,255,255,.18);color:#fff}
+.island-subtab button:active{transform:scale(.96)}
+body.topbar-window .top-status-bar.is-mini .island-subtab{display:none!important}
+@media (prefers-reduced-motion:reduce){.island-subtab button:active{transform:none}}
