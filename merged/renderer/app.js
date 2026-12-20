@@ -908,7 +908,10 @@ function computeDynamicRunningApps() {
     if (matched?.exeKey) pinnedExes.add(matched.exeKey);
   }
   const unpinned = new Map();
+  // User 2026-12-20: no folder/Explorer icon in dock, ever.
+  const HIDDEN_RUNNING_EXES = new Set(['explorer.exe', 'shellexperiencehost.exe', 'searchhost.exe', 'startmenuexperiencehost.exe', 'textinputhost.exe', 'applicationframehost.exe']);
   for (const [exeKey, group] of openWindowsByExe.entries()) {
+    if (HIDDEN_RUNNING_EXES.has(exeKey)) continue;
     if (!pinnedExes.has(exeKey)) unpinned.set(exeKey, group);
   }
   dynamicRunningOrder = dynamicRunningOrder.filter(exeKey => unpinned.has(exeKey));
