@@ -134,7 +134,7 @@ mod platform {
         CloseClipboard, EmptyClipboard, GetClipboardData, GetClipboardSequenceNumber,
         IsClipboardFormatAvailable, OpenClipboard, RegisterClipboardFormatW, SetClipboardData,
     };
-    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalUnlock, GMEM_MOVEABLE};
+    use windows::Win32::System::Memory::{GlobalAlloc, GlobalLock, GlobalSize, GlobalUnlock, GMEM_MOVEABLE};
 
     const CF_UNICODETEXT: u32 = 13;
     const MAX_UTF16_SCAN: usize = 16384;
@@ -191,7 +191,7 @@ mod platform {
                 if let Ok(h) = unsafe { GetClipboardData(fmts.can_history) } {
                     let hglob = HGLOBAL(h.0);
                     let ptr = unsafe { GlobalLock(hglob) } as *const u32;
-                    if !ptr.is_null() {
+                    if !ptr.is_null() && unsafe { GlobalSize(hglob) } >= 4 {
                         let flag = unsafe { *ptr };
                         let _ = unsafe { GlobalUnlock(hglob) };
                         if flag == 0 {
@@ -206,8 +206,9 @@ mod platform {
             if ptr.is_null() {
                 return None;
             }
+            let max_units = (unsafe { GlobalSize(hglob) } / 2).min(MAX_UTF16_SCAN);
             let mut len = 0usize;
-            while len < MAX_UTF16_SCAN {
+            while len < max_units {
                 let ch = unsafe { *ptr.add(len) };
                 if ch == 0 {
                     break;
