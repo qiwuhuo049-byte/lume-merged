@@ -261,7 +261,9 @@ pub fn set_dnd(enabled: bool) -> bool {
                     muted.push(s.pid);
                 }
             }
-            if let Ok(mut slot) = DND_MUTED_PIDS.lock() { *slot = muted; }
+            if let Ok(mut slot) = DND_MUTED_PIDS.lock() {
+                for pid in muted { if !slot.contains(&pid) { slot.push(pid); } }
+            }
         } else {
             let pids = DND_MUTED_PIDS.lock().map(|mut g| std::mem::take(&mut *g)).unwrap_or_default();
             for pid in pids {
@@ -278,6 +280,8 @@ pub fn dnd_on() -> bool {
 }
 
 pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
+    // DND: mute chat apps that started after DND was turned on.
+    if dnd_on() { let _ = std::panic::catch_unwind(|| set_dnd(true)); }
     // Each data source isolated: one failing source yields empty, never a crash.
     let file = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         read_extra_file(app_data_dir)
