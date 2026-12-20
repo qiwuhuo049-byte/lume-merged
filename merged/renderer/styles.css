@@ -1240,3 +1240,21 @@ body.topbar-window .top-status-bar.is-mini{box-shadow:0 5px 16px rgba(0,0,0,.26)
   box-shadow:0 8px 18px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.28);
   display:grid;place-items:center}
 .dock-tray-folder-chevron svg{width:44%;height:44%}
+
+/* ===== v11: floating centered dock, uniform tiles (user 2026-12-20) ===== */
+/* Float above the bottom edge; running dots clear the edge */
+body:not([data-dock-position="left"]):not([data-dock-position="right"]):not([data-dock-position="top"]) .dock{bottom:12px}
+.dock-row{align-items:flex-end;gap:10px;padding:44px 20px 16px}
+.dock-footer{margin-left:0}
+.dock-separator{flex:0 0 10px;width:10px;display:grid;place-items:center}
+/* Every tile exactly icon-size, same squircle glass */
+.dock-item{flex:0 0 var(--icon-size);width:var(--icon-size);height:var(--icon-size)}
+.dock-icon{width:var(--icon-size);height:var(--icon-size);border-radius:22%!important;overflow:hidden}
+/* Icon art inset uniformly inside the tile, never overflowing it */
+.dock-icon img{width:calc(var(--icon-size)*.74);height:calc(var(--icon-size)*.74);object-fit:contain;border-radius:18%!important}
+/* Tray: one circular glass button, no square tile behind it */
+.dock-tray-folder .dock-icon{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible}
+.dock-tray-folder-chevron{width:var(--icon-size);height:var(--icon-size)}
+/* Running dot centered under icon, clear of the screen edge */
+.dock-item.is-running::after{bottom:-11px;left:50%;transform:translateX(-50%)}
+.dock-item.is-running.has-multi-windows::after{left:50%}
