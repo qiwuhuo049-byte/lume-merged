@@ -99,16 +99,7 @@ jobs:
           $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 
           # Minimize every window except Lume Merged (runner terminal etc.)
-          Add-Type @"
-          using System; using System.Runtime.InteropServices; using System.Text;
-          public class WinMin {
-            public delegate bool EnumProc(IntPtr h, IntPtr l);
-            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l);
-            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
-            [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd);
-            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
-          }
-"@
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinMin { public delegate bool EnumProc(IntPtr h, IntPtr l); [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); }'
           $keep = @(Get-Process lume-merged -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
           [WinMin]::EnumWindows({ param($h,$l)
             if ([WinMin]::IsWindowVisible($h)) {
