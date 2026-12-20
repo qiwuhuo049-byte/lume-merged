@@ -67,6 +67,7 @@ jobs:
                                 "$env:ProgramFiles\Lume Merged\lume-merged.exe" `
                    -ErrorAction SilentlyContinue | Select-Object -First 1
           if (-not $exe) { Write-Error 'lume-merged.exe not found after install'; exit 1 }
+          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
           Start-Sleep -Seconds 2
           Write-Host "Launching $($exe.FullName)..."
           $proc = Start-Process $exe.FullName -PassThru
@@ -82,36 +83,38 @@ jobs:
             Out-String | Write-Host
           Write-Host 'Smoke test passed.'
 
-      - name: Screenshot desktop
+      - name: Screenshot desktop (island expanded + mini capsule)
         if: always()
         shell: pwsh
         run: |
-          (New-Object -ComObject Shell.Application).MinimizeAll()
-          Start-Sleep -Seconds 2
-          Add-Type -Name Win32 -Namespace Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int cmd); [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);'
-          Get-Process lume-merged -ErrorAction SilentlyContinue | ForEach-Object {
-            if ($_.MainWindowHandle -ne 0) {
-              [Native.Win32]::ShowWindow($_.MainWindowHandle, 9) | Out-Null
-              [Native.Win32]::SetWindowPos($_.MainWindowHandle, [IntPtr](-1), 0, 0, 0, 0, 0x43) | Out-Null
-            }
-          }
-          Get-Process | Where-Object { $_.MainWindowTitle -like '*System Properties*' } | ForEach-Object { $_.CloseMainWindow() | Out-Null }
-          Start-Sleep -Seconds 3
-          Get-Process lume-merged -ErrorAction SilentlyContinue | Format-Table Id,MainWindowTitle,MainWindowHandle | Out-String | Write-Host
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($name){
+            $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
+            $g=[System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+            $bmp.Save("$PWD\$name")
+            Write-Host "Saved $name $($b.Width)x$($b.Height)"
+          }
           $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-          $bmp=New-Object System.Drawing.Bitmap $b.Width,$b.Height
-          $g=[System.Drawing.Graphics]::FromImage($bmp)
-          $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
-          $bmp.Save("$PWD\screenshot.png")
-          Write-Host "Screenshot saved $($b.Width)x$($b.Height)"
+          # Hover island center -> expanded form
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($b.Width/2), 24)
+          Start-Sleep -Seconds 2
+          Shot 'screenshot.png'
+          # Move away, idle 11s -> mini capsule form
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($b.Width/2), [int]($b.Height/2))
+          Start-Sleep -Seconds 11
+          Shot 'screenshot-mini.png'
+          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
 
       - name: Upload screenshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screenshot
-          path: screenshot.png
+          path: |
+            screenshot.png
+            screenshot-mini.png
           if-no-files-found: ignore
 
       - name: Collect panic log
