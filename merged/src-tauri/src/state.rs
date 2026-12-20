@@ -644,7 +644,7 @@ impl RuntimeState {
     pub fn new() -> Self {
         Self {
             panel_height: 600,
-            top_bar_height: 44,
+            top_bar_height: 172,
             top_bar_enabled: true, // merged: island on by default, not frontend-dependent
             fullscreen_hide: true,
             display_mode: "primary".to_string(),
