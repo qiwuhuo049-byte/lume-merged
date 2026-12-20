@@ -1036,7 +1036,7 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
         let (enabled, display_mode, current_id, should_hide_fs, bar_h) = {
             let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
             if !g.top_bar_enabled {
-                g.top_bar_height = 44;
+                g.top_bar_height = 172;
             }
             (
                 g.top_bar_enabled,
