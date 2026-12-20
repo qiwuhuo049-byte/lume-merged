@@ -7335,8 +7335,9 @@ if (isTopBarWindow) {
     // only the one-line display is collapsed.
     const texts = (Array.isArray(items) ? items : []).map(it => typeof it === 'string' ? it : (it.text || it.preview || ''))
       .map(t => String(t)).filter(t => t.trim() && !seen.has(t) && seen.add(t)).slice(0, 12);
+    const trunc = new Map((Array.isArray(items) ? items : []).filter(it => it && typeof it === 'object' && it.length > (it.text || '').length).map(it => [String(it.text || ''), it.length]));
     list.innerHTML = texts.length ? texts.map((t, i) =>
-      `<button type="button" class="island-item" data-clip-idx="${i}" title="点击复制"><span class="grow">${esc(t.trim().replace(/\s+/g, ' '))}</span><small class="island-copied" hidden>已复制</small></button>`).join('')
+      `<button type="button" class="island-item" data-clip-idx="${i}" title="点击复制"><span class="grow">${esc(t.trim().replace(/\s+/g, ' '))}${trunc.has(t) ? ` <small>（已截断，原 ${trunc.get(t)} 字）</small>` : ''}</span><small class="island-copied" hidden>已复制</small></button>`).join('')
       : '<div class="island-empty">暂无记录，复制点东西再来看看</div>';
     list.querySelectorAll('[data-clip-idx]').forEach(b => b.addEventListener('click', async () => {
       const text = texts[+b.dataset.clipIdx]; if (text == null) return;
