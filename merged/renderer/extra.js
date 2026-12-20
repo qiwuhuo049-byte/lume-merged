@@ -1,6 +1,6 @@
 // Merged edition extras: data chips (Bluetooth battery / dorm electricity /
 // phone & watch / exam countdown), island quota, do-not-disturb, organize plan,
-// screenshot. Polls Rust cmd_get_extra_data every 60s (low memory / low CPU).
+// screenshot. Polls Rust cmd_get_extra_data every 5min (low memory / low CPU).
 (() => {
   const api = () => window.dockAPI || {};
   const $ = (id) => document.querySelector(id);
@@ -15,8 +15,12 @@
     if (title) el.title = title;
   }
 
+  let lastSig = '';
   function render(d) {
     if (!d) return;
+    const sig = JSON.stringify(d);
+    if (sig === lastSig) return; // no DOM writes when nothing changed
+    lastSig = sig;
     dnd = d.dnd === true;
     const bt = (d.bluetooth || [])
       .filter((b) => b.battery != null)
@@ -101,6 +105,6 @@
     $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
     renderCalendar();
     // Delay first data poll so dock startup is never blocked by extras.
-    setTimeout(() => { void refresh(); setInterval(refresh, 60000); }, 4000);
+    setTimeout(() => { void refresh(); setInterval(refresh, 300000); }, 4000);
   });
 })();
