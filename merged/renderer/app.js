@@ -7175,6 +7175,7 @@ if (isTopBarWindow) {
   let islandGlossRaf = 0;
   islandEl?.addEventListener('pointermove', (e) => {
     if (!islandEl.classList.contains('is-mini')) islandWake();
+    else return; // gloss only on the expanded card; mini pill stays cheap
     if (islandGlossRaf) return;
     islandGlossRaf = requestAnimationFrame(() => {
       islandGlossRaf = 0;
@@ -7447,7 +7448,8 @@ if (isTopBarWindow) {
   let lastUnreadText = '';
   setInterval(() => {
     if (document.hidden) return;
-    if (islandEl.classList.contains('is-mini')) renderMiniLive();
+    // Tucked: near-zero work — only the unread check below runs, no re-render.
+    if (islandEl.classList.contains('is-mini') && !islandEl.classList.contains('is-tucked')) renderMiniLive();
     const unreadText = islandEl.classList.contains('has-muse-unread')
       ? (document.querySelector('#islandMuseStatus')?.textContent?.trim() || 'unread') : '';
     if (unreadText && unreadText !== lastUnreadText && islandEl.classList.contains('is-tucked')) {
