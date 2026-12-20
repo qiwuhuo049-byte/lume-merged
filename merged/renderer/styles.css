@@ -1837,3 +1837,7 @@ body.topbar-window .top-status-bar.is-tucked .mini-live-wave i{animation-play-st
 /* v26 round6: unified SVG nav icons */
 .island-nav button span{display:grid;place-items:center;height:18px}
 .island-nav button svg{display:block}
+
+/* v26 round7: tall pages scroll inside island, nav never clipped */
+body.topbar-window .top-status-bar .island-page{max-height:400px;overflow-y:auto;scrollbar-width:none}
+body.topbar-window .top-status-bar .island-page::-webkit-scrollbar{display:none}
