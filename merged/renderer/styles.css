@@ -1097,3 +1097,8 @@ body.topbar-window .top-status-bar.is-mini>*{transition:none}
 @media (prefers-reduced-motion:reduce){
   body.topbar-window .top-status-bar{transition:none;will-change:auto}
 }
+
+/* v7 refined icons */
+.tb-ico{width:15px;height:15px;vertical-align:-2.5px}
+.dock-tray-folder-chevron svg{width:calc(var(--icon-size)*.42);height:calc(var(--icon-size)*.42);display:block;color:rgba(255,255,255,.92);filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.dock-icon img{border-radius:16px}
