@@ -1144,3 +1144,79 @@ body.topbar-window .top-status-bar.is-mini .topbar-lyrics{display:none!important
 /* v8 fix: center pill in window, softer mini shadow */
 body.topbar-window .top-status-bar{left:0;right:0;margin:0 auto;transform:none}
 body.topbar-window .top-status-bar.is-mini{left:0;right:0;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08)}
+
+/* ===== v9: Dynamic Island redesign — all panels inside the island ===== */
+body.topbar-window .top-status-bar{
+  width:min(580px,94vw);height:auto;min-height:196px;padding:18px 22px 14px;
+  border-radius:38px;background:#000;color:#fff;
+  display:flex;flex-direction:column;gap:12px;justify-content:flex-start;
+  box-shadow:0 24px 60px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.09);
+}
+body.topbar-window .top-status-bar .island-home{display:flex;flex-direction:column;gap:12px;animation:islandPageIn .45s cubic-bezier(.34,1.4,.4,1)}
+body.topbar-window .top-status-bar .island-home[hidden]{display:none!important}
+@keyframes islandPageIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+body.topbar-window .top-status-bar .topbar-left{justify-content:flex-start;gap:8px}
+body.topbar-window .top-status-bar .topbar-center{justify-content:center}
+body.topbar-window .top-status-bar .topbar-right{justify-content:center;gap:7px}
+body.topbar-window .top-status-bar .topbar-clock{
+  font-size:34px;font-weight:700;letter-spacing:.01em;background:transparent;height:auto;padding:2px 10px;
+  font-variant-numeric:tabular-nums;
+}
+body.topbar-window .top-status-bar .topbar-chip{
+  background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.06);
+  height:30px;padding:0 13px;font-size:12.5px;border-radius:999px;color:#fff;
+}
+body.topbar-window .top-status-bar #tbQuotaChip{color:#30d158;background:rgba(48,209,88,.14);border-color:rgba(48,209,88,.25)}
+body.topbar-window .top-status-bar #tbWeatherBtn{color:#64d2ff;background:rgba(100,210,255,.12)}
+/* pages: popovers become in-island pages, no popup chrome */
+body.topbar-window .top-status-bar .island-page:not(.island-home){
+  position:static!important;transform:none!important;width:100%!important;max-width:none;max-height:none;
+  background:transparent!important;border:none!important;box-shadow:none!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+  padding:2px 2px 0;color:#fff;animation:islandPageIn .45s cubic-bezier(.34,1.4,.4,1);
+}
+body.topbar-window .top-status-bar .island-page[hidden]{display:none!important}
+body.topbar-window .top-status-bar .island-page h2,
+body.topbar-window .top-status-bar .island-page strong{color:#fff}
+body.topbar-window .top-status-bar .flyout-meta,
+body.topbar-window .top-status-bar .island-page small{color:rgba(255,255,255,.55)}
+body.topbar-window .top-status-bar .cal-cell{color:#fff;border-radius:12px}
+body.topbar-window .top-status-bar .cal-cell.is-outside{opacity:.28}
+body.topbar-window .top-status-bar .cal-cell.is-today{background:#0a84ff;color:#fff}
+body.topbar-window .top-status-bar .cal-sub{color:rgba(255,255,255,.5)}
+body.topbar-window .top-status-bar .cc-tile,
+body.topbar-window .top-status-bar .tray-proxy-item,
+body.topbar-window .top-status-bar .weather-stat{
+  background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.07);border-radius:16px;color:#fff;
+}
+body.topbar-window .top-status-bar .weather-temp{font-size:44px;font-weight:700}
+body.topbar-window .top-status-bar .pomo-clock{font-size:52px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+/* media page */
+.island-media-page{display:flex;gap:18px;align-items:center;padding:10px 6px 4px}
+.island-media-art{width:92px;height:92px;flex:none;border-radius:22px;display:grid;place-items:center;
+  font-size:40px;color:#fff;background:linear-gradient(145deg,#fc5c7d,#6a82fb);box-shadow:0 12px 28px rgba(0,0,0,.45)}
+.island-media-main{display:flex;flex-direction:column;gap:5px;min-width:0}
+.island-media-main strong{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.island-media-main small{color:rgba(255,255,255,.6);font-size:13px}
+.island-media-controls{display:flex;gap:14px;align-items:center;margin-top:8px}
+.island-media-controls button{width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;
+  background:rgba(255,255,255,.12);color:#fff;font-size:17px;transition:transform .25s cubic-bezier(.34,1.56,.4,1),background .2s}
+.island-media-controls button:hover{background:rgba(255,255,255,.22);transform:scale(1.08)}
+.island-media-controls button.is-main{width:56px;height:56px;background:#fff;color:#000;font-size:21px}
+/* nav */
+.island-nav{display:flex;justify-content:center;gap:4px;padding-top:10px;border-top:1px solid rgba(255,255,255,.09)}
+.island-nav button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:52px;
+  padding:6px 4px 5px;border:none;border-radius:14px;background:transparent;color:rgba(255,255,255,.55);
+  cursor:pointer;font-size:15px;transition:all .25s cubic-bezier(.34,1.4,.4,1)}
+.island-nav button small{font-size:10.5px;font-weight:600}
+.island-nav button:hover{color:#fff;background:rgba(255,255,255,.08)}
+.island-nav button.is-active{color:#fff;background:rgba(255,255,255,.16)}
+/* mini pill: clock + quota, roomy */
+body.topbar-window .top-status-bar.is-mini{
+  width:300px;min-height:0;height:40px;padding:0 20px;border-radius:999px;
+  flex-direction:row;align-items:center;justify-content:center;
+}
+body.topbar-window .top-status-bar.is-mini .island-nav{display:none!important}
+body.topbar-window .top-status-bar.is-mini .island-home{flex-direction:row;align-items:center;gap:14px;animation:none}
+body.topbar-window .top-status-bar.is-mini .topbar-clock{font-size:14.5px;padding:0}
+body.topbar-window .top-status-bar.is-mini #tbQuotaChip{font-size:12.5px;background:transparent;border:none;padding:0;height:auto}
