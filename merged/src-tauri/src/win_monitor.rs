@@ -1048,7 +1048,7 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
                 g.display_mode.clone(),
                 g.current_display_id.clone(),
                 g.fullscreen_policy.should_hide() && !g.settings_open,
-                g.top_bar_height.clamp(24, 520),
+                g.top_bar_height.clamp(24, 600),
                 g.top_bar_width.clamp(120, 900),
             )
         };
@@ -1132,7 +1132,7 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
 /// the top edge, no work-area reserve.
 fn island_rects(disp: &DisplayInfo, raw_width: i32, raw_height: i32) -> (Rect, Rect) {
     let sf = disp.scale_factor.max(0.5);
-    let h = raw_height.clamp(24, 520);
+    let h = raw_height.clamp(24, 600);
     let w = raw_width.clamp(120, 900).min((disp.bounds.width - 16).max(120));
     let dip = Rect {
         x: disp.bounds.x + (disp.bounds.width - w) / 2,
@@ -1192,10 +1192,13 @@ pub fn set_top_bar_size(
     raw_width: i32,
     raw_height: i32,
 ) {
-    let bar_h = raw_height.clamp(24, 520);
+    let bar_h = raw_height.clamp(24, 600);
     let bar_w = raw_width.clamp(120, 900);
     let (display_mode, current_id) = {
         let mut g = state.lock().unwrap();
+        if g.top_bar_height == bar_h && g.top_bar_width == bar_w {
+            return; // identical size report: skip display enumeration + resize
+        }
         g.top_bar_height = bar_h;
         g.top_bar_width = bar_w;
         (g.display_mode.clone(), g.current_display_id.clone())
