@@ -1220,3 +1220,6 @@ body.topbar-window .top-status-bar.is-mini .island-nav{display:none!important}
 body.topbar-window .top-status-bar.is-mini .island-home{flex-direction:row;align-items:center;gap:14px;animation:none}
 body.topbar-window .top-status-bar.is-mini .topbar-clock{font-size:14.5px;padding:0}
 body.topbar-window .top-status-bar.is-mini #tbQuotaChip{font-size:12.5px;background:transparent;border:none;padding:0;height:auto}
+/* v9 fix: home big clock wins over chip sizing */
+body.topbar-window .top-status-bar #tbClockBtn{font-size:32px;font-weight:700;height:auto;background:transparent;border:none;padding:2px 10px}
+body.topbar-window .top-status-bar.is-mini #tbClockBtn{font-size:14.5px;padding:0}
