@@ -6240,7 +6240,7 @@ function closeAllStatusFlyouts({ restoreWindow = true } = {}) {
   perfFlyoutTimer = null;
   if (!wasOpen || !restoreWindow) return;
   if (isTopBarWindow) {
-    void window.dockAPI?.setTopBarHeight?.(44);
+    void window.dockAPI?.setTopBarHeight?.(172);
   } else if (!launcher.isOpen() && !settingsPanel.classList.contains('is-open')) {
     void window.dockAPI?.setPopoverOpen?.(false);
     scheduleReportHitRects();
@@ -7057,14 +7057,20 @@ if (isTopBarWindow) {
   const islandEl = document.querySelector('#topStatusBar');
   let islandIdleTimer = null;
   let islandLastWake = 0;
+  let islandShrinkTimer = null;
   const islandWake = () => {
     const now = Date.now();
     const wasMini = islandEl?.classList.contains('is-mini');
     if (!wasMini && now - islandLastWake < 1000) return; // throttle pointermove
     islandLastWake = now;
+    clearTimeout(islandShrinkTimer);
+    if (wasMini) void window.dockAPI?.setTopBarHeight?.(172); // room for expanded card
     islandEl?.classList.remove('is-mini');
     clearTimeout(islandIdleTimer);
-    islandIdleTimer = setTimeout(() => islandEl?.classList.add('is-mini'), 9000);
+    islandIdleTimer = setTimeout(() => {
+      islandEl?.classList.add('is-mini'); // morph back to minimal pill
+      islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(56), 650);
+    }, 9000);
     if (wasMini) void refreshTopBarTelemetry(); // fresh data on expand
   };
   islandEl?.addEventListener('pointerenter', islandWake);
