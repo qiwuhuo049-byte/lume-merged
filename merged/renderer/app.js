@@ -34,7 +34,7 @@ const colorMap = {
 const allowedColors = new Set(Object.keys(colorMap));
 const allowedThemes = new Set(['system', 'light', 'dark']);
 const defaultSettings = {
-  autoHide: false, dodgeWindow: false, hideTaskbar: true, taskbarMode: 'full-hide', launch: true, magnify: true, systemInfo: true, showSystemMonitor: true, theme: 'dark',
+  autoHide: false, dodgeWindow: false, hideTaskbar: false, taskbarMode: 'off', launch: true, magnify: true, systemInfo: true, showSystemMonitor: true, theme: 'dark',
   language: 'zh-CN',
   nativeBackdrop: 'mica', folderStackView: 'grid',
   displayMode: 'primary', dockPosition: 'bottom', launcherShortcut: 'CommandOrControl+Alt+Space', bossKey: 'CommandOrControl+Alt+I', slotShortcutMode: 'off',
@@ -272,10 +272,18 @@ let settings = normalizeSettings(readJSON(SETTINGS_KEY, defaultSettings));
 // Merged edition one-time migration: full-width dock + island overlay defaults.
 try {
   if (!localStorage.getItem('lume-merged-v1')) {
-    Object.assign(settings, { dockWidth: 100, dockBottomGap: 0, taskbarMode: 'full-hide', hideTaskbar: true,
+    Object.assign(settings, { dockWidth: 100, dockBottomGap: 0, taskbarMode: 'off', hideTaskbar: false,
       topBar: true, launch: true, systemInfo: true, showSystemMonitor: true, mediaBar: true, lyricsBar: true,
       showWeather: true, clipboardHistory: true, iconReflection: true, glassStyle: 'liquid', autoHide: false, dodgeWindow: false });
     localStorage.setItem('lume-merged-v1', '1');
+  }
+} catch {}
+// v2 (2026-12-20 user): no Dock, keep Windows taskbar. Correct any
+// full-hide written by the v1 migration / old defaults.
+try {
+  if (!localStorage.getItem('lume-merged-v2')) {
+    settings.taskbarMode = 'off'; settings.hideTaskbar = false;
+    localStorage.setItem('lume-merged-v2', '1');
   }
 } catch {}
 const storedDismissedTargets = readJSON(DISMISSED_KEY, []);
@@ -1059,10 +1067,10 @@ function paintRunningIndicators() {
   if (typeof refreshGroupPopoverRunning === 'function') refreshGroupPopoverRunning();
 }
 function canRefreshRunning() {
-  return !isSettingsWindow && (settings.runningIndicators || settings.notificationBadges || settings.windowFocusOnClick) && isForegroundActive() && !settingsPanel.classList.contains('is-open') && document.querySelector('#launcherPanel').hidden;
+  return !isSettingsWindow && !isTopBarWindow && (settings.runningIndicators || settings.notificationBadges || settings.windowFocusOnClick) && isForegroundActive() && !settingsPanel.classList.contains('is-open') && document.querySelector('#launcherPanel').hidden;
 }
 function canRefreshWindows() {
-  return !isSettingsWindow && (settings.runningIndicators || settings.notificationBadges || settings.showRunningApps || settings.windowFocusOnClick) && isForegroundActive() && !settingsPanel.classList.contains('is-open') && document.querySelector('#launcherPanel').hidden;
+  return !isSettingsWindow && !isTopBarWindow && (settings.runningIndicators || settings.notificationBadges || settings.showRunningApps || settings.windowFocusOnClick) && isForegroundActive() && !settingsPanel.classList.contains('is-open') && document.querySelector('#launcherPanel').hidden;
 }
 async function refreshRunningIndicators(refresh = false) {
   if (!canRefreshRunning() || runningPending || !window.dockAPI?.getRunningTargets) return;
@@ -1166,7 +1174,7 @@ function syncRunningTimer() {
     const pollMs = typeof window.dockAPI?.onWindowsDirty === 'function' ? 12000 : 3000;
     if (window.dockAPI?.listWindows) windowsTimer = setInterval(() => void refreshOpenWindows(), pollMs);
   }
-  if (!isSettingsWindow && settings.showRemovableDrives && window.dockAPI?.listRemovableDrives && isForegroundActive()) {
+  if (!isSettingsWindow && !isTopBarWindow && settings.showRemovableDrives && window.dockAPI?.listRemovableDrives && isForegroundActive()) {
     void refreshRemovableDrives();
     drivesTimer = setInterval(() => void refreshRemovableDrives(), 9000);
   } else if (!settings.showRemovableDrives && removableDrives.length) {
@@ -1174,7 +1182,7 @@ function syncRunningTimer() {
     removableDrivesSignature = '';
     renderDock();
   }
-  if (!isSettingsWindow && settings.showDockTray && window.dockAPI?.listSystemTrayIcons && isForegroundActive()) {
+  if (!isSettingsWindow && !isTopBarWindow && settings.showDockTray && window.dockAPI?.listSystemTrayIcons && isForegroundActive()) {
     void refreshDockTray();
     dockTrayTimer = setInterval(() => void refreshDockTray(), 9000);
   } else if (!settings.showDockTray && dockTrayItems.length) {
@@ -2803,7 +2811,7 @@ function stylesFor(item) {
 }
 
 function renderDock() {
-  if (isSettingsWindow) return;
+  if (isSettingsWindow || isTopBarWindow) return; // island window: no Dock DOM work
   const runningSection = settings.showRunningApps && dynamicRunningApps.length
     ? `<article class="dock-item dock-separator dock-running-divider" role="separator" aria-label="运行中应用分隔线"><span></span></article>` + dynamicRunningApps.map(group => {
       const cachedIcon = runningIconCache.get(group.exeKey);
@@ -3029,7 +3037,7 @@ dockRow.addEventListener('dragend', () => finishDockReorder({ commit: true }));
 window.addEventListener('blur', () => finishDockReorder({ commit: false }));
 
 function hydrateDockIcons() {
-  if (isSettingsWindow || powerPaused || !window.dockAPI?.getIcon) return;
+  if (isSettingsWindow || isTopBarWindow || powerPaused || !window.dockAPI?.getIcon) return;
   const generation = iconRequestGeneration;
   const byId = new Map(items.map(item => [item.id, item]));
   dockRow.querySelectorAll('.dock-item[data-id]').forEach((article) => {
@@ -5350,6 +5358,7 @@ document.querySelector('#welcomeDismissBtn')?.addEventListener('click', dismissW
 
 window.dockReady = (async () => {
   if (isSettingsWindow) { openSettings(); return; }
+  if (isTopBarWindow) return; // island only: no taskbar import / desktop scan
   // Earlier releases marked automatic scans with desktop-* IDs. Move only
   // those entries to the library; explicit pins/manual/collected entries stay.
   const staleScans = items.filter(item => item.id.startsWith('desktop-') && !item.collectedFrom);
@@ -5379,7 +5388,7 @@ window.dockReady = (async () => {
 })();
 // The launch preference is persisted in localStorage, while Windows startup
 // is controlled by the host app. Sync it once when the renderer is ready.
-if (!isSettingsWindow && !isMirrorDock) void window.dockAPI?.setLoginItem?.(Boolean(settings.launch));
+if (!isSettingsWindow && !isTopBarWindow && !isMirrorDock) void window.dockAPI?.setLoginItem?.(Boolean(settings.launch));
 
 for (const id of ['iconSize', 'iconGap', 'reflectionOpacity', 'dockWidth', 'magnifyScale', 'dockBottomGap']) {
   document.querySelector(`#${id}`)?.addEventListener('input', event => {
@@ -7183,7 +7192,9 @@ if (isTopBarWindow) {
       if (r.width) islandEl.style.setProperty('--mx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`);
     });
   });
-  islandEl?.addEventListener('click', () => {
+  islandEl?.addEventListener('click', (e) => {
+    if (Date.now() < (window.__suppressWakeUntil || 0)) return; // e.g. screenshot tuck
+    if (!islandEl.classList.contains('is-mini') && e.target.closest('button,input,select,textarea,a')) return;
     if (Date.now() < (window.__miniSwipeUntil || 0)) return;
     if (Date.now() - islandUntuckedAt < 350) return; // click that revealed the pill shouldn't expand it
     islandWake(true);
@@ -7458,20 +7469,32 @@ if (isTopBarWindow) {
     lastUnreadText = unreadText;
   }, 1000);
   // Wheel over island cycles pages (Lume: expanded wheel switching), throttled
-  let islandWheelAt = 0, miniWheelAt = 0, miniWheelAcc = 0;
+  let islandWheelAt = 0, miniWheelAt = 0, miniWheelAcc = 0, miniWheelLastAt = 0;
   islandEl?.addEventListener('wheel', e => {
     if (islandEl.classList.contains('is-mini')) {
       const now = Date.now();
+      if (now - miniWheelLastAt > 300) miniWheelAcc = 0; // stale accumulation decays
+      miniWheelLastAt = now;
       miniWheelAcc += (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY);
       if (now - miniWheelAt < 300 || Math.abs(miniWheelAcc) < 24) return; // trackpads fire many tiny deltas
       miniWheelAt = now; const dir = miniWheelAcc > 0 ? 1 : -1; miniWheelAcc = 0; cycleMini(dir); return;
     }
     if (e.target.closest('.island-items,input,textarea,select')) return;
+    // Don't hijack wheel over scrollable lists (tray/mixer/notes/clipboard).
+    for (let n = e.target; n && n !== islandEl; n = n.parentElement) {
+      if (n.scrollHeight > n.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) {
+        const dy = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+        if ((dy > 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 2) || (dy < 0 && n.scrollTop > 2)) return;
+        break;
+      }
+    }
     const now = Date.now(); if (now - islandWheelAt < 320) return;
     islandWheelAt = now;
     const order = NAV.map(n => n[0]);
     const idx = order.indexOf(groupOfPage(islandCurrentPage));
-    const next = order[(idx + (e.deltaY > 0 ? 1 : -1) + order.length) % order.length];
+    const wdelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (!wdelta) return;
+    const next = order[(idx + (wdelta > 0 ? 1 : -1) + order.length) % order.length];
     void showIslandPage(next);
   }, { passive: true });
   // Day progress in mini pill (Lume compact widget)
