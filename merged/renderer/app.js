@@ -7350,6 +7350,7 @@ if (isTopBarWindow) {
       try { const r = await window.dockAPI?.copyClipboardText?.(text); ok = r ? r.ok !== false : false; } catch {}
       if (!ok) { try { await navigator.clipboard?.writeText(text); ok = true; } catch {} }
       const tag = b.querySelector('.island-copied');
+      if (ok) try { window.__miniCopied?.(); } catch {}
       if (tag) { tag.textContent = ok ? '已复制' : '复制失败'; tag.hidden = false; setTimeout(() => { tag.hidden = true; }, 1200); }
     }));
   }
@@ -7519,6 +7520,7 @@ if (isTopBarWindow) {
   };
   paintDayProgress(); // mini pill is time-only now; no day-progress timer needed
   // Copy toast only on the mini pill; never wake/expand the island for a copy.
+  window.__miniCopied = () => { miniCopiedUntil = Date.now() + 2000; };
   document.addEventListener('copy', (e) => {
     if (/INPUT|TEXTAREA/.test(e.target?.tagName || '') || islandEl.contains(e.target)) return;
     miniCopiedUntil = Date.now() + 2000;
