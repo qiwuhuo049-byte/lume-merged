@@ -1071,3 +1071,8 @@ body.topbar-window .top-status-bar.is-mini{
   border-radius:0 0 10px 10px;
 }
 body.topbar-window .top-status-bar.is-mini>*{opacity:0;visibility:hidden;pointer-events:none}
+/* Mini strip: shoulders shrink with the strip, no spikes */
+body.topbar-window .top-status-bar.is-mini::before,
+body.topbar-window .top-status-bar.is-mini::after{height:8px;width:12px}
+body.topbar-window .top-status-bar.is-mini::before{left:-12px;background:radial-gradient(circle at 0 100%,transparent 7px,rgba(38,41,52,.72) 8px)}
+body.topbar-window .top-status-bar.is-mini::after{right:-12px;background:radial-gradient(circle at 100% 100%,transparent 7px,rgba(38,41,52,.72) 8px)}
