@@ -1456,3 +1456,54 @@ body.topbar-window .top-status-bar.is-mini #tbClockBtn{font-size:14px;font-weigh
 /* v15.1: win-menu corner must not overlap the clock */
 body.topbar-window .top-status-bar .island-home{width:100%;align-self:stretch}
 body.topbar-window .top-status-bar .topbar-left{left:2px;top:2px}
+
+/* ===== v16: strict alignment + live mini pill (user 2026-12-20) ===== */
+/* Home: every row full width, content exactly centered */
+body.topbar-window .top-status-bar .island-home{width:100%;align-items:stretch}
+body.topbar-window .top-status-bar .topbar-center,
+body.topbar-window .top-status-bar .topbar-right{width:100%;display:flex;justify-content:center;align-items:center}
+body.topbar-window .top-status-bar #tbClockBtn{text-align:center;margin:0 auto}
+/* Win button (top-left) and settings gear (top-right): same size, symmetric */
+body.topbar-window .top-status-bar .topbar-left{left:0;top:0}
+body.topbar-window .top-status-bar #tbWinXBtn,
+body.topbar-window .top-status-bar .island-gear{
+  width:28px;height:28px;padding:0;border-radius:50%;display:grid;place-items:center;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.06);color:#fff;cursor:pointer;font-size:13px}
+body.topbar-window .top-status-bar .island-gear{position:absolute;top:0;right:0;z-index:2}
+body.topbar-window .top-status-bar.is-mini .island-gear{display:none!important}
+/* Nav: 12 entries, strict 6x2 grid — both rows share identical columns */
+.island-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;width:100%}
+.island-nav button:nth-child(13){grid-column:auto}
+.island-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  min-width:0;width:100%;padding:5px 0 4px;text-align:center}
+.island-nav button span{display:grid;place-items:center;height:17px;line-height:17px;font-size:13px}
+.island-nav button small{display:block;height:13px;line-height:13px;font-size:9.5px;text-align:center}
+/* Mini live pill: one live activity at a time, slides between states */
+.island-mini-live{display:none}
+body.topbar-window .top-status-bar.is-mini .island-home,
+body.topbar-window .top-status-bar.is-mini .island-nav{display:none!important}
+body.topbar-window .top-status-bar.is-mini{height:34px;padding:0 14px;justify-content:center}
+body.topbar-window .top-status-bar.is-mini[data-mini-state="time"]{width:104px}
+body.topbar-window .top-status-bar.is-mini[data-mini-state="copied"]{width:128px}
+body.topbar-window .top-status-bar.is-mini[data-mini-state="weather"]{width:172px}
+body.topbar-window .top-status-bar.is-mini[data-mini-state="quota"]{width:216px}
+body.topbar-window .top-status-bar.is-mini[data-mini-state="muse"]{width:224px}
+body.topbar-window .top-status-bar.is-mini[data-mini-state="media"]{width:248px}
+body.topbar-window .top-status-bar.is-mini .island-mini-live{
+  display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-width:0;color:#fff}
+.mini-live-icon{flex:none;font-size:12px;color:#64d2ff}
+.mini-live-icon.is-muse{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(145deg,#39c5bb,#0a84ff);color:#fff;font-size:10px;font-weight:800}
+.mini-live-text{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  font-variant-numeric:tabular-nums}
+body.topbar-window .top-status-bar.is-mini[data-mini-state="time"] .mini-live-text{font-size:14px}
+.mini-live-wave{display:inline-flex;align-items:flex-end;gap:2px;height:12px;flex:none}
+.mini-live-wave i{width:2.5px;border-radius:2px;background:#30d158;animation:miniWave .7s ease-in-out infinite alternate}
+.mini-live-wave i:nth-child(1){height:6px}.mini-live-wave i:nth-child(2){height:11px;animation-delay:.15s}
+.mini-live-wave i:nth-child(3){height:8px;animation-delay:.3s}
+@keyframes miniWave{from{transform:scaleY(.4)}to{transform:scaleY(1)}}
+.island-mini-live.slide-next{animation:miniSlideNext .28s cubic-bezier(.34,1.3,.4,1)}
+.island-mini-live.slide-prev{animation:miniSlidePrev .28s cubic-bezier(.34,1.3,.4,1)}
+@keyframes miniSlideNext{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes miniSlidePrev{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.island-mini-live,.mini-live-wave i{animation:none!important}}
