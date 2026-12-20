@@ -180,17 +180,16 @@ static BT_CACHE: std::sync::Mutex<Option<(std::time::Instant, Vec<BtDevice>)>> =
     std::sync::Mutex::new(None);
 
 fn bluetooth_batteries_cached() -> Vec<BtDevice> {
-    if let Ok(guard) = BT_CACHE.lock() {
-        if let Some((at, ref devices)) = *guard {
-            if at.elapsed() < std::time::Duration::from_secs(300) {
-                return devices.clone();
-            }
+    // Single-flight: hold the cache lock across the PowerShell query so
+    // concurrent callers queue on it instead of spawning many powershell.exe.
+    let Ok(mut guard) = BT_CACHE.lock() else { return Vec::new() };
+    if let Some((at, ref devices)) = *guard {
+        if at.elapsed() < std::time::Duration::from_secs(300) {
+            return devices.clone();
         }
     }
     let devices = std::panic::catch_unwind(bluetooth_batteries).unwrap_or_default();
-    if let Ok(mut guard) = BT_CACHE.lock() {
-        *guard = Some((std::time::Instant::now(), devices.clone()));
-    }
+    *guard = Some((std::time::Instant::now(), devices.clone()));
     devices
 }
 
