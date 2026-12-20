@@ -1517,3 +1517,22 @@ body.topbar-window .top-status-bar.is-mini.is-tucked .island-mini-live{opacity:0
 body.topbar-window .top-status-bar.is-mini.is-tucked.has-muse-unread{
   box-shadow:inset 0 -3px 0 #ff453a!important}
 @media (prefers-reduced-motion:reduce){body.topbar-window .top-status-bar{transition:none}}
+
+/* ===== v17: optimization round (user 2026-12-20) ===== */
+/* Tucked line: 3px visual, but a taller invisible hit strip so it's easy to catch */
+body.topbar-window .top-status-bar.is-mini.is-tucked{overflow:visible;width:180px}
+body.topbar-window .top-status-bar.is-mini.is-tucked::after{
+  display:block!important;content:""!important;position:absolute;left:0;right:0;top:100%;
+  height:12px;background:transparent}
+body.topbar-window .top-status-bar.is-mini.is-tucked.has-muse-unread::after{
+  background:linear-gradient(180deg,rgba(255,69,58,.0),rgba(255,69,58,.0))}
+/* Nav glyphs: identical optical size/weight, no emoji baseline drift */
+.island-nav button span{font-size:14px;font-weight:500}
+.island-nav button{transition:background .16s ease,color .16s ease,transform .16s ease}
+.island-nav button:active{transform:scale(.94)}
+/* Mini pill width morph stays centered; text never pushes layout */
+body.topbar-window .top-status-bar.is-mini .mini-live-text{max-width:100%}
+/* Expanded card: hint GPU layer only during morph, cheaper shadow */
+body.topbar-window .top-status-bar{will-change:width,transform}
+body.topbar-window .top-status-bar.is-mini{will-change:width,transform}
+@media (prefers-reduced-motion:reduce){.island-nav button:active{transform:none}}
