@@ -1393,7 +1393,7 @@ pub fn spawn_background_monitor(
         let mut last_ignore_cursor: Option<bool> = None;
         let mut last_media_state = crate::win_shell::MediaState::default();
         loop {
-            std::thread::sleep(Duration::from_millis(45));
+            std::thread::sleep(Duration::from_millis(120)); // island-only: 45ms dock cursor loop is waste
             let Some(_win) = app.get_webview_window("main") else {
                 break;
             };
@@ -1486,11 +1486,8 @@ pub fn spawn_background_monitor(
 
                 // Pre-capture crisp window snapshots on minimize start & foreground switch so
                 // hovering minimized windows in the Dock still shows their last live preview frame.
-                let min_hwnd = events.take_minimize_hwnd();
-                if min_hwnd != 0 {
-                    crate::win_windows::prewarm_window_thumbnail(min_hwnd);
-                }
-                if fg_changed && last_thumb_prewarm.elapsed() >= Duration::from_millis(700) {
+                let _ = events.take_minimize_hwnd(); // dock previews removed: no thumbnail prewarm
+                if false && fg_changed && last_thumb_prewarm.elapsed() >= Duration::from_millis(700) {
                     let cur_fg = events.fg_hwnd();
                     if prev_fg_hwnd != 0 && prev_fg_hwnd != cur_fg {
                         crate::win_windows::prewarm_window_thumbnail(prev_fg_hwnd);
@@ -1513,7 +1510,7 @@ pub fn spawn_background_monitor(
                             || fresh.iter().zip(cached_displays.iter()).any(|(a, b)| a.id != b.id || a.bounds != b.bounds);
                         cached_displays = fresh;
                         last_displays_at = Instant::now();
-                        if topology_changed && display_mode == "all" {
+                        if false && topology_changed && display_mode == "all" { // mirror docks removed
                             let app_c = app.clone();
                             let state_c = state.clone();
                             tauri::async_runtime::spawn_blocking(move || {
@@ -1791,7 +1788,7 @@ pub fn spawn_background_monitor(
                 }
 
                 // Independent click-through, auto-hide & fullscreen/dodge management for secondary mirror Docks
-                if display_mode == "all" {
+                if false && display_mode == "all" { // mirror docks removed
                     let mirror_labels: Vec<String> = state
                         .lock()
                         .map(|g| g.mirrors.keys().cloned().collect())
