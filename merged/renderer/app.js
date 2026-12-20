@@ -6234,7 +6234,7 @@ const perfPopover = document.querySelector('#perfPopover');
 const focusHubPopover = document.querySelector('#focusHubPopover');
 const eyedropperPopover = document.querySelector('#eyedropperPopover');
 const weatherPopover = document.querySelector('#weatherPopover');
-let trayProxyLoading = false;
+let trayProxyLoading = false, trayProxyPending = false;
 let calViewYear = new Date().getFullYear();
 let calViewMonth = new Date().getMonth();
 let currentVolumeState = { supported: false, percent: 50, muted: false };
@@ -6308,7 +6308,8 @@ function resolveLocalTrayIcon(entry) {
 }
 
 async function refreshTrayProxyList() {
-  if (!trayProxyList || trayProxyLoading) return;
+  if (!trayProxyList) return;
+  if (trayProxyLoading) { trayProxyPending = true; return; } // rerun after, with latest filter
   trayProxyLoading = true;
   try {
     const res = await window.dockAPI?.listSystemTrayIcons?.();
@@ -6365,6 +6366,7 @@ async function refreshTrayProxyList() {
     if (trayProxyEmpty) trayProxyEmpty.hidden = false;
   } finally {
     trayProxyLoading = false;
+    if (trayProxyPending) { trayProxyPending = false; void refreshTrayProxyList(); }
   }
 }
 
