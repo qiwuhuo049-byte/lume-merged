@@ -343,6 +343,14 @@ pub fn build_context_menu(
         _ => return Ok(None),
     }
 
+    // Settings/launcher live here now (user 2026-12-20: no settings or
+    // launcher icons sitting in the dock itself).
+    if descriptor.kind != "settings" {
+        sep()?;
+        add("ctx:open-apps", tr("全部应用（启动台）", "All Apps (Launcher)"))?;
+        add("ctx:open-settings", tr("Lume Merged 设置…", "Lume Merged Settings…"))?;
+    }
+
     Ok(Some(menu))
 }
 
