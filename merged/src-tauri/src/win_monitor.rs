@@ -495,7 +495,7 @@ mod platform {
         let mask = (WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0) as i32;
         unsafe {
             let cur = GetWindowLongW(hwnd, GWL_EXSTYLE);
-            let next = if ignore { cur | mask } else { cur & !mask };
+            let next = if ignore { cur | mask } else { (cur & !(WS_EX_TRANSPARENT.0 as i32)) | (WS_EX_LAYERED.0 as i32) }; // keep LAYERED: transparent window
             if next != cur {
                 let _ = SetWindowLongW(hwnd, GWL_EXSTYLE, next);
                 let _ = SetWindowPos(
@@ -611,7 +611,7 @@ mod platform {
                 0,
                 0,
                 0,
-                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_ASYNCWINDOWPOS,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
             );
         }
     }
