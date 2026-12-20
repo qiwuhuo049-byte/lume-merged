@@ -1567,6 +1567,9 @@ systemTheme?.addEventListener?.('change', () => {
 
 function updateSystemTime() {
   const now = new Date();
+  const _ck = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}-${now.getHours()}:${now.getMinutes()}-${activeLocale()}`;
+  if (updateSystemTime._k === _ck) return; // minute unchanged: no DOM rebuild
+  updateSystemTime._k = _ck;
   const locale = activeLocale();
   const isEn = locale === 'en-US';
   const timePart = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
@@ -6616,6 +6619,7 @@ async function togglePerfFlyout() {
     }
   };
   await pull();
+  if (perfPopover.hidden) return; // switched away while awaiting: don't leak timer
   clearInterval(perfFlyoutTimer);
   perfFlyoutTimer = setInterval(() => { if (!perfPopover.hidden) void pull(); }, 1500);
 }
@@ -7093,7 +7097,7 @@ if (isTopBarWindow) {
       w = 508; // 452 island + 28px transparent margin each side for shadow fade
       let fallback = 252;
       try { fallback = PAGE_HEIGHT[islandEl.dataset.page] || PAGE_HEIGHT.home; } catch {}
-      h = Math.min(520, Math.max(120, (islandEl.scrollHeight || 0) + 34 || fallback));
+      h = Math.min(520, Math.max(120, islandEl.scrollHeight ? islandEl.scrollHeight + 34 : fallback));
     }
     const key = `${w}x${h}`;
     if (key === lastIslandSize) return; // no IPC spam / resize-observer loop
@@ -7359,7 +7363,7 @@ if (isTopBarWindow) {
   musePage.querySelector('#islandMuseOpen').addEventListener('click', () => {
     void window.dockAPI?.openTarget?.('https://muse.ai');
     // Opening Muse counts as read; extra-data poll only re-adds on change.
-    islandEl?.classList.remove('has-muse-unread');
+    islandEl?.classList.remove('has-muse-unread'); window.__museReadCount = window.__museUnreadRaw || 9999;
     const dot = musePage.querySelector('#islandMuseDot'); if (dot) dot.hidden = true;
     const st = musePage.querySelector('#islandMuseStatus'); if (st) st.textContent = '暂无新消息';
     try { window.__renderMiniLive?.(); } catch {}
@@ -7762,7 +7766,12 @@ if (isTopBarWindow) {
     tbThemeBtn.addEventListener('click', () => void toggleSystemAndDockTheme());
   }
 
+  let telemetryPending = false;
   const refreshTopBarTelemetry = async () => {
+    if (telemetryPending) return; telemetryPending = true;
+    try { await refreshTopBarTelemetryInner(); } finally { telemetryPending = false; }
+  };
+  const refreshTopBarTelemetryInner = async () => {
     updateSystemTime();
     if (tbThemeBtn) tbThemeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☾' : '☀';
     const tbLyrics = document.querySelector('#tbLyricsBtn');
