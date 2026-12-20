@@ -151,12 +151,12 @@
 
   // Refined own icons (v7): unified squircle glass, fine glyphs.
   function ownIconDataUrl(kind, full=false) {
-    const glass = '<rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)" stroke="#ffffff55" stroke-width="1.5"/><ellipse cx="64" cy="30" rx="46" ry="20" fill="#ffffff" opacity="0.20"/>';
+    const glass = '<rect x="5" y="5" width="118" height="118" rx="30" fill="url(#bg)" stroke="#ffffff66" stroke-width="1.5"/><path d="M5 42 Q64 6 123 42 L123 35 Q123 5 93 5 L35 5 Q5 5 5 35 Z" fill="#ffffff" opacity="0.22"/><ellipse cx="64" cy="112" rx="44" ry="10" fill="#000000" opacity="0.10"/>';
     let defs='', glyph='';
     if (kind==='terminal') {
-      defs='<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a4152"/><stop offset="100%" stop-color="#14171f"/></linearGradient>';
+      defs='<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4b5872"/><stop offset="100%" stop-color="#0b0e16"/></linearGradient>';
       glyph='<circle cx="30" cy="30" r="4.5" fill="#ff5f57"/><circle cx="45" cy="30" r="4.5" fill="#febc2e"/><circle cx="60" cy="30" r="4.5" fill="#28c840"/>'
-        +'<path d="M34 58 L54 74 L34 90" fill="none" stroke="#5eead4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+        +'<path d="M34 58 L54 74 L34 90" fill="none" stroke="#34f5c5" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
         +'<line x1="64" y1="92" x2="94" y2="92" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>';
     } else { // recycle
       defs='<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f4f8fc"/><stop offset="100%" stop-color="#c9d6e4"/></linearGradient>'
