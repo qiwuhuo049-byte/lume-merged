@@ -1534,3 +1534,14 @@ body.topbar-window .top-status-bar.is-mini.is-tucked.has-muse-unread::after{
 body.topbar-window .top-status-bar.is-mini .mini-live-text{max-width:100%}
 /* No permanent will-change: it pins a GPU layer for an always-on overlay. */
 @media (prefers-reduced-motion:reduce){.island-nav button:active{transform:none}}
+
+/* ===== v19: bugfix round ===== */
+/* Weather chip: forced display must respect [hidden] (disabled in settings) */
+body.topbar-window .top-status-bar:not(.is-mini) #tbWeatherBtn[hidden]{display:none!important}
+/* Toast must be visible inside the island window (was positioned for the dock) */
+body.topbar-window .toast{top:auto;bottom:14px;z-index:99;background:rgba(20,20,24,.92);color:#fff;
+  border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:7px 14px;font-size:12px;max-width:calc(100% - 32px)}
+body.topbar-window .cc-tile-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+body.topbar-window .top-status-bar .island-extra-chip[hidden]{display:none!important}
+body.topbar-window .top-status-bar .island-extra-chip.is-low{color:#ff6961;background:rgba(255,69,58,.16)}
+body.topbar-window .top-status-bar.is-mini .island-extra-chip{display:none!important}
