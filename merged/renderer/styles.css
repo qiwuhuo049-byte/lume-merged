@@ -1262,3 +1262,11 @@ body:not([data-dock-position="left"]):not([data-dock-position="right"]):not([dat
 .dock-tray-folder .dock-icon{contain:none!important;overflow:visible!important}
 .dock-tray-folder-chevron{width:calc(var(--icon-size)*.94);height:calc(var(--icon-size)*.94)}
 .dock-separator>span{height:calc(var(--icon-size)*.55);opacity:.55}
+
+/* ===== v12: dock truly centered on screen (user 2026-12-20) ===== */
+/* Icon group (icons + separators + tray) centered as one whole */
+body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-row{justify-content:center}
+body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-row.is-scrollable{justify-content:flex-start}
+/* Separator keeps its slim width (was overridden by .dock-item icon-size) */
+.dock-item.dock-separator{flex:0 0 10px;width:10px}
+body[data-dock-position="left"] .dock-item.dock-separator,body[data-dock-position="right"] .dock-item.dock-separator{flex:0 0 10px;width:var(--icon-size);height:10px}
