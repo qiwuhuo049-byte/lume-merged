@@ -1355,3 +1355,10 @@ body.topbar-window .top-status-bar.is-mini #tbWeatherBtn{display:none!important}
 .island-copied{color:#30d158;font-size:11px;flex:none}
 .island-list-page h3{text-align:left}
 @media (prefers-reduced-motion:reduce){.island-page,.island-home{animation:none!important}}
+
+/* v13.1: nav full width, mini quota truly fits */
+.island-nav{width:100%;align-self:stretch}
+body.topbar-window .top-status-bar.is-mini{width:min(404px,96vw)}
+body.topbar-window .top-status-bar.is-mini .island-home{width:100%;justify-content:center}
+body.topbar-window .top-status-bar.is-mini .topbar-center,body.topbar-window .top-status-bar.is-mini .topbar-right{min-width:0;flex:0 1 auto}
+body.topbar-window .top-status-bar.is-mini #tbQuotaChip{font-size:11.5px}
