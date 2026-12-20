@@ -6240,7 +6240,7 @@ function closeAllStatusFlyouts({ restoreWindow = true } = {}) {
   perfFlyoutTimer = null;
   if (!wasOpen || !restoreWindow) return;
   if (isTopBarWindow) {
-    void window.dockAPI?.setTopBarHeight?.(304);
+    void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.home);
   } else if (!launcher.isOpen() && !settingsPanel.classList.contains('is-open')) {
     void window.dockAPI?.setPopoverOpen?.(false);
     scheduleReportHitRects();
@@ -7058,16 +7058,18 @@ if (isTopBarWindow) {
   let islandIdleTimer = null;
   let islandLastWake = 0;
   let islandShrinkTimer = null;
-  const islandWake = () => {
+  const islandWake = (force = false) => {
     const now = Date.now();
     const wasMini = islandEl?.classList.contains('is-mini');
-    if (!wasMini && now - islandLastWake < 1000) return; // throttle pointermove
+    if (!force && !wasMini && now - islandLastWake < 1000) return; // throttle pointermove
     islandLastWake = now;
     clearTimeout(islandShrinkTimer);
-    if (wasMini) void window.dockAPI?.setTopBarHeight?.(304); // room for expanded card
+    if (wasMini) void window.dockAPI?.setTopBarHeight?.(typeof PAGE_HEIGHT !== 'undefined' ? PAGE_HEIGHT[islandCurrentPage] || PAGE_HEIGHT.home : 300);
     islandEl?.classList.remove('is-mini');
     clearTimeout(islandIdleTimer);
     islandIdleTimer = setTimeout(() => {
+      // Never shrink while the user is typing in the island (todo/countdown inputs).
+      if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { islandWake(true); return; }
       if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); // morph back to minimal pill
       islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(56), 650);
     }, 9000);
@@ -7075,7 +7077,10 @@ if (isTopBarWindow) {
   };
   islandEl?.addEventListener('pointerenter', islandWake);
   islandEl?.addEventListener('pointermove', islandWake);
-  islandEl?.addEventListener('click', islandWake);
+  islandEl?.addEventListener('click', () => islandWake());
+  islandEl?.addEventListener('keydown', () => islandWake(true));
+  islandEl?.addEventListener('input', () => islandWake(true));
+  islandEl?.addEventListener('pointerleave', () => { clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(() => { if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(56), 650); }, 3500); });
   islandWake();
 
   // === v9: all panels live INSIDE the island as pages (no separate popups) ===
@@ -7113,7 +7118,7 @@ if (isTopBarWindow) {
   const todoPage = mkPage('todo', `<h3>待办事项</h3><div class="island-add-row">
     <input id="islandTodoInput" type="text" maxlength="120" placeholder="添加今天的待办…"><button type="button" id="islandTodoAdd">添加</button></div>
     <div class="island-items" id="islandTodoList"></div>`);
-  const readTodos = () => { try { return JSON.parse(localStorage.getItem('lume-island-todos') || '[]'); } catch { return []; } };
+  const readTodos = () => { try { const v = JSON.parse(localStorage.getItem('lume-island-todos') || '[]'); return Array.isArray(v) ? v.filter(t => t && typeof t.text === 'string').slice(0, 50) : []; } catch { return []; } };
   const saveTodos = v => { try { localStorage.setItem('lume-island-todos', JSON.stringify(v)); } catch {} };
   function renderTodos() {
     const list = todoPage.querySelector('#islandTodoList'); const todos = readTodos();
@@ -7122,15 +7127,15 @@ if (isTopBarWindow) {
        <span class="grow">${esc(t.text)}</span><button type="button" class="island-del" data-todo-del="${i}" aria-label="删除">×</button></div>`).join('')
       : '<div class="island-empty">暂无待办，添加一条吧</div>';
     list.querySelectorAll('[data-todo-toggle]').forEach(b => b.addEventListener('click', () => {
-      const v = readTodos(); v[+b.dataset.todoToggle].done = !v[+b.dataset.todoToggle].done; saveTodos(v); renderTodos();
+      const v = readTodos(); const it = v[+b.dataset.todoToggle]; if (!it) return; it.done = !it.done; saveTodos(v); renderTodos();
     }));
     list.querySelectorAll('[data-todo-del]').forEach(b => b.addEventListener('click', () => {
-      const v = readTodos(); v.splice(+b.dataset.todoDel, 1); saveTodos(v); renderTodos();
+      const v = readTodos(); if (!v[+b.dataset.todoDel]) return; v.splice(+b.dataset.todoDel, 1); saveTodos(v); renderTodos();
     }));
   }
   const addTodo = () => {
     const input = todoPage.querySelector('#islandTodoInput'); const text = input.value.trim(); if (!text) return;
-    saveTodos([{ text, done: false }, ...readTodos()]); input.value = ''; renderTodos();
+    saveTodos([{ text, done: false }, ...readTodos()].slice(0, 50)); input.value = ''; renderTodos();
   };
   todoPage.querySelector('#islandTodoAdd').addEventListener('click', addTodo);
   todoPage.querySelector('#islandTodoInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
@@ -7144,10 +7149,11 @@ if (isTopBarWindow) {
     let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('lume-island-countdown') || '{}'); } catch {}
     const daysEl = countPage.querySelector('#islandCountDays');
     const titleEl = countPage.querySelector('#islandCountTitle');
-    if (cfg.date) {
-      const days = Math.ceil((new Date(cfg.date + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000);
-      daysEl.innerHTML = `${days} <small>天</small>`;
-      titleEl.textContent = `距离「${cfg.name || '目标日'}」（${cfg.date}）`;
+    const target = cfg.date ? new Date(cfg.date + 'T00:00:00') : null;
+    if (target && Number.isFinite(target.getTime())) {
+      const days = Math.round((target - new Date(new Date().toDateString())) / 86400000);
+      daysEl.innerHTML = days === 0 ? '今天' : `${Math.abs(days)} <small>天</small>`;
+      titleEl.textContent = days > 0 ? `距离「${cfg.name || '目标日'}」（${cfg.date}）` : days === 0 ? `「${cfg.name || '目标日'}」就是今天（${cfg.date}）` : `「${cfg.name || '目标日'}」已过 ${-days} 天（${cfg.date}）`;
       countPage.querySelector('#islandCountName').value = cfg.name || '';
       countPage.querySelector('#islandCountDate').value = cfg.date;
     } else { daysEl.innerHTML = '-- <small>天</small>'; titleEl.textContent = '设置一个目标日期'; }
@@ -7167,15 +7173,22 @@ if (isTopBarWindow) {
     let items = [];
     try { items = await window.dockAPI?.listClipboardHistory?.('') || []; } catch {}
     if (window.__islandDemoClip) items = window.__islandDemoClip;
-    const texts = (Array.isArray(items) ? items : []).map(it => typeof it === 'string' ? it : (it.text || it.preview || '')).filter(Boolean).slice(0, 12);
-    list.innerHTML = texts.length ? texts.map(t =>
-      `<button type="button" class="island-item" data-clip="${esc(t)}"><span class="grow">${esc(t)}</span></button>`).join('')
+    const seen = new Set();
+    const texts = (Array.isArray(items) ? items : []).map(it => typeof it === 'string' ? it : (it.text || it.preview || ''))
+      .map(t => String(t).trim()).filter(t => t && !seen.has(t) && seen.add(t)).slice(0, 12);
+    list.innerHTML = texts.length ? texts.map((t, i) =>
+      `<button type="button" class="island-item" data-clip-idx="${i}" title="点击复制"><span class="grow">${esc(t.replace(/\s+/g, ' '))}</span><small class="island-copied" hidden>已复制</small></button>`).join('')
       : '<div class="island-empty">暂无记录，复制点东西再来看看</div>';
-    list.querySelectorAll('[data-clip]').forEach(b => b.addEventListener('click', () => {
-      void window.dockAPI?.copyClipboardText?.(b.dataset.clip);
+    list.querySelectorAll('[data-clip-idx]').forEach(b => b.addEventListener('click', async () => {
+      const text = texts[+b.dataset.clipIdx]; if (text == null) return;
+      try { await window.dockAPI?.copyClipboardText?.(text); } catch { try { await navigator.clipboard?.writeText(text); } catch {} }
+      const tag = b.querySelector('.island-copied'); if (tag) { tag.hidden = false; setTimeout(() => { tag.hidden = true; }, 1200); }
     }));
   }
-  clipPage.querySelector('#islandClipClear')?.addEventListener('click', async () => {
+  let clipClearArm = 0;
+  clipPage.querySelector('#islandClipClear')?.addEventListener('click', async (e) => {
+    if (Date.now() - clipClearArm > 3000) { clipClearArm = Date.now(); e.currentTarget.textContent = '再点确认清空'; setTimeout(() => { e.currentTarget.textContent = '清空'; }, 3000); return; }
+    clipClearArm = 0; e.currentTarget.textContent = '清空';
     window.__islandDemoClip = null;
     try { await window.dockAPI?.clearClipboardHistory?.(); } catch {}
     void renderClip();
@@ -7187,7 +7200,7 @@ if (isTopBarWindow) {
     if (e.target.closest('.island-items,input,textarea,select')) return;
     const now = Date.now(); if (now - islandWheelAt < 450) return;
     islandWheelAt = now;
-    const order = NAV.map(n => n[0]);
+    const order = NAV.map(n => n[0]).filter(n => n !== 'settings');
     const idx = order.indexOf(islandCurrentPage);
     const next = order[(idx + (e.deltaY > 0 ? 1 : -1) + order.length) % order.length];
     void showIslandPage(next);
@@ -7201,17 +7214,18 @@ if (isTopBarWindow) {
   // Auto-popup on playback change / copy (Lume: pop up on playback)
   let lastMediaTitle = '';
   setInterval(() => {
+    if (document.hidden) return;
     const t = document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
     if (t && lastMediaTitle && t !== lastMediaTitle) islandWake();
     if (t) lastMediaTitle = t;
   }, 3000);
-  document.addEventListener('copy', () => islandWake());
+  document.addEventListener('copy', (e) => { if (/INPUT|TEXTAREA/.test(e.target?.tagName || '')) return; islandWake(true); });
   const islandNav = document.createElement('nav');
   islandNav.className = 'island-nav'; islandNav.setAttribute('aria-label','灵动岛分页');
   const NAV = [['home','主页','⌂'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉'],['settings','设置','⚙']];
   for (const [name,label,glyph] of NAV) {
     const b = document.createElement('button');
-    b.type='button'; b.dataset.page=name; b.title=label;
+    b.type='button'; b.dataset.page=name; b.title=label; b.setAttribute('aria-label', label);
     b.innerHTML = `<span>${glyph}</span><small>${label}</small>`;
     if (name==='home') b.classList.add('is-active');
     b.addEventListener('click', () => { if (name === 'settings') void window.dockAPI?.openSettings?.(); else void showIslandPage(name); });
@@ -7219,13 +7233,16 @@ if (isTopBarWindow) {
   }
   islandEl.appendChild(islandNav);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:304, calendar:420, weather:330, media:300, todo:380, countdown:340, clip:400, volume:440, tray:360, perf:350, focus:390 };
+  const PAGE_HEIGHT = { home:300, calendar:456, weather:366, media:336, todo:416, countdown:376, clip:436, volume:476, tray:396, perf:386, focus:426 };
+  let islandPageSeq = 0;
   async function showIslandPage(name) {
+    if (!islandPages[name]) name = 'home'; // settings/unknown must never blank the island
+    const seq = ++islandPageSeq;
     islandWake();
     if (name === islandCurrentPage && name !== 'home') name = 'home';
     islandCurrentPage = name;
     islandEl.dataset.page = name;
-    islandNav.querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.page === name));
+    islandNav.querySelectorAll('button').forEach(b => { const on = b.dataset.page === name; b.classList.toggle('is-active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
@@ -7248,9 +7265,7 @@ if (isTopBarWindow) {
     if (name === 'media') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
-      const t = document.querySelector('#tbMediaTitle')?.textContent;
-      const titleEl = mediaPage.querySelector('#islandMediaTitle');
-      if (titleEl && t) titleEl.textContent = t;
+      syncIslandMedia();
       void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.media);
       return;
     }
@@ -7258,13 +7273,23 @@ if (isTopBarWindow) {
     // Reuse existing flyout logic; the element now lives inside the island.
     const target = islandPages[name];
     if (target && !target.hidden) target.hidden = true; // force reopen, not toggle-close
-    if (name === 'calendar') await toggleCalendarFlyout();
-    else if (name === 'weather') await toggleWeatherFlyout();
-    else if (name === 'volume') await toggleVolumeFlyout();
-    else if (name === 'tray') await openTrayProxyPopover();
-    else if (name === 'focus') await openFocusHubFlyout();
-    else if (name === 'perf') await togglePerfFlyout();
+    if (name === 'calendar') { await toggleCalendarFlyout(); if (seq !== islandPageSeq) return; }
+    else if (name === 'weather') { await toggleWeatherFlyout(); if (seq !== islandPageSeq) return; }
+    else if (name === 'volume') { await toggleVolumeFlyout(); if (seq !== islandPageSeq) return; }
+    else if (name === 'tray') { await openTrayProxyPopover(); if (seq !== islandPageSeq) return; }
+    else if (name === 'focus') { await openFocusHubFlyout(); if (seq !== islandPageSeq) return; }
+    else if (name === 'perf') { await togglePerfFlyout(); if (seq !== islandPageSeq) return; }
   }
+  const syncIslandMedia = () => {
+    const t = document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+    const titleEl = mediaPage.querySelector('#islandMediaTitle');
+    const lyricEl = mediaPage.querySelector('#islandMediaLyric');
+    const lyr = document.querySelector('#tbLyricsBtn')?.textContent?.trim() || '';
+    if (titleEl) titleEl.textContent = t || '暂无播放';
+    if (lyricEl) lyricEl.textContent = lyr || (t ? '播放中' : '播放音乐后这里显示歌词');
+    mediaPage.classList.toggle('is-playing', Boolean(t));
+  };
+  window.__syncIslandMedia = syncIslandMedia;
   window.__showIslandPage = showIslandPage;
   void window.dockAPI?.setTopBarHeight?.(304);
   // Demo/screenshot mode (?demo=<state>, set via LUME_DEMO env in cloud CI):
@@ -7350,7 +7375,7 @@ if (isTopBarWindow) {
   document.querySelector('#tbTaskViewBtn')?.addEventListener('click', () => void window.dockAPI?.openTaskView?.());
   document.querySelector('#tbNextDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(1));
   document.querySelector('#tbClockBtn')?.addEventListener('click', () => void showIslandPage('calendar'));
-  document.querySelector('#tbLyricsBtn')?.addEventListener('click', () => void window.dockAPI?.openSettings?.());
+  document.querySelector('#tbLyricsBtn')?.addEventListener('click', () => void showIslandPage('media'));
   document.querySelector('#tbMediaPrev')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('previous'));
   document.querySelector('#tbMediaPlay')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('play-pause'));
   document.querySelector('#tbMediaNext')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('next'));
@@ -7404,6 +7429,7 @@ if (isTopBarWindow) {
       }
     } catch {}
     void refreshSystemVolumeUI();
+    try { window.__syncIslandMedia?.(); } catch {}
     try {
       const tbMon = document.querySelector('#tbSysMonBtn');
       if (tbMon && window.dockAPI?.getSystemMonitor) {
