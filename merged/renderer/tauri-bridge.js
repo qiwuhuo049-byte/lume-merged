@@ -74,6 +74,7 @@
     openNativeTrayOverflow: () => invoke('cmd_open_native_tray_overflow'),
     setTopBar: (enabled) => invoke('cmd_set_top_bar', { enabled: enabled === true }),
     setTopBarHeight: (height) => invoke('cmd_set_top_bar_height', { height: Number(height) || 32 }),
+    setTopBarSize: (width, height) => invoke('cmd_set_top_bar_size', { width: Number(width) || 484, height: Number(height) || 252 }),
     getExtraData: () => invoke('cmd_get_extra_data'),
     setDnd: (enabled) => invoke('cmd_set_dnd', { enabled: enabled === true }),
     toggleDesktopIcons: () => invoke('cmd_toggle_desktop_icons'),
