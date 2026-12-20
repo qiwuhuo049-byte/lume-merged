@@ -148,6 +148,32 @@
     return svgDataUrl(svg);
   }
 
+
+  // Refined own icons (v7): unified squircle glass, fine glyphs.
+  function ownIconDataUrl(kind, full=false) {
+    const glass = '<rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bg)" stroke="#ffffff55" stroke-width="1.5"/><ellipse cx="64" cy="30" rx="46" ry="20" fill="#ffffff" opacity="0.20"/>';
+    let defs='', glyph='';
+    if (kind==='terminal') {
+      defs='<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#3a4152"/><stop offset="100%" stop-color="#14171f"/></linearGradient>';
+      glyph='<circle cx="30" cy="30" r="4.5" fill="#ff5f57"/><circle cx="45" cy="30" r="4.5" fill="#febc2e"/><circle cx="60" cy="30" r="4.5" fill="#28c840"/>'
+        +'<path d="M34 58 L54 74 L34 90" fill="none" stroke="#5eead4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'
+        +'<line x1="64" y1="92" x2="94" y2="92" stroke="#f8fafc" stroke-width="7" stroke-linecap="round"/>';
+    } else { // recycle
+      defs='<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f4f8fc"/><stop offset="100%" stop-color="#c9d6e4"/></linearGradient>'
+        +'<linearGradient id="bin" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e8f0f8" stop-opacity=".92"/><stop offset="100%" stop-color="#9fb4c8" stop-opacity=".92"/></linearGradient>';
+      const paper = full ? '<circle cx="50" cy="34" r="11" fill="#ffffff" stroke="#b6c4d4" stroke-width="2"/><circle cx="76" cy="32" r="9" fill="#eef4fa" stroke="#b6c4d4" stroke-width="2"/>' : '';
+      glyph=paper
+        +'<rect x="32" y="38" width="64" height="9" rx="4.5" fill="#7d93ab"/>'
+        +'<path d="M38 47 L90 47 L84 104 Q83.4 110 77 110 L51 110 Q44.6 110 44 104 Z" fill="url(#bin)" stroke="#7d93ab" stroke-width="2.5" stroke-linejoin="round"/>'
+        +'<line x1="54" y1="56" x2="56" y2="100" stroke="#7d93ab" stroke-width="3.4" stroke-linecap="round" opacity=".75"/>'
+        +'<line x1="64" y1="56" x2="64" y2="101" stroke="#7d93ab" stroke-width="3.4" stroke-linecap="round" opacity=".75"/>'
+        +'<line x1="74" y1="56" x2="72" y2="100" stroke="#7d93ab" stroke-width="3.4" stroke-linecap="round" opacity=".75"/>'
+        +'<path d="M64 66 a13 13 0 0 1 11 7 M75 79 a13 13 0 0 1-11 7 M53 79 a13 13 0 0 1 0-13" fill="none" stroke="#22a06b" stroke-width="4" stroke-linecap="round"/>'
+        +'<path d="M76 66 l-1 8 -7-4 Z" fill="#22a06b"/><path d="M52 87 l8-1 -3-7 Z" fill="#22a06b"/><path d="M50 62 l6 6 -8 2 Z" fill="#22a06b"/>';
+    }
+    return svgDataUrl(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs>${defs}</defs>${glass}${glyph}</svg>`);
+  }
+
   function dynamicKindFor(item) {
     if (!item || typeof item !== 'object') return null;
     if (item.dynamicKind === 'clock' || item.dynamicKind === 'calendar' || item.dynamicKind === 'media-disc') return item.dynamicKind;
@@ -213,7 +239,8 @@
       return actionIconDataUrl(item.target.slice('lume-action:'.length));
     }
     if (item.target?.startsWith('preview:')) return `${base}${item.id}.png`;
-    if (item.id === 'recycle-bin') return `${base}${item.full ? 'recycle-bin-full.svg' : 'recycle-bin.svg'}`;
+    if (item.id === 'recycle-bin') return ownIconDataUrl('recycle', Boolean(item.full));
+    if (item.id === 'terminal') return ownIconDataUrl('terminal');
     if (window.lumeDynamicIconsEnabled !== false) {
       const dk = dynamicKindFor(item);
       if (dk === 'calendar') return dynamicCalendarDataUrl(new Date(), window.lumeI18n?.getCurrentLang?.() || 'zh-CN');
