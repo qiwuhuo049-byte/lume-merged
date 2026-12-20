@@ -61,7 +61,8 @@
     // Muse status in the island (Muse desktop capsule merged in):
     // unread count drives the mini-pill reminder dot + Muse page status.
     const muse = d.muse || {};
-    const unread = Number(muse.unread) || 0;
+    const unreadRaw = Number(muse.unread) || 0; window.__museUnreadRaw = unreadRaw; if (unreadRaw === 0) window.__museReadCount = 0;
+    const unread = unreadRaw > (window.__museReadCount || 0) ? unreadRaw : 0; // read dot must not revive on unrelated data change
     const bar = $('#topStatusBar');
     if (bar) bar.classList.toggle('has-muse-unread', unread > 0);
     const museStatus = $('#islandMuseStatus');
