@@ -1260,7 +1260,7 @@ pub fn set_boss_hidden(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>, hidden
             g.auto_hide_policy.reset();
         }
         let show = !hidden && !g.fullscreen_policy.should_hide() && !g.is_effective_auto_hide();
-        (g.top_bar_enabled, show)
+        (g.top_bar_enabled && !g.fullscreen_policy.should_hide(), show)
     };
     if hidden {
         set_all_docks_visible(app, state, false);
