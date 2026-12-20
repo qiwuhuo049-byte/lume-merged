@@ -1037,17 +1037,19 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
     let _guard = Guard;
 
     while TOPBAR_PENDING.swap(false, Ordering::SeqCst) {
-        let (enabled, display_mode, current_id, should_hide_fs, bar_h) = {
+        let (enabled, display_mode, current_id, should_hide_fs, bar_h, bar_w) = {
             let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
             if !g.top_bar_enabled {
-                g.top_bar_height = 172;
+                g.top_bar_height = 252;
+                g.top_bar_width = 484;
             }
             (
                 g.top_bar_enabled,
                 g.display_mode.clone(),
                 g.current_display_id.clone(),
                 g.fullscreen_policy.should_hide() && !g.settings_open,
-                g.top_bar_height.clamp(32, 520),
+                g.top_bar_height.clamp(24, 520),
+                g.top_bar_width.clamp(120, 900),
             )
         };
         let data_dir = app
@@ -1070,7 +1072,7 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
         // Dynamic Island overlay: floats above everything, reserves NO work area
         // (the old top-bar reservation pushed the bottom dock off-screen).
         crate::win_taskbar::release_top_bar_work_area(&data_dir);
-        let (dip_rect, phys_rect) = island_rects(disp, bar_h);
+        let (dip_rect, phys_rect) = island_rects(disp, bar_w, bar_h);
         if let Some(existing) = app.get_webview_window("topbar") {
             apply_rect_to_window(&existing, dip_rect, phys_rect, true);
             set_dock_visible(&existing, !should_hide_fs);
@@ -1125,11 +1127,13 @@ fn sync_top_bar_window_inner(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) 
 }
 
 
-/// Notch island rect: width capped, flush with the top edge (y = display top), no work-area reserve.
-fn island_rects(disp: &DisplayInfo, raw_height: i32) -> (Rect, Rect) {
+/// Island rect: window hugs the island (frontend reports its size) so the
+/// transparent window never blocks clicks on apps underneath. Centered at
+/// the top edge, no work-area reserve.
+fn island_rects(disp: &DisplayInfo, raw_width: i32, raw_height: i32) -> (Rect, Rect) {
     let sf = disp.scale_factor.max(0.5);
-    let h = raw_height.clamp(40, 520);
-    let w = (disp.bounds.width * 62 / 100).clamp(420, 860).min(disp.bounds.width - 16);
+    let h = raw_height.clamp(24, 520);
+    let w = raw_width.clamp(120, 900).min((disp.bounds.width - 16).max(120));
     let dip = Rect {
         x: disp.bounds.x + (disp.bounds.width - w) / 2,
         y: disp.bounds.y,
@@ -1178,10 +1182,22 @@ fn should_show_hidden_guard(state: &Arc<Mutex<RuntimeState>>) -> bool {
 }
 
 pub fn set_top_bar_height(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>, raw_height: i32) {
-    let bar_h = raw_height.clamp(32, 520);
+    let width = state.lock().map(|g| g.top_bar_width).unwrap_or(484);
+    set_top_bar_size(app, state, width, raw_height);
+}
+
+pub fn set_top_bar_size(
+    app: &AppHandle,
+    state: &Arc<Mutex<RuntimeState>>,
+    raw_width: i32,
+    raw_height: i32,
+) {
+    let bar_h = raw_height.clamp(24, 520);
+    let bar_w = raw_width.clamp(120, 900);
     let (display_mode, current_id) = {
         let mut g = state.lock().unwrap();
         g.top_bar_height = bar_h;
+        g.top_bar_width = bar_w;
         (g.display_mode.clone(), g.current_display_id.clone())
     };
     let Some(existing) = app.get_webview_window("topbar") else {
@@ -1193,7 +1209,7 @@ pub fn set_top_bar_height(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>, raw
     else {
         return;
     };
-    let (dip_rect, phys_rect) = island_rects(disp, bar_h);
+    let (dip_rect, phys_rect) = island_rects(disp, bar_w, bar_h);
     apply_rect_to_window(&existing, dip_rect, phys_rect, true);
 }
 
