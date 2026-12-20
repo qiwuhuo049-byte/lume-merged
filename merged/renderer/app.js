@@ -7079,12 +7079,12 @@ if (isTopBarWindow) {
     const tucked = islandEl.classList.contains('is-tucked');
     let w; let h;
     if (tucked) { w = 212; h = 24; }
-    else if (mini) { w = (MINI_WIDTH[islandEl.dataset.miniState] || 104) + 32; h = 48; }
+    else if (mini) { w = (MINI_WIDTH[islandEl.dataset.miniState] || 104) + 44; h = 56; }
     else {
-      w = 484;
+      w = 508; // 452 island + 28px transparent margin each side for shadow fade
       let fallback = 252;
       try { fallback = PAGE_HEIGHT[islandEl.dataset.page] || PAGE_HEIGHT.home; } catch {}
-      h = Math.min(520, Math.max(120, (islandEl.scrollHeight || 0) + 18 || fallback));
+      h = Math.min(520, Math.max(120, (islandEl.scrollHeight || 0) + 34 || fallback));
     }
     const key = `${w}x${h}`;
     if (key === lastIslandSize) return; // no IPC spam / resize-observer loop
