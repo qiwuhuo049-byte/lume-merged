@@ -1258,3 +1258,7 @@ body:not([data-dock-position="left"]):not([data-dock-position="right"]):not([dat
 /* Running dot centered under icon, clear of the screen edge */
 .dock-item.is-running::after{bottom:-11px;left:50%;transform:translateX(-50%)}
 .dock-item.is-running.has-multi-windows::after{left:50%}
+/* v11 fix: tray circle not clipped by tile containment */
+.dock-tray-folder .dock-icon{contain:none!important;overflow:visible!important}
+.dock-tray-folder-chevron{width:calc(var(--icon-size)*.94);height:calc(var(--icon-size)*.94)}
+.dock-separator>span{height:calc(var(--icon-size)*.55);opacity:.55}
