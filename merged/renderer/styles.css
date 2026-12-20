@@ -1328,3 +1328,30 @@ button.island-item{cursor:pointer}
 .island-nav button{min-width:0;flex:1 1 0;padding-inline:1px}
 .island-nav button small{font-size:10px;white-space:nowrap}
 body.topbar-window .top-status-bar.is-mini::after{top:auto!important;bottom:4px}
+
+/* ===== v13: bugfix round — nav overlap, mini clipping, home void, focus ===== */
+/* Nav: 12 entries in a 6x2 grid, labels never overlap */
+.island-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;overflow:visible;justify-content:stretch}
+.island-nav button{min-width:0;flex:none;padding:6px 2px 5px}
+.island-nav button small{font-size:10.5px;white-space:nowrap}
+.island-nav button:focus-visible,.island-item:focus-visible,.island-media-controls button:focus-visible{outline:2px solid #0a84ff;outline-offset:2px}
+/* Mini pill: room for clock + quota, quota ellipsizes instead of clipping */
+body.topbar-window .top-status-bar.is-mini{width:min(368px,94vw);padding:0 18px}
+body.topbar-window .top-status-bar.is-mini .island-home{gap:10px;min-width:0}
+body.topbar-window .top-status-bar.is-mini #tbClockBtn{white-space:nowrap;flex:none}
+body.topbar-window .top-status-bar.is-mini #tbQuotaChip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+body.topbar-window .top-status-bar.is-mini::after{left:18px;bottom:4px;width:calc((100% - 36px) * var(--day-progress,.5))}
+/* Home: less empty black, content grouped */
+body.topbar-window .top-status-bar{width:min(560px,94vw);min-height:0;padding:16px 20px 14px;gap:10px}
+body.topbar-window .top-status-bar .island-home{gap:10px;align-items:center}
+body.topbar-window .top-status-bar .topbar-left{justify-content:center}
+body.topbar-window .top-status-bar #tbClockBtn{font-size:30px}
+body.topbar-window .top-status-bar.is-mini{padding:0 18px}
+/* Weather chip must not vanish on narrow island windows (media query is window-width based) */
+body.topbar-window .top-status-bar:not(.is-mini) #tbWeatherBtn{display:inline-flex}
+body.topbar-window .top-status-bar.is-mini #tbWeatherBtn{display:none!important}
+/* Media spectrum only animates while something is playing */
+.island-media-page:not(.is-playing) .island-spectrum i{animation:none;transform:scaleY(.35);opacity:.55}
+.island-copied{color:#30d158;font-size:11px;flex:none}
+.island-list-page h3{text-align:left}
+@media (prefers-reduced-motion:reduce){.island-page,.island-home{animation:none!important}}
