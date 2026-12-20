@@ -1270,3 +1270,43 @@ body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-ro
 /* Separator keeps its slim width (was overridden by .dock-item icon-size) */
 .dock-item.dock-separator{flex:0 0 10px;width:10px}
 body[data-dock-position="left"] .dock-item.dock-separator,body[data-dock-position="right"] .dock-item.dock-separator{flex:0 0 10px;width:var(--icon-size);height:10px}
+
+/* ===== v12: borrow Lume island abilities + dock truly centered ===== */
+/* Dock: auto margins center the whole group and still scroll correctly */
+body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock{left:0;right:0;transform:none;width:100%;max-width:100%}
+body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-row{justify-content:flex-start;width:100%;box-sizing:border-box}
+body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-row>*:first-child{margin-left:auto}
+body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-row>*:last-child{margin-right:auto}
+body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-row.is-scrollable{margin-inline:0;padding-inline:20px}
+/* Mini pill day-progress (Lume compact widget: day progress) */
+body.topbar-window .top-status-bar.is-mini{overflow:hidden}
+body.topbar-window .top-status-bar.is-mini::after{display:block!important;content:""!important;position:absolute;left:22px;bottom:5px;height:3px;border-radius:99px;
+  width:calc((100% - 44px) * var(--day-progress,.5));background:linear-gradient(90deg,#0a84ff,#30d158);opacity:.9}
+/* Nav: 11 entries, compact + scrollable */
+.island-nav{overflow-x:auto;scrollbar-width:none;justify-content:flex-start;padding-inline:2px}
+.island-nav::-webkit-scrollbar{display:none}
+.island-nav button{min-width:46px;flex:1 0 auto}
+/* Borrowed pages: todo / countdown / clipboard */
+.island-list-page{display:flex;flex-direction:column;gap:10px;padding:4px 2px 0;color:#fff}
+.island-list-page h3{margin:0;font-size:17px}
+.island-list-page .island-sub{color:rgba(255,255,255,.55);font-size:12px}
+.island-add-row{display:flex;gap:8px}
+.island-add-row input{flex:1;min-width:0;background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.12);
+  border-radius:12px;color:#fff;padding:9px 12px;font-size:13px;outline:none}
+.island-add-row input::placeholder{color:rgba(255,255,255,.4)}
+.island-add-row button{background:#0a84ff;border:none;color:#fff;border-radius:12px;padding:0 16px;font-weight:600;cursor:pointer}
+.island-items{display:flex;flex-direction:column;gap:6px;max-height:190px;overflow-y:auto;scrollbar-width:none}
+.island-items::-webkit-scrollbar{display:none}
+.island-item{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.07);border-radius:14px;padding:10px 12px;font-size:13.5px;text-align:left;color:#fff;width:100%;box-sizing:border-box}
+button.island-item{cursor:pointer}
+.island-item .grow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.island-item.done .grow{text-decoration:line-through;opacity:.45}
+.island-check{width:20px;height:20px;flex:none;border-radius:50%;border:2px solid rgba(255,255,255,.35);
+  display:grid;place-items:center;font-size:11px;color:#fff;background:transparent;cursor:pointer;padding:0}
+.island-item.done .island-check{background:#30d158;border-color:#30d158}
+.island-del{background:transparent;border:none;color:rgba(255,255,255,.45);cursor:pointer;font-size:15px;padding:2px 4px}
+.island-empty{color:rgba(255,255,255,.45);font-size:13px;text-align:center;padding:18px 0}
+.island-count-big{font-size:56px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;text-align:center}
+.island-count-big small{font-size:16px;font-weight:600;color:rgba(255,255,255,.6)}
+.island-count-title{text-align:center;color:rgba(255,255,255,.75);font-size:14px}
