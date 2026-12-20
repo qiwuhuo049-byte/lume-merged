@@ -1404,3 +1404,52 @@ body.topbar-window .top-status-bar.is-mini.has-muse-unread::before{
   display:block!important;content:""!important;position:absolute;top:7px;right:12px;
   width:8px;height:8px;border-radius:50%;background:#ff453a;
   box-shadow:0 0 0 2px rgba(255,69,58,.35)}
+
+/* ===== v15: lightweight island — smaller, softer, faster (user 2026-12-20) ===== */
+body.topbar-window .top-status-bar{
+  width:min(452px,94vw);padding:12px 16px 10px;gap:8px;border-radius:30px;
+  background:rgba(10,10,13,.93);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);
+  box-shadow:0 6px 20px rgba(0,0,0,.18),inset 0 0 0 1px rgba(255,255,255,.06)!important;
+  transition:width .32s cubic-bezier(.34,1.3,.4,1),height .32s cubic-bezier(.34,1.3,.4,1),border-radius .32s ease,padding .32s ease;
+}
+body.topbar-window .top-status-bar .island-home{gap:7px;position:relative;animation-duration:.28s}
+body.topbar-window .top-status-bar .island-page:not(.island-home){animation-duration:.28s}
+/* Win-menu button floats in the corner instead of taking its own row */
+body.topbar-window .top-status-bar .topbar-left{position:absolute;top:0;left:0;z-index:2}
+body.topbar-window .top-status-bar.is-mini .topbar-left{display:none!important}
+body.topbar-window .top-status-bar #tbClockBtn{font-size:24px;font-weight:650;padding:0 8px}
+body.topbar-window .top-status-bar .topbar-chip{height:25px;padding:0 10px;font-size:11.5px;background:rgba(255,255,255,.07)}
+/* 音频/托盘 already in nav — drop duplicate chips on home */
+body.topbar-window .top-status-bar:not(.is-mini) #tbSoundBtn,
+body.topbar-window .top-status-bar:not(.is-mini) #tbTrayProxyBtn{display:none!important}
+.island-nav{gap:2px;padding-top:7px;border-top-color:rgba(255,255,255,.06)}
+.island-nav button{padding:4px 1px 3px;border-radius:11px;font-size:13px;transition:all .16s ease}
+.island-nav button small{font-size:9.5px;font-weight:550}
+/* 13 entries in 7 cols: last item spans 2 so row 2 has no ragged gap */
+.island-nav button:nth-child(13){grid-column:span 2}
+.island-media-page{gap:13px;padding:6px 4px 2px}
+.island-media-art{width:64px;height:64px;border-radius:17px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
+.island-media-main strong{font-size:16px}
+.island-media-controls{gap:10px;margin-top:5px}
+.island-media-controls button{width:36px;height:36px;font-size:14px}
+.island-media-controls button.is-main{width:46px;height:46px;font-size:18px}
+.island-muse{gap:12px;padding:8px 4px 2px}
+.island-muse-avatar{width:54px;height:54px;font-size:24px;box-shadow:0 6px 16px rgba(57,197,187,.28),inset 0 1px 0 rgba(255,255,255,.5)}
+.island-muse-dot{width:12px;height:12px;border-width:2px}
+.island-muse-main strong{font-size:17px}
+.island-muse-main small{font-size:12px}
+.island-muse-open{padding:8px 14px;font-size:12.5px}
+body.topbar-window .top-status-bar .weather-temp{font-size:34px}
+body.topbar-window .top-status-bar .pomo-clock{font-size:40px}
+.island-count-big{font-size:44px}
+.island-list-page{gap:7px}
+.island-item{padding:8px 10px;font-size:12.5px;border-radius:12px}
+.island-items{max-height:150px}
+.island-add-row input{padding:7px 10px;font-size:12.5px;border-radius:10px}
+.island-add-row button{border-radius:10px;padding:0 13px}
+/* mini pill: time only, smaller and softer */
+body.topbar-window .top-status-bar.is-mini{
+  width:104px;height:32px;padding:0 12px;
+  box-shadow:0 3px 10px rgba(0,0,0,.16),inset 0 0 0 1px rgba(255,255,255,.06)!important;
+}
+body.topbar-window .top-status-bar.is-mini #tbClockBtn{font-size:14px;font-weight:600}
