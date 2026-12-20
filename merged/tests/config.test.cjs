@@ -13,10 +13,10 @@ function config(saved = {}) {
 }
 
 test('corrupt stored types recover; defaults and intentionally empty docks survive validation', () => {
-  assert.equal(config()('items.length'), 7);
+  assert.equal(config()('items.length'), 1); // terminal only, user 2026-12-20
   assert.equal(config({ 'lume-merged-items-v1': '[]' })('items.length'), 0);
   const read = config({ 'lume-merged-items-v1': '{}', 'lume-merged-settings-v1': 'null', 'lume-merged-dismissed-v1': '{}', 'lume-merged-recent-v1': '{}' });
-  assert.equal(read('items.length'), 7);
+  assert.equal(read('items.length'), 1);
   assert.equal(read('settings.magnify'), true);
   assert.equal(read('recentItems.length'), 0);
   assert.equal(read('dismissedTargets.size'), 0);
