@@ -7101,9 +7101,97 @@ if (isTopBarWindow) {
     </div></div>`;
   mediaPage.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => void window.dockAPI?.controlMedia?.(b.dataset.media)));
   islandEl.appendChild(mediaPage); islandPages.media = mediaPage;
+
+  // === Borrowed from Lume island: todos / countdown / clipboard pages ===
+  const mkPage = (name, html) => {
+    const el = document.createElement('section');
+    el.className = 'island-page island-list-page'; el.dataset.page = name; el.hidden = true;
+    el.innerHTML = html; islandEl.appendChild(el); islandPages[name] = el; return el;
+  };
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // Todos (Lume expanded widget: to-dos, stored locally)
+  const todoPage = mkPage('todo', `<h3>待办事项</h3><div class="island-add-row">
+    <input id="islandTodoInput" type="text" maxlength="120" placeholder="添加今天的待办…"><button type="button" id="islandTodoAdd">添加</button></div>
+    <div class="island-items" id="islandTodoList"></div>`);
+  const readTodos = () => { try { return JSON.parse(localStorage.getItem('lume-island-todos') || '[]'); } catch { return []; } };
+  const saveTodos = v => { try { localStorage.setItem('lume-island-todos', JSON.stringify(v)); } catch {} };
+  function renderTodos() {
+    const list = todoPage.querySelector('#islandTodoList'); const todos = readTodos();
+    list.innerHTML = todos.length ? todos.map((t, i) =>
+      `<div class="island-item ${t.done ? 'done' : ''}"><button type="button" class="island-check" data-todo-toggle="${i}">${t.done ? '✓' : ''}</button>
+       <span class="grow">${esc(t.text)}</span><button type="button" class="island-del" data-todo-del="${i}" aria-label="删除">×</button></div>`).join('')
+      : '<div class="island-empty">暂无待办，添加一条吧</div>';
+    list.querySelectorAll('[data-todo-toggle]').forEach(b => b.addEventListener('click', () => {
+      const v = readTodos(); v[+b.dataset.todoToggle].done = !v[+b.dataset.todoToggle].done; saveTodos(v); renderTodos();
+    }));
+    list.querySelectorAll('[data-todo-del]').forEach(b => b.addEventListener('click', () => {
+      const v = readTodos(); v.splice(+b.dataset.todoDel, 1); saveTodos(v); renderTodos();
+    }));
+  }
+  const addTodo = () => {
+    const input = todoPage.querySelector('#islandTodoInput'); const text = input.value.trim(); if (!text) return;
+    saveTodos([{ text, done: false }, ...readTodos()]); input.value = ''; renderTodos();
+  };
+  todoPage.querySelector('#islandTodoAdd').addEventListener('click', addTodo);
+  todoPage.querySelector('#islandTodoInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+  // Countdown (Lume expanded widget: countdown to a target date)
+  const countPage = mkPage('countdown', `<h3>倒数日</h3>
+    <div class="island-count-big" id="islandCountDays">-- <small>天</small></div>
+    <div class="island-count-title" id="islandCountTitle">设置一个目标日期</div>
+    <div class="island-add-row"><input id="islandCountName" type="text" maxlength="40" placeholder="名称，如 期末考试">
+    <input id="islandCountDate" type="date" style="flex:0 0 150px"><button type="button" id="islandCountSave">保存</button></div>`);
+  function renderCountdown() {
+    let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('lume-island-countdown') || '{}'); } catch {}
+    const daysEl = countPage.querySelector('#islandCountDays');
+    const titleEl = countPage.querySelector('#islandCountTitle');
+    if (cfg.date) {
+      const days = Math.ceil((new Date(cfg.date + 'T00:00:00') - new Date(new Date().toDateString())) / 86400000);
+      daysEl.innerHTML = `${days} <small>天</small>`;
+      titleEl.textContent = `距离「${cfg.name || '目标日'}」（${cfg.date}）`;
+      countPage.querySelector('#islandCountName').value = cfg.name || '';
+      countPage.querySelector('#islandCountDate').value = cfg.date;
+    } else { daysEl.innerHTML = '-- <small>天</small>'; titleEl.textContent = '设置一个目标日期'; }
+  }
+  countPage.querySelector('#islandCountSave').addEventListener('click', () => {
+    const name = countPage.querySelector('#islandCountName').value.trim();
+    const date = countPage.querySelector('#islandCountDate').value;
+    if (!date) return;
+    try { localStorage.setItem('lume-island-countdown', JSON.stringify({ name, date })); } catch {}
+    renderCountdown();
+  });
+  // Clipboard history (Lume island tools: clipboard history, click to copy)
+  const clipPage = mkPage('clip', `<h3>剪贴板历史</h3><div class="island-sub">点一条即可复制</div>
+    <div class="island-items" id="islandClipList"><div class="island-empty">暂无记录</div></div>`);
+  async function renderClip() {
+    const list = clipPage.querySelector('#islandClipList');
+    let items = [];
+    try { items = await window.dockAPI?.listClipboardHistory?.('') || []; } catch {}
+    if (window.__islandDemoClip) items = window.__islandDemoClip;
+    const texts = (Array.isArray(items) ? items : []).map(it => typeof it === 'string' ? it : (it.text || it.preview || '')).filter(Boolean).slice(0, 12);
+    list.innerHTML = texts.length ? texts.map(t =>
+      `<button type="button" class="island-item" data-clip="${esc(t)}"><span class="grow">${esc(t)}</span></button>`).join('')
+      : '<div class="island-empty">暂无记录，复制点东西再来看看</div>';
+    list.querySelectorAll('[data-clip]').forEach(b => b.addEventListener('click', () => {
+      void window.dockAPI?.copyClipboardText?.(b.dataset.clip);
+    }));
+  }
+  // Day progress in mini pill (Lume compact widget)
+  const paintDayProgress = () => {
+    const n = new Date(); const p = (n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds()) / 86400;
+    islandEl?.style.setProperty('--day-progress', p.toFixed(3));
+  };
+  paintDayProgress(); setInterval(paintDayProgress, 60000);
+  // Auto-popup on playback change / copy (Lume: pop up on playback)
+  let lastMediaTitle = '';
+  setInterval(() => {
+    const t = document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+    if (t && lastMediaTitle && t !== lastMediaTitle) islandWake();
+    if (t) lastMediaTitle = t;
+  }, 3000);
+  document.addEventListener('copy', () => islandWake());
   const islandNav = document.createElement('nav');
   islandNav.className = 'island-nav'; islandNav.setAttribute('aria-label','灵动岛分页');
-  const NAV = [['home','主页','⌂'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉']];
+  const NAV = [['home','主页','⌂'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉']];
   for (const [name,label,glyph] of NAV) {
     const b = document.createElement('button');
     b.type='button'; b.dataset.page=name; b.title=label;
@@ -7114,7 +7202,7 @@ if (isTopBarWindow) {
   }
   islandEl.appendChild(islandNav);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:304, calendar:420, weather:330, media:300, volume:440, tray:360, perf:350, focus:390 };
+  const PAGE_HEIGHT = { home:304, calendar:420, weather:330, media:300, todo:380, countdown:340, clip:400, volume:440, tray:360, perf:350, focus:390 };
   async function showIslandPage(name) {
     islandWake();
     if (name === islandCurrentPage && name !== 'home') name = 'home';
@@ -7124,10 +7212,22 @@ if (isTopBarWindow) {
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
+      for (const k of ['todo','countdown','clip']) if (islandPages[k]) islandPages[k].hidden = true;
       void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT.home);
       return;
     }
     islandHome.hidden = true;
+    if (['todo','countdown','clip'].includes(name)) {
+      closeAllStatusFlyouts({ restoreWindow:false });
+      mediaPage.hidden = true;
+      for (const k of ['todo','countdown','clip']) islandPages[k].hidden = k !== name;
+      if (name === 'todo') renderTodos();
+      if (name === 'countdown') renderCountdown();
+      if (name === 'clip') void renderClip();
+      void window.dockAPI?.setTopBarHeight?.(PAGE_HEIGHT[name]);
+      return;
+    }
+    for (const k of ['todo','countdown','clip']) if (islandPages[k]) islandPages[k].hidden = true;
     if (name === 'media') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
@@ -7193,6 +7293,16 @@ if (isTopBarWindow) {
         show('#tbFocusBtn', '🍅 专注'); void showIslandPage('focus');
       } else if (islandDemo === 'perf') {
         show('#tbSysMonBtn', '↓1.2M ↑0.3M · CPU 23% 示例'); void showIslandPage('perf');
+      } else if (islandDemo === 'todo') {
+        try { localStorage.setItem('lume-island-todos', JSON.stringify([{text:'复习金融学测试四',done:false},{text:'取快递',done:true},{text:'给 Miku 额度续上',done:false}])); } catch {}
+        void showIslandPage('todo');
+      } else if (islandDemo === 'countdown') {
+        const d = new Date(Date.now() + 18 * 86400000).toISOString().slice(0, 10);
+        try { localStorage.setItem('lume-island-countdown', JSON.stringify({ name: '期末考试（示例）', date: d })); } catch {}
+        void showIslandPage('countdown');
+      } else if (islandDemo === 'clip') {
+        window.__islandDemoClip = ['示例剪贴板文本一', 'https://example.com/示例链接', '宿舍电量还剩很多（示例）'];
+        void showIslandPage('clip');
       } else if (islandDemo === 'settings') {
         void window.dockAPI?.openSettings?.();
       } else if (islandDemo === 'launcher') {
