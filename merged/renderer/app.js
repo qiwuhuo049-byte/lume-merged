@@ -7898,7 +7898,8 @@ function paintWeatherUI(snap = null) {
       const ts = Number(matched.fetchedAtMs) || Date.now();
       const d = new Date(ts);
       const hhmm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      updEl.textContent = isEn ? `Updated ${hhmm}` : `更新于 ${hhmm}`;
+      const staleDay = d.toDateString() !== new Date().toDateString();
+      updEl.textContent = staleDay ? `更新于 ${d.getMonth() + 1}月${d.getDate()}日 ${hhmm}（旧数据）` : (isEn ? `Updated ${hhmm}` : `更新于 ${hhmm}`);
     }
   } else {
     if (titleEl) titleEl.textContent = city || '实时天气';
@@ -7917,6 +7918,7 @@ async function refreshWeather({ force = false, silent = true } = {}) {
   const city = String(settings.weatherCity || '').trim();
   if (!settings.showWeather || !city) {
     paintWeatherUI(null);
+    if (!silent) showToast(!city ? '请先在设置里填写城市名' : '天气未开启，去设置里打开');
     return null;
   }
   const cached = readCachedWeather();
