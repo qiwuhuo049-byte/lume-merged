@@ -1833,6 +1833,7 @@ mediaBarToggle?.addEventListener('change', () => {
 window.dockAPI?.onMediaStateChanged?.((next) => {
   mediaState = next || { available: false, active: false, title: '', artist: '', status: 'Idle' };
   renderMediaBar();
+  try { window.__syncIslandMedia?.(); window.__renderMiniLive?.(); } catch {}
 });
 
 function readJSON(key, fallback) {
@@ -7143,6 +7144,9 @@ if (isTopBarWindow) {
   let islandLastInputAt = 0;
   // Single shrink path: page reset must NOT wake the island (that re-expanded it 9s later).
   const shrinkIsland = () => {
+    if (!islandEl?.classList.contains('is-mini') && islandEl?.matches(':hover')) {
+      clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, 4000); return;
+    }
     const ae = document.activeElement;
     if (islandEl?.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
       // Defer only while actually typing; a forgotten focused input used to
@@ -7214,7 +7218,7 @@ if (isTopBarWindow) {
     if (/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) islandLastInputAt = Date.now();
   });
   // Completion alerts (pomodoro) must be visible even when tucked away.
-  window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus'); };
+  window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus', { noToggle: true }); };
   window.__shrinkIsland = () => { shrinkIsland(); scheduleTuck(0); };
   islandEl?.addEventListener('pointerleave', () => {
     clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer);
@@ -7343,10 +7347,10 @@ if (isTopBarWindow) {
       if (tag) { tag.textContent = ok ? '已复制' : '复制失败'; tag.hidden = false; setTimeout(() => { tag.hidden = true; }, 1200); }
     }));
   }
-  let clipClearArm = 0;
+  let clipClearArm = 0, clipClearTimer = null;
   clipPage.querySelector('#islandClipClear')?.addEventListener('click', async (e) => {
-    if (Date.now() - clipClearArm > 3000) { clipClearArm = Date.now(); e.currentTarget.textContent = '再点确认清空'; setTimeout(() => { e.currentTarget.textContent = '清空'; }, 3000); return; }
-    clipClearArm = 0; e.currentTarget.textContent = '清空';
+    if (Date.now() - clipClearArm > 3000) { clipClearArm = Date.now(); e.currentTarget.textContent = '再点确认清空'; clearTimeout(clipClearTimer); clipClearTimer = setTimeout(() => { clipClearArm = 0; e.currentTarget.textContent = '清空'; }, 3000); return; }
+    clipClearArm = 0; clearTimeout(clipClearTimer); e.currentTarget.textContent = '清空';
     window.__islandDemoClip = null;
     let cleared = false;
     try { const r = await window.dockAPI?.clearClipboardHistory?.(); cleared = !r || r.ok !== false; } catch {}
@@ -7394,7 +7398,7 @@ if (isTopBarWindow) {
   };
   const miniAutoState = () => {
     if (islandEl.classList.contains('has-muse-unread')) return 'muse';
-    if (miniMediaTitle()) return 'media';
+    if (miniMediaTitle() && window.lumeMediaPlaying) return 'media';
     if (Date.now() < miniCopiedUntil) return 'copied';
     return 'time';
   };
@@ -7403,7 +7407,7 @@ if (isTopBarWindow) {
     const time = `${String(nowDate.getHours()).padStart(2, '0')}:${String(nowDate.getMinutes()).padStart(2, '0')}`;
     switch (state) {
       case 'quota': return ['✦', document.querySelector('#tbQuotaChip')?.textContent?.trim() || 'Miku 额度 --', false];
-      case 'weather': return ['⛅', document.querySelector('#tbWeatherBtn')?.textContent?.trim() || '天气 --', false];
+      case 'weather': return ['⛅', (document.querySelector('#tbWeatherBtn')?.textContent?.trim() || '天气 --').replace(/^\S+\s+(?=-?\d)/, ''), false];
       case 'media': return ['♪', miniMediaTitle() || '暂无播放', Boolean(miniMediaTitle() && window.lumeMediaPlaying)];
       case 'muse': return ['M', document.querySelector('#islandMuseStatus')?.textContent?.trim() || '暂无新消息', false];
       case 'copied': return ['✓', '已复制', false];
@@ -7630,7 +7634,7 @@ if (isTopBarWindow) {
     const t = chip && !chip.hidden ? (document.querySelector('#tbMediaTitle')?.textContent?.trim() || '') : '';
     const titleEl = mediaPage.querySelector('#islandMediaTitle');
     const lyricEl = mediaPage.querySelector('#islandMediaLyric');
-    const lyr = document.querySelector('#tbLyricsBtn')?.textContent?.trim() || '';
+    const lyrEl = document.querySelector('#tbLyricsBtn'); const lyr = lyrEl && !lyrEl.hidden ? (lyrEl.textContent?.trim() || '') : '';
     if (titleEl) titleEl.textContent = t || '暂无播放';
     if (lyricEl) lyricEl.textContent = lyr || (t ? '播放中' : '播放音乐后这里显示歌词');
     mediaPage.classList.toggle('is-playing', Boolean(t && window.lumeMediaPlaying));
