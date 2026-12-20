@@ -44,7 +44,8 @@ use win_apps::{default_targets, list_apps, scan_desktop, DefaultTargets, ListApp
 use win_icons::{decode_custom_icon_file, get_icon_cached};
 use win_monitor::{
     apply_all_dock_bounds, apply_dock_bounds, get_displays_snapshot, set_all_docks_visible,
-    set_boss_hidden, set_click_through, set_dock_visible, set_top_bar_height, show_dock_and_focus,
+    set_boss_hidden, set_click_through, set_dock_visible, set_top_bar_height, set_top_bar_size,
+    show_dock_and_focus,
     spawn_background_monitor, sync_mirror_dock_windows, sync_top_bar_window,
 };
 use win_shell::{
@@ -1062,6 +1063,16 @@ async fn cmd_toggle_island(app: AppHandle, shared: State<'_, Arc<SharedApp>>) ->
 #[tauri::command]
 fn cmd_set_top_bar_height(app: AppHandle, shared: State<'_, Arc<SharedApp>>, height: i32) {
     set_top_bar_height(&app, &shared.state, height);
+}
+
+#[tauri::command]
+fn cmd_set_top_bar_size(
+    app: AppHandle,
+    shared: State<'_, Arc<SharedApp>>,
+    width: i32,
+    height: i32,
+) {
+    set_top_bar_size(&app, &shared.state, width, height);
 }
 
 #[tauri::command]
@@ -2745,6 +2756,7 @@ pub fn run() {
             cmd_search_local_files,
             cmd_set_top_bar,
             cmd_set_top_bar_height,
+            cmd_set_top_bar_size,
             cmd_get_extra_data,
             cmd_set_dnd,
             cmd_toggle_desktop_icons,
