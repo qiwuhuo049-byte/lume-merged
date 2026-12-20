@@ -1846,3 +1846,44 @@ body.topbar-window .top-status-bar .island-page::-webkit-scrollbar{display:none}
 body.topbar-window .top-status-bar:not(.is-mini) #tbFocusBtn,
 body.topbar-window .top-status-bar:not(.is-mini) #tbKeepAwakeBtn{display:inline-flex}
 body.topbar-window .top-status-bar:not(.is-mini) #tbSysMonBtn:not([hidden]){display:inline-flex}
+
+/* ===== v27: significant visual upgrade (user: 要显著变化) =====
+   Obsidian glass: deep black with teal-blue caustic top edge, hairline
+   specular rim, active nav pill, calmer chips. Shadow stays soft/short
+   so it never clips into a gray rectangle. */
+body.topbar-window .top-status-bar{
+  background:
+    radial-gradient(120% 90% at 50% -30%, rgba(64,224,208,.14), transparent 55%),
+    radial-gradient(90% 70% at 85% 0%, rgba(80,140,255,.10), transparent 60%),
+    linear-gradient(180deg, rgba(28,30,36,.97), rgba(8,9,12,.97));
+  border:1px solid rgba(255,255,255,.09);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), inset 0 -1px 0 rgba(255,255,255,.04), 0 10px 28px rgba(0,0,0,.38);
+}
+body.topbar-window .top-status-bar.is-mini{
+  background:
+    radial-gradient(120% 140% at 50% -40%, rgba(64,224,208,.16), transparent 60%),
+    linear-gradient(180deg, rgba(26,28,34,.97), rgba(8,9,12,.97));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 6px 18px rgba(0,0,0,.34);
+}
+body.topbar-window .top-status-bar.is-tucked{box-shadow:none;border-color:transparent}
+/* Nav: active entry gets a glass pill, not just white text */
+.island-nav button{transition:color .25s ease, background .25s ease, transform .25s cubic-bezier(.34,1.4,.4,1)}
+.island-nav button:hover{color:rgba(255,255,255,.85);background:rgba(255,255,255,.05)}
+.island-nav button.is-active{background:rgba(255,255,255,.10);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.island-nav button:active{transform:scale(.94)}
+/* Sub-tabs: segmented control look */
+.island-subtab{background:rgba(255,255,255,.05);border-radius:999px;padding:3px}
+.island-subtab button{border-radius:999px;transition:background .25s ease,color .25s ease}
+.island-subtab button.is-active{background:rgba(255,255,255,.14);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}
+/* Chips & items: softer, rounder, press feedback */
+body.topbar-window .top-status-bar .topbar-chip{border-radius:999px;transition:background .2s ease,transform .15s ease}
+body.topbar-window .top-status-bar .topbar-chip:hover{background:rgba(255,255,255,.12)}
+body.topbar-window .top-status-bar .topbar-chip:active{transform:scale(.96)}
+.island-item{border-radius:14px;transition:background .2s ease,transform .15s ease}
+.island-item:hover{background:rgba(255,255,255,.09)}
+.island-item:active{transform:scale(.985)}
+/* Clock: subtle teal glow, date with rule lines feel */
+body.topbar-window .top-status-bar:not(.is-mini) .clock-time{text-shadow:0 0 24px rgba(64,224,208,.22)}
+/* Muse avatar: glossy teal orb */
+.island-muse-avatar{background:radial-gradient(120% 120% at 30% 25%, #7ff0dd, #14b8a6 55%, #0f766e);box-shadow:inset 0 1px 2px rgba(255,255,255,.55), 0 6px 16px rgba(20,184,166,.35)}
+.island-muse-open{background:linear-gradient(180deg,#2dd4bf,#14b8a6);color:#04211d;border:none}
