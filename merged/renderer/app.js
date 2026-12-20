@@ -6697,7 +6697,8 @@ document.querySelectorAll('[data-shutdown-min]').forEach(btn => {
     const mins = Number(btn.dataset.shutdownMin) || 30;
     const res = await window.dockAPI?.scheduleShutdown?.(mins).catch(() => null);
     if (res?.message) showToast(res.message);
-    else showToast(`已预约 ${mins} 分钟后关机`);
+    else if (res) showToast(`已预约 ${mins} 分钟后关机`);
+    else showToast('预约关机失败');
   });
 });
 document.querySelector('#ccShutdownCancelBtn')?.addEventListener('click', async () => {
