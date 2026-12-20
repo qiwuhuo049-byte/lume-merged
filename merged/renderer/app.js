@@ -7499,7 +7499,10 @@ if (isTopBarWindow) {
           const wf=document.querySelector('#weatherFeelsVal'); if(wf) wf.textContent='17°C';
           const wh=document.querySelector('#weatherHumVal'); if(wh) wh.textContent='62%';
           const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; }
-        if (islandDemo.startsWith('mini') || islandDemo === 'tucked') { islandEl?.classList.add('is-mini'); if (islandDemo === 'tucked') islandEl?.classList.add('is-tucked'); renderMiniLive(); }
+        if (islandDemo.startsWith('mini') || islandDemo === 'tucked') { islandEl?.classList.add('is-mini'); if (islandDemo === 'tucked') islandEl?.classList.add('is-tucked');
+          if (islandDemo === 'mini-msg') { islandEl?.classList.add('has-muse-unread'); const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）'; }
+          if (islandDemo === 'mini-media') { const t = document.querySelector('#tbMediaTitle'); if (t) t.textContent = '示例歌曲 · 播放中'; }
+          renderMiniLive(); }
         if (islandDemo === 'muse') {
           islandEl?.classList.add('has-muse-unread');
           const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
