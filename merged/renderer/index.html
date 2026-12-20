@@ -11,7 +11,7 @@
     <main class="dock-shell" aria-label="Lume Merged">
       <header class="top-status-bar" id="topStatusBar" aria-label="顶部极简状态栏">
         <div class="topbar-group topbar-left">
-          <button class="topbar-chip topbar-brand" id="tbWinXBtn" type="button" title="Windows 快捷菜单 (Win+X)">⊞</button>
+          <button class="topbar-chip topbar-brand" id="tbWinXBtn" type="button" title="Windows 快捷菜单 (Win+X)"><svg class="tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></button>
           <span class="topbar-active-app" id="tbActiveApp">桌面</span>
           <div class="topbar-desktop-nav" aria-label="虚拟桌面切换">
             <button class="topbar-mini-btn" id="tbPrevDesktopBtn" type="button" title="上一个虚拟桌面 (Ctrl+Win+←)">‹</button>
@@ -38,10 +38,10 @@
           <button class="topbar-chip" id="tbColorPickerBtn" type="button" title="屏幕像素取色器（拾取任意颜色 #HEX）">💧</button>
           <button class="topbar-chip" id="tbWifiBtn" type="button" title="网络与 Wi-Fi">Wi-Fi</button>
           <button class="topbar-chip" id="tbBluetoothBtn" type="button" title="蓝牙">蓝牙</button>
-          <button class="topbar-chip" id="tbSoundBtn" type="button" title="点击调节系统音量（滚轮微调、中键静音）">🔊 音频</button>
+          <button class="topbar-chip" id="tbSoundBtn" type="button" title="点击调节系统音量（滚轮微调、中键静音）"><svg class="tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg> 音频</button>
           <span class="topbar-chip topbar-battery" id="tbBatteryChip" hidden></span>
-          <button class="topbar-chip topbar-tray-btn" id="tbTrayProxyBtn" type="button" title="系统托盘聚合图标（左键激活 / 右键呼出原菜单）">⌃ 托盘</button>
-          <button class="topbar-chip" id="tbThemeToggleBtn" type="button" title="一键同步切换 Windows 与程序坞深浅色模式">☾</button>
+          <button class="topbar-chip topbar-tray-btn" id="tbTrayProxyBtn" type="button" title="系统托盘聚合图标（左键激活 / 右键呼出原菜单）"><svg class="tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg> 托盘</button>
+          <button class="topbar-chip" id="tbThemeToggleBtn" type="button" title="一键同步切换 Windows 与程序坞深浅色模式"><svg class="tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13.5A8.5 8.5 0 1 1 10.5 4a7 7 0 0 0 9.5 9.5z"/></svg></button>
         </div>
       </header>
       <section class="desktop-widgets" id="desktopWidgets" aria-label="桌面组件">
@@ -80,7 +80,7 @@
           <button class="system-chip sound-chip" id="soundStatus" type="button" aria-label="打开声音设置">⌁ 音频</button>
           <button class="system-chip quick-chip" id="focusStatusBtn" type="button" aria-label="番茄专注钟与随手便签" title="番茄专注钟与随手便签">🍅</button>
           <button class="system-chip quick-chip" id="keepAwakeStatusBtn" type="button" aria-label="切换防息屏咖啡因模式" title="防息屏咖啡因模式（左键开关 · 右键切换定时）">☕</button>
-          <button class="system-chip quick-chip" id="trayProxyBtn" type="button" aria-label="打开系统托盘聚合图标" title="系统托盘聚合图标（左键激活 / 右键菜单）">⌃ 托盘</button>
+          <button class="system-chip quick-chip" id="trayProxyBtn" type="button" aria-label="打开系统托盘聚合图标" title="系统托盘聚合图标（左键激活 / 右键菜单）"><svg class="tb-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg> 托盘</button>
           <button class="system-chip quick-chip" id="taskViewStatus" type="button" aria-label="打开任务视图与虚拟桌面 (Win+Tab)" title="任务视图 / 虚拟桌面 (Win+Tab)">⧉ 桌面</button>
           <span class="system-chip" id="extraBtChip" hidden></span>
           <span class="system-chip" id="extraDormChip" hidden></span>
