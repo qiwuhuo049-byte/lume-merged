@@ -7252,7 +7252,7 @@ if (isTopBarWindow) {
     saveTodos([{ text, done: false }, ...readTodos()].slice(0, 50)); input.value = ''; renderTodos();
   };
   todoPage.querySelector('#islandTodoAdd').addEventListener('click', addTodo);
-  todoPage.querySelector('#islandTodoInput').addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+  todoPage.querySelector('#islandTodoInput').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) addTodo(); }); // IME: Enter confirming pinyin must not add
   // Countdown (Lume expanded widget: countdown to a target date)
   const countPage = mkPage('countdown', `<h3>倒数日</h3>
     <div class="island-count-big" id="islandCountDays">-- <small>天</small></div>
@@ -7273,7 +7273,7 @@ if (isTopBarWindow) {
     } else { daysEl.innerHTML = '-- <small>天</small>'; titleEl.textContent = '设置一个目标日期'; }
   }
   countPage.querySelectorAll('input').forEach(inp => inp.addEventListener('keydown', e => {
-    if (e.key === 'Enter') countPage.querySelector('#islandCountSave').click();
+    if (e.key === 'Enter' && !e.isComposing) countPage.querySelector('#islandCountSave').click();
   }));
   countPage.querySelector('#islandCountSave').addEventListener('click', () => {
     const name = countPage.querySelector('#islandCountName').value.trim();
@@ -7285,7 +7285,9 @@ if (isTopBarWindow) {
   // Clipboard history (Lume island tools: clipboard history, click to copy)
   const clipPage = mkPage('clip', `<h3>剪贴板历史</h3><div class="island-sub">点一条即可复制 · <button type="button" id="islandClipClear" class="island-clear-btn">清空</button></div>
     <div class="island-items" id="islandClipList"><div class="island-empty">暂无记录</div></div>`);
+  let clipRenderSeq = 0;
   async function renderClip() {
+    const seq = ++clipRenderSeq;
     const list = clipPage.querySelector('#islandClipList');
     let items = [];
     try {
@@ -7296,6 +7298,7 @@ if (isTopBarWindow) {
         return;
       }
     } catch {}
+    if (seq !== clipRenderSeq) return; // a newer render superseded this one
     if (window.__islandDemoClip) items = window.__islandDemoClip;
     const seen = new Set();
     // Keep the RAW text for copying (trimming destroyed code indentation);
@@ -7417,6 +7420,11 @@ if (isTopBarWindow) {
     miniManualUntil = Date.now() + 8000;
     window.__miniHoldUntil = Date.now() + 4000; // don't dwell-expand while sliding
     clearTimeout(islandDwellTimer);
+    // Still hovering after the hold? Expand then — clearing dwell used to
+    // strand the pill mini until the cursor left and re-entered.
+    islandDwellTimer = setTimeout(() => {
+      if (islandEl.classList.contains('is-mini') && islandEl.matches(':hover') && Date.now() > (window.__miniHoldUntil || 0)) islandWake(true);
+    }, 4100);
     renderMiniLive(dir);
   };
   let miniSwipeStart = null;
@@ -7450,8 +7458,8 @@ if (isTopBarWindow) {
     if (e.target.closest('.island-items,input,textarea,select')) return;
     const now = Date.now(); if (now - islandWheelAt < 320) return;
     islandWheelAt = now;
-    const order = NAV.map(n => n[0]).filter(n => n !== 'settings');
-    const idx = order.indexOf(islandCurrentPage);
+    const order = NAV.map(n => n[0]);
+    const idx = order.indexOf(groupOfPage(islandCurrentPage));
     const next = order[(idx + (e.deltaY > 0 ? 1 : -1) + order.length) % order.length];
     void showIslandPage(next);
   }, { passive: true });
@@ -7469,7 +7477,30 @@ if (isTopBarWindow) {
   });
   const islandNav = document.createElement('nav');
   islandNav.className = 'island-nav'; islandNav.setAttribute('aria-label','灵动岛分页');
-  const NAV = [['home','主页','⌂'],['muse','Muse','✦'],['calendar','日历','▦'],['weather','天气','☁'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','♬'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉']];
+  // v20 merge: 12 pages -> 7 nav entries. Related pages share one entry
+  // with a small segmented sub-tab inside; no feature is dropped.
+  const PAGE_GROUPS = {
+    day: [['calendar','日历'],['weather','天气'],['countdown','倒数']],
+    tasks: [['todo','待办'],['focus','专注']],
+    control: [['volume','音频'],['tray','托盘'],['perf','性能']],
+  };
+  const groupOfPage = (name) => Object.keys(PAGE_GROUPS).find(g => PAGE_GROUPS[g].some(([n]) => n === name)) || name;
+  const lastSubOfGroup = { day: 'calendar', tasks: 'todo', control: 'volume' };
+  const islandSubtab = document.createElement('div');
+  islandSubtab.className = 'island-subtab'; islandSubtab.hidden = true;
+  islandSubtab.setAttribute('role', 'tablist'); islandSubtab.setAttribute('aria-label', '子分页');
+  islandEl.appendChild(islandSubtab);
+  const renderSubtab = (name) => {
+    const group = groupOfPage(name);
+    const subs = PAGE_GROUPS[group];
+    islandSubtab.hidden = !subs;
+    if (!subs) { islandSubtab.innerHTML = ''; return; }
+    islandSubtab.innerHTML = subs.map(([n, label]) =>
+      `<button type="button" role="tab" data-sub="${n}" class="${n === name ? 'is-active' : ''}" aria-selected="${n === name}">${label}</button>`).join('');
+    islandSubtab.querySelectorAll('[data-sub]').forEach(b =>
+      b.addEventListener('click', () => void showIslandPage(b.dataset.sub, { noToggle: true })));
+  };
+  const NAV = [['home','主页','⌂'],['muse','Muse','✦'],['day','日历','▦'],['media','媒体','♪'],['tasks','任务','✓'],['clip','剪贴板','▤'],['control','控制','♬']];
   for (const [name,label,glyph] of NAV) {
     const b = document.createElement('button');
     b.type='button'; b.dataset.page=name; b.title=label; b.setAttribute('aria-label', label);
@@ -7485,16 +7516,20 @@ if (isTopBarWindow) {
   islandGear.addEventListener('click', () => void window.dockAPI?.openSettings?.());
   islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:252, muse:282, calendar:386, weather:310, media:282, todo:352, countdown:318, clip:368, volume:402, tray:334, perf:326, focus:360 };
+  const PAGE_HEIGHT = { home:252, muse:282, calendar:422, weather:346, media:282, todo:388, countdown:354, clip:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
   async function showIslandPage(name, opts = {}) {
+    if (PAGE_GROUPS[name]) name = lastSubOfGroup[name] || PAGE_GROUPS[name][0][0];
     if (!islandPages[name]) name = 'home'; // settings/unknown must never blank the island
     const seq = ++islandPageSeq;
     if (opts.wake !== false) islandWake();
-    if (name === islandCurrentPage && name !== 'home') name = 'home';
+    if (!opts.noToggle && name === islandCurrentPage && name !== 'home') name = 'home';
     islandCurrentPage = name;
     islandEl.dataset.page = name;
-    islandNav.querySelectorAll('button').forEach(b => { const on = b.dataset.page === name; b.classList.toggle('is-active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    const group = groupOfPage(name);
+    if (PAGE_GROUPS[group]) lastSubOfGroup[group] = name;
+    renderSubtab(name);
+    islandNav.querySelectorAll('button').forEach(b => { const on = b.dataset.page === group; b.classList.toggle('is-active', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
@@ -7614,7 +7649,7 @@ if (isTopBarWindow) {
         try { if (!localStorage.getItem('lume-island-todos')) localStorage.setItem('lume-island-todos', JSON.stringify([{text:'复习金融学测试四',done:false},{text:'取快递',done:true},{text:'给 Miku 额度续上',done:false}])); } catch {}
         void showIslandPage('todo');
       } else if (islandDemo === 'countdown') {
-        const d = new Date(Date.now() + 18 * 86400000).toISOString().slice(0, 10);
+        const _cd = new Date(Date.now() + 18 * 86400000); const d = `${_cd.getFullYear()}-${String(_cd.getMonth()+1).padStart(2,'0')}-${String(_cd.getDate()).padStart(2,'0')}`;
         try { if (!localStorage.getItem('lume-island-countdown')) localStorage.setItem('lume-island-countdown', JSON.stringify({ name: '期末考试（示例）', date: d })); } catch {}
         void showIslandPage('countdown');
       } else if (islandDemo === 'clip') {
@@ -7892,7 +7927,7 @@ document.querySelector('#weatherCityInput')?.addEventListener('input', (event) =
   persistPreferences();
 });
 document.querySelector('#weatherCityInput')?.addEventListener('keydown', (event) => {
-  if (event.key === 'Enter') {
+  if (event.key === 'Enter' && !event.isComposing) {
     event.preventDefault();
     void refreshWeather({ force: true, silent: false });
   }
