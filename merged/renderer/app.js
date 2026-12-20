@@ -7076,12 +7076,19 @@ if (isTopBarWindow) {
     }, 9000);
     if (wasMini) void refreshTopBarTelemetry(); // fresh data on expand
   };
-  islandEl?.addEventListener('pointerenter', islandWake);
-  islandEl?.addEventListener('pointermove', islandWake);
-  islandEl?.addEventListener('click', () => islandWake());
+  let islandDwellTimer = null;
+  islandEl?.addEventListener('pointerenter', () => {
+    if (islandEl.classList.contains('is-mini')) {
+      // Dwell 900ms before expanding so the mini pill can be wheeled/swiped first.
+      clearTimeout(islandDwellTimer);
+      islandDwellTimer = setTimeout(() => { if (islandEl.classList.contains('is-mini') && Date.now() > (window.__miniHoldUntil || 0)) islandWake(true); }, 900);
+    } else islandWake();
+  });
+  islandEl?.addEventListener('pointermove', () => { if (!islandEl.classList.contains('is-mini')) islandWake(); });
+  islandEl?.addEventListener('click', () => { if (Date.now() < (window.__miniSwipeUntil || 0)) return; islandWake(true); });
   islandEl?.addEventListener('keydown', () => islandWake(true));
   islandEl?.addEventListener('input', () => islandWake(true));
-  islandEl?.addEventListener('pointerleave', () => { clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(() => { if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(48), 380); }, 2200); });
+  islandEl?.addEventListener('pointerleave', () => { clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(() => { if (islandEl?.contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return; if (islandCurrentPage !== 'home') void showIslandPage('home'); islandEl?.classList.add('is-mini'); islandShrinkTimer = setTimeout(() => void window.dockAPI?.setTopBarHeight?.(48), 380); }, 2200); });
   islandWake();
 
   // === v9: all panels live INSIDE the island as pages (no separate popups) ===
@@ -7209,10 +7216,77 @@ if (isTopBarWindow) {
     if (el && q) el.textContent = q;
   };
   window.__syncMusePage = syncMusePage;
+
+  // === v16: mini pill is a live activity surface ===
+  // Auto priority: Muse message > media > copied toast > time.
+  // Wheel / horizontal swipe on the mini pill cycles time/quota/weather/media/Muse
+  // and holds that choice for 8s before auto priority resumes.
+  const miniLive = document.createElement('div');
+  miniLive.className = 'island-mini-live'; miniLive.setAttribute('aria-live', 'polite');
+  miniLive.innerHTML = '<span class="mini-live-icon" aria-hidden="true"></span><span class="mini-live-text"></span><span class="mini-live-wave" aria-hidden="true" hidden><i></i><i></i><i></i></span>';
+  islandEl.appendChild(miniLive);
+  const MINI_ORDER = ['time', 'quota', 'weather', 'media', 'muse'];
+  let miniCurrent = '', miniManualState = 'time', miniManualUntil = 0, miniCopiedUntil = 0;
+  const miniMediaTitle = () => document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+  const miniAutoState = () => {
+    if (islandEl.classList.contains('has-muse-unread')) return 'muse';
+    if (miniMediaTitle()) return 'media';
+    if (Date.now() < miniCopiedUntil) return 'copied';
+    return 'time';
+  };
+  const miniContent = (state) => {
+    const time = document.querySelector('.clock-time')?.textContent?.trim() ||
+      new Date().toTimeString().slice(0, 5);
+    switch (state) {
+      case 'quota': return ['✦', document.querySelector('#tbQuotaChip')?.textContent?.trim() || 'Miku 额度 --', false];
+      case 'weather': return ['⛅', document.querySelector('#tbWeatherBtn')?.textContent?.trim() || '天气 --', false];
+      case 'media': return ['♪', miniMediaTitle() || '暂无播放', Boolean(miniMediaTitle())];
+      case 'muse': return ['M', document.querySelector('#islandMuseStatus')?.textContent?.trim() || '暂无新消息', false];
+      case 'copied': return ['✓', '已复制', false];
+      default: return ['', time, false];
+    }
+  };
+  function renderMiniLive(dir = 0) {
+    if (!islandEl.classList.contains('is-mini')) return;
+    const state = Date.now() < miniManualUntil ? miniManualState : miniAutoState();
+    const [icon, text, wave] = miniContent(state);
+    const iconEl = miniLive.querySelector('.mini-live-icon');
+    const textEl = miniLive.querySelector('.mini-live-text');
+    const waveEl = miniLive.querySelector('.mini-live-wave');
+    if (state !== miniCurrent || textEl.textContent !== text) {
+      miniCurrent = state;
+      islandEl.dataset.miniState = state;
+      iconEl.textContent = icon; iconEl.hidden = !icon;
+      iconEl.classList.toggle('is-muse', state === 'muse');
+      textEl.textContent = text;
+      waveEl.hidden = !wave;
+      miniLive.classList.remove('slide-next', 'slide-prev');
+      void miniLive.offsetWidth; // restart slide animation
+      miniLive.classList.add(dir < 0 ? 'slide-prev' : 'slide-next');
+    }
+  }
+  window.__renderMiniLive = renderMiniLive;
+  const cycleMini = (dir) => {
+    const cur = Date.now() < miniManualUntil ? miniManualState : miniAutoState();
+    const base = MINI_ORDER.includes(cur) ? cur : 'time';
+    miniManualState = MINI_ORDER[(MINI_ORDER.indexOf(base) + dir + MINI_ORDER.length) % MINI_ORDER.length];
+    miniManualUntil = Date.now() + 8000;
+    window.__miniHoldUntil = Date.now() + 4000; // don't dwell-expand while sliding
+    clearTimeout(islandDwellTimer);
+    renderMiniLive(dir);
+  };
+  let miniSwipeX = null;
+  islandEl?.addEventListener('pointerdown', e => { if (islandEl.classList.contains('is-mini')) miniSwipeX = e.clientX; });
+  islandEl?.addEventListener('pointerup', e => {
+    if (miniSwipeX == null || !islandEl.classList.contains('is-mini')) { miniSwipeX = null; return; }
+    const dx = e.clientX - miniSwipeX; miniSwipeX = null;
+    if (Math.abs(dx) > 24) { window.__miniSwipeUntil = Date.now() + 400; cycleMini(dx < 0 ? 1 : -1); }
+  });
+  setInterval(() => renderMiniLive(), 1000);
   // Wheel over island cycles pages (Lume: expanded wheel switching), throttled
   let islandWheelAt = 0;
   islandEl?.addEventListener('wheel', e => {
-    if (islandEl.classList.contains('is-mini')) return;
+    if (islandEl.classList.contains('is-mini')) { cycleMini(e.deltaY > 0 || e.deltaX > 0 ? 1 : -1); return; }
     if (e.target.closest('.island-items,input,textarea,select')) return;
     const now = Date.now(); if (now - islandWheelAt < 320) return;
     islandWheelAt = now;
@@ -7232,22 +7306,27 @@ if (isTopBarWindow) {
   setInterval(() => {
     if (document.hidden) return;
     const t = document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
-    if (t && lastMediaTitle && t !== lastMediaTitle) islandWake();
+    if (t && lastMediaTitle && t !== lastMediaTitle) renderMiniLive();
     if (t) lastMediaTitle = t;
   }, 5000);
-  document.addEventListener('copy', (e) => { if (/INPUT|TEXTAREA/.test(e.target?.tagName || '')) return; islandWake(true); });
+  document.addEventListener('copy', (e) => { if (/INPUT|TEXTAREA/.test(e.target?.tagName || '')) return; miniCopiedUntil = Date.now() + 2000; if (islandEl.classList.contains('is-mini')) renderMiniLive(); else islandWake(true); });
   const islandNav = document.createElement('nav');
   islandNav.className = 'island-nav'; islandNav.setAttribute('aria-label','灵动岛分页');
-  const NAV = [['home','主页','⌂'],['muse','Muse','✦'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉'],['settings','设置','⚙']];
+  const NAV = [['home','主页','⌂'],['muse','Muse','✦'],['calendar','日历','▦'],['weather','天气','⛅'],['media','媒体','♪'],['todo','待办','✓'],['countdown','倒数','◷'],['clip','剪贴板','▤'],['volume','音频','🔊'],['tray','托盘','⌃'],['perf','性能','◔'],['focus','专注','◉']];
   for (const [name,label,glyph] of NAV) {
     const b = document.createElement('button');
     b.type='button'; b.dataset.page=name; b.title=label; b.setAttribute('aria-label', label);
     b.innerHTML = `<span>${glyph}</span><small>${label}</small>`;
     if (name==='home') b.classList.add('is-active');
-    b.addEventListener('click', () => { if (name === 'settings') void window.dockAPI?.openSettings?.(); else void showIslandPage(name); });
+    b.addEventListener('click', () => void showIslandPage(name));
     islandNav.appendChild(b);
   }
   islandEl.appendChild(islandNav);
+  const islandGear = document.createElement('button');
+  islandGear.type = 'button'; islandGear.className = 'island-gear'; islandGear.title = '设置';
+  islandGear.setAttribute('aria-label', '设置'); islandGear.textContent = '⚙';
+  islandGear.addEventListener('click', () => void window.dockAPI?.openSettings?.());
+  islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
   const PAGE_HEIGHT = { home:252, muse:282, calendar:386, weather:310, media:282, todo:352, countdown:318, clip:368, volume:402, tray:334, perf:326, focus:360 };
   let islandPageSeq = 0;
@@ -7325,8 +7404,17 @@ if (isTopBarWindow) {
     setTimeout(() => {
       clearTimeout(islandIdleTimer);
       show('#tbQuotaChip', 'Miku 额度 68% · 示例');
-      if (islandDemo === 'mini') {
+      if (islandDemo === 'mini' || islandDemo === 'mini-msg' || islandDemo === 'mini-media') {
+        if (islandDemo === 'mini-msg') {
+          islandEl?.classList.add('has-muse-unread');
+          const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
+        }
+        if (islandDemo === 'mini-media') {
+          const title = document.querySelector('#tbMediaTitle');
+          if (title) title.textContent = '示例歌曲 · 播放中';
+        }
         islandEl?.classList.add('is-mini');
+        renderMiniLive();
         void window.dockAPI?.setTopBarHeight?.(48);
       } else if (islandDemo === 'media') {
         const chip = show('#tbMediaChip');
@@ -7390,7 +7478,7 @@ if (isTopBarWindow) {
           const wf=document.querySelector('#weatherFeelsVal'); if(wf) wf.textContent='17°C';
           const wh=document.querySelector('#weatherHumVal'); if(wh) wh.textContent='62%';
           const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; }
-        if (islandDemo === 'mini') islandEl?.classList.add('is-mini');
+        if (islandDemo.startsWith('mini')) { islandEl?.classList.add('is-mini'); renderMiniLive(); }
         if (islandDemo === 'muse') {
           islandEl?.classList.add('has-muse-unread');
           const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
