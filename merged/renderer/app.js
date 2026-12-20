@@ -7172,7 +7172,16 @@ if (isTopBarWindow) {
       islandDwellTimer = setTimeout(() => { if (islandEl.classList.contains('is-mini') && Date.now() > (window.__miniHoldUntil || 0)) islandWake(true); }, 900);
     } else islandWake();
   });
-  islandEl?.addEventListener('pointermove', () => { if (!islandEl.classList.contains('is-mini')) islandWake(); });
+  let islandGlossRaf = 0;
+  islandEl?.addEventListener('pointermove', (e) => {
+    if (!islandEl.classList.contains('is-mini')) islandWake();
+    if (islandGlossRaf) return;
+    islandGlossRaf = requestAnimationFrame(() => {
+      islandGlossRaf = 0;
+      const r = islandEl.getBoundingClientRect();
+      if (r.width) islandEl.style.setProperty('--mx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`);
+    });
+  });
   islandEl?.addEventListener('click', () => {
     if (Date.now() < (window.__miniSwipeUntil || 0)) return;
     if (Date.now() - islandUntuckedAt < 350) return; // click that revealed the pill shouldn't expand it
@@ -7214,9 +7223,9 @@ if (isTopBarWindow) {
     <div class="island-media-main"><strong id="islandMediaTitle">暂无播放</strong>
     <small id="islandMediaLyric">播放音乐后这里显示歌词</small>
     <div class="island-media-controls">
-      <button type="button" data-media="previous" aria-label="上一首">⏮</button>
-      <button type="button" data-media="play-pause" class="is-main" aria-label="播放或暂停">⏯</button>
-      <button type="button" data-media="next" aria-label="下一首">⏭</button>
+      <button type="button" data-media="previous" aria-label="上一首">❮❮</button>
+      <button type="button" data-media="play-pause" class="is-main" aria-label="播放或暂停" id="islandMediaPlayBtn">▶</button>
+      <button type="button" data-media="next" aria-label="下一首">❯❯</button>
     </div></div>`;
   mediaPage.querySelectorAll('[data-media]').forEach(b => b.addEventListener('click', () => void window.dockAPI?.controlMedia?.(b.dataset.media)));
   islandEl.appendChild(mediaPage); islandPages.media = mediaPage;
@@ -7586,6 +7595,8 @@ if (isTopBarWindow) {
     if (titleEl) titleEl.textContent = t || '暂无播放';
     if (lyricEl) lyricEl.textContent = lyr || (t ? '播放中' : '播放音乐后这里显示歌词');
     mediaPage.classList.toggle('is-playing', Boolean(t && window.lumeMediaPlaying));
+    const playBtn = mediaPage.querySelector('#islandMediaPlayBtn');
+    if (playBtn) playBtn.textContent = (t && window.lumeMediaPlaying) ? '❚❚' : '▶';
   };
   window.__syncIslandMedia = syncIslandMedia;
   window.__showIslandPage = showIslandPage;
