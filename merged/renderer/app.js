@@ -6414,9 +6414,7 @@ function renderCalendarFlyout() {
 }
 
 async function toggleCalendarFlyout() {
-  const now = new Date();
-  calViewYear = now.getFullYear();
-  calViewMonth = now.getMonth();
+  if (!calViewYear) { const now = new Date(); calViewYear = now.getFullYear(); calViewMonth = now.getMonth(); }
   renderCalendarFlyout();
   await openStatusFlyout(calendarPopover, 420);
 }
@@ -7298,10 +7296,13 @@ if (isTopBarWindow) {
       const days = Math.round((target - new Date(new Date().toDateString())) / 86400000);
       daysEl.innerHTML = days === 0 ? '今天' : `${Math.abs(days)} <small>天</small>`;
       titleEl.textContent = days > 0 ? `距离「${cfg.name || '目标日'}」（${cfg.date}）` : days === 0 ? `「${cfg.name || '目标日'}」就是今天（${cfg.date}）` : `「${cfg.name || '目标日'}」已过 ${-days} 天（${cfg.date}）`;
-      countPage.querySelector('#islandCountName').value = cfg.name || '';
-      countPage.querySelector('#islandCountDate').value = cfg.date;
+      const nameInp = countPage.querySelector('#islandCountName');
+      const dateInp = countPage.querySelector('#islandCountDate');
+      if (!nameInp.dataset.dirty) nameInp.value = cfg.name || '';
+      if (!dateInp.dataset.dirty) dateInp.value = cfg.date;
     } else { daysEl.innerHTML = '-- <small>天</small>'; titleEl.textContent = '设置一个目标日期'; }
   }
+  countPage.querySelectorAll('input').forEach(inp => inp.addEventListener('input', () => { inp.dataset.dirty = '1'; }));
   countPage.querySelectorAll('input').forEach(inp => inp.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.isComposing) countPage.querySelector('#islandCountSave').click();
   }));
@@ -7310,6 +7311,7 @@ if (isTopBarWindow) {
     const date = countPage.querySelector('#islandCountDate').value;
     if (!date) return;
     try { localStorage.setItem('lume-island-countdown', JSON.stringify({ name, date })); } catch {}
+    countPage.querySelectorAll('input').forEach(inp => delete inp.dataset.dirty);
     renderCountdown();
   });
   // Clipboard history (Lume island tools: clipboard history, click to copy)
