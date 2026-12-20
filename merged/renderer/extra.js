@@ -91,8 +91,11 @@
     return n.slice(0, 8);
   }
 
+  let refreshing = false;
   async function refresh() {
+    if (refreshing) return; refreshing = true;
     try { render(await api().getExtraData?.()); } catch (e) { try { api().reportRuntimeError?.('extra:data', e?.message || String(e)); } catch {} }
+    finally { refreshing = false; }
   }
 
   function renderCalendar() {
