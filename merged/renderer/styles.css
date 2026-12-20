@@ -1141,3 +1141,6 @@ body.topbar-window .top-status-bar.is-mini .topbar-clock{font-size:13px;backgrou
 body.topbar-window .top-status-bar.is-mini #tbQuotaChip{display:inline-flex!important;background:transparent;padding:0;font-size:11.5px}
 body.topbar-window .top-status-bar.is-mini .topbar-lyrics{display:none!important}
 @media (prefers-reduced-motion:reduce){body.topbar-window .top-status-bar{transition:none}}
+/* v8 fix: center pill in window, softer mini shadow */
+body.topbar-window .top-status-bar{left:0;right:0;margin:0 auto;transform:none}
+body.topbar-window .top-status-bar.is-mini{left:0;right:0;margin:0 auto;box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.08)}
