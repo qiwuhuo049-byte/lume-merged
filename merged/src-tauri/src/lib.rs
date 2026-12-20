@@ -2636,8 +2636,10 @@ pub fn run() {
             win_power::spawn_power_monitor(handle.clone(), shared_setup.state.clone());
             // Merged extras are best-effort: failure must never block the dock.
             let _ = std::panic::catch_unwind(win_extra::spawn_desktop_double_click_hook);
-            // Desktop widgets window (calendar / exam / dorm / quota), floating left.
+            // Desktop widgets window disabled by default (user 2026-12-20: remove for now).
+            const WIDGETS_ENABLED: bool = false;
             let widgets_handle = handle.clone();
+            if WIDGETS_ENABLED {
             let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 let _ = WebviewWindowBuilder::new(&widgets_handle, "widgets", WebviewUrl::App("index.html?view=widgets".into()))
                 .title("Lume Widgets")
@@ -2653,6 +2655,7 @@ pub fn run() {
                 .visible(true)
                 .build();
             }));
+            }
             // Island must appear even if the main frontend fails to notify Rust.
             {
                 let app_island = handle.clone();
