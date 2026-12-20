@@ -83,9 +83,10 @@ jobs:
             Out-String | Write-Host
           Write-Host 'Smoke test passed.'
 
-      - name: Screenshot desktop (island expanded + mini capsule)
+      - name: Screenshot island states (demo mode)
         if: always()
         shell: pwsh
+        timeout-minutes: 10
         run: |
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           function Shot($name){
@@ -94,29 +95,53 @@ jobs:
             $g=[System.Drawing.Graphics]::FromImage($bmp)
             $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
             $bmp.Save("$PWD\$name")
-            Write-Host "Saved $name $($b.Width)x$($b.Height)"
+            $bmp.Dispose(); $g.Dispose()
+            Write-Host "Saved $name"
           }
+          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinMin { public delegate bool EnumProc(IntPtr h, IntPtr l); [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); [DllImport("user32.dll")] public static extern void mouse_event(uint f, uint x, uint y, uint d, IntPtr e); }'
+          function MinimizeOthers {
+            $keep = @(Get-Process lume-merged -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
+            [WinMin]::EnumWindows({ param($h,$l)
+              if ([WinMin]::IsWindowVisible($h)) {
+                $pid2 = 0; [void][WinMin]::GetWindowThreadProcessId($h, [ref]$pid2)
+                if ($keep -notcontains [int]$pid2) { [void][WinMin]::ShowWindowAsync($h, 6) }
+              }
+              return $true
+            }, [IntPtr]::Zero) | Out-Null
+          }
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Lume Merged\lume-merged.exe" -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $exe) { Write-Host 'exe not found, skip screenshots'; exit 0 }
+          $states = @('mini','expanded','media','weather','calendar','volume','tray','focus','perf','settings','launcher')
+          foreach ($s in $states) {
+            Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 2
+            $env:LUME_DEMO = $s
+            Start-Process $exe.FullName
+            Start-Sleep -Seconds 9
+            MinimizeOthers
+            Start-Sleep -Seconds 2
+            $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($b.Width/2), [int]($b.Height/2))
+            Start-Sleep -Seconds 1
+            Shot "island-$s.png"
+          }
+          Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          Remove-Item Env:LUME_DEMO -ErrorAction SilentlyContinue
+          Start-Process $exe.FullName
+          Start-Sleep -Seconds 9
+          MinimizeOthers
+          Start-Sleep -Seconds 2
           $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-
-          # Minimize every window except Lume Merged (runner terminal etc.)
-          Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public class WinMin { public delegate bool EnumProc(IntPtr h, IntPtr l); [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc cb, IntPtr l); [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h); [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr h, int cmd); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid); }'
-          $keep = @(Get-Process lume-merged -ErrorAction SilentlyContinue | ForEach-Object { $_.Id })
-          [WinMin]::EnumWindows({ param($h,$l)
-            if ([WinMin]::IsWindowVisible($h)) {
-              $pid2 = 0; [void][WinMin]::GetWindowThreadProcessId($h, [ref]$pid2)
-              if ($keep -notcontains [int]$pid2) { [void][WinMin]::ShowWindowAsync($h, 6) }
-            }
-            return $true
-          }, [IntPtr]::Zero) | Out-Null
+          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($b.Width*0.386), [int]($b.Height-48))
+          Start-Sleep -Seconds 1
+          [WinMin]::mouse_event(0x0008,0,0,0,[IntPtr]::Zero)
+          Start-Sleep -Milliseconds 300
+          [WinMin]::mouse_event(0x0010,0,0,0,[IntPtr]::Zero)
           Start-Sleep -Seconds 2
-          # Hover island center -> expanded form
-          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($b.Width/2), 26)
-          Start-Sleep -Seconds 2
-          Shot 'screenshot.png'
-          # Move away, idle 11s -> mini capsule form
-          [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point([int]($b.Width/2), [int]($b.Height/2))
-          Start-Sleep -Seconds 11
-          Shot 'screenshot-mini.png'
+          Shot 'island-contextmenu.png'
+          Copy-Item island-expanded.png screenshot.png -ErrorAction SilentlyContinue
+          Copy-Item island-mini.png screenshot-mini.png -ErrorAction SilentlyContinue
           Stop-Process -Name lume-merged -Force -ErrorAction SilentlyContinue
 
       - name: Upload screenshot
@@ -125,6 +150,7 @@ jobs:
         with:
           name: screenshot
           path: |
+            island-*.png
             screenshot.png
             screenshot-mini.png
           if-no-files-found: ignore
