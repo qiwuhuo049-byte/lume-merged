@@ -7391,6 +7391,12 @@ if (isTopBarWindow) {
           const wh=document.querySelector('#weatherHumVal'); if(wh) wh.textContent='62%';
           const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; }
         if (islandDemo === 'mini') islandEl?.classList.add('is-mini');
+        if (islandDemo === 'muse') {
+          islandEl?.classList.add('has-muse-unread');
+          const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
+          const dot = document.querySelector('#islandMuseDot'); if (dot) dot.hidden = false;
+          const mq = document.querySelector('#islandMuseQuota'); if (mq) mq.textContent = 'Miku 额度 68% · 示例';
+        }
       }, 1000);
     }, 1800);
   }
