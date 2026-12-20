@@ -6477,6 +6477,7 @@ async function refreshControlCenterBrightness() {
 
 const appMixerTimers = new Map();
 function renderControlCenterMixer(sessions) {
+  if (document.activeElement?.matches?.('[data-mixer-slider]')) return; // don't yank slider mid-drag
   const wrap = document.querySelector('#ccMixerWrap');
   const listEl = document.querySelector('#ccMixerList');
   const countEl = document.querySelector('#ccMixerCount');
