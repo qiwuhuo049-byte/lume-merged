@@ -1568,7 +1568,8 @@ function updateSystemTime() {
   const formatted = `${datePart} ${timePart}`;
   if (systemTime) systemTime.textContent = formatted;
   const tbClockBtn = document.querySelector('#tbClockBtn');
-  if (tbClockBtn) tbClockBtn.textContent = formatted;
+  // Date and time in separate spans so the mini pill can show time only.
+  if (tbClockBtn) tbClockBtn.innerHTML = `<span class="clock-date">${datePart}</span> <span class="clock-time">${timePart}</span>`;
   const fullDate = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(now);
   const titleText = isEn ? `${fullDate} (Click for mini calendar)` : `${fullDate}（点击弹出农历迷你月历）`;
   if (systemTime) systemTime.title = titleText;
