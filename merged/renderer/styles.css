@@ -988,3 +988,51 @@ body.topbar-window .top-status-bar{overflow:hidden}
 .dock{background:transparent;border:none;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 .dock::before{inset:auto 74px 4px;height:calc(var(--icon-size) + 28px)}
 body:not([data-dock-position="left"]):not([data-dock-position="right"]) .dock-row{padding-bottom:14px}
+
+/* ===== Fix 10.0.4: floating island capsule + shell-less dock (user 2026-12-20) ===== */
+/* Island: pill floats inside its transparent window with breathing room so
+   the soft shadow is never clipped into a square slab behind the capsule. */
+body.topbar-window{background:transparent}
+body.topbar-window .dock-shell{background:transparent}
+body.topbar-window .top-status-bar{
+  top:5px;left:10px;right:10px;height:34px;padding:2px 12px;
+  border-radius:999px;
+  background:linear-gradient(180deg,rgba(52,56,68,.55),rgba(26,29,38,.58));
+  border:1px solid rgba(255,255,255,.28);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(255,255,255,.08),0 6px 18px rgba(0,0,0,.28);
+  backdrop-filter:blur(30px) saturate(190%);-webkit-backdrop-filter:blur(30px) saturate(190%);
+  transition:left .5s var(--mac-spring),right .5s var(--mac-spring),background .3s;
+}
+/* Mini capsule: idle shrink, clock + quota only */
+body.topbar-window .top-status-bar.is-mini{left:calc(50% - 150px);right:calc(50% - 150px)}
+body.topbar-window .top-status-bar.is-mini .topbar-left,
+body.topbar-window .top-status-bar.is-mini #tbSoundBtn,
+body.topbar-window .top-status-bar.is-mini #tbTrayProxyBtn,
+body.topbar-window .top-status-bar.is-mini #tbThemeToggleBtn,
+body.topbar-window .top-status-bar.is-mini #tbWifiBtn,
+body.topbar-window .top-status-bar.is-mini #tbBluetoothBtn,
+body.topbar-window .top-status-bar.is-mini #tbWeatherBtn,
+body.topbar-window .top-status-bar.is-mini #tbSysMonBtn{display:none!important}
+body.topbar-window .top-status-bar.is-mini .topbar-right{justify-content:center}
+/* Audio / tray always fully shown, never truncated */
+#tbSoundBtn,#tbTrayProxyBtn{flex:none;max-width:none;overflow:visible;text-overflow:clip}
+@media (max-width:1024px){
+  #tbWifiBtn,#tbBluetoothBtn,#tbThemeToggleBtn{display:none}
+  #tbSoundBtn,#tbTrayProxyBtn{max-width:none}
+}
+/* Dock: NO outer shell. Liquid glass lives on each icon tile only. */
+.dock::before,.dock::after{display:none!important;content:none!important}
+.dock{background:transparent!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.dock-row{padding:44px 20px 14px;gap:10px}
+.dock-row.is-scrollable{margin-inline:0;padding-inline:20px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none}
+.dock-scroll{display:none!important}
+.dock-icon{
+  border-radius:19px;
+  background:linear-gradient(160deg,rgba(255,255,255,.30),rgba(255,255,255,.10) 55%,rgba(180,215,255,.14));
+  border:1px solid rgba(255,255,255,.42);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),inset 0 -1px 0 rgba(160,210,255,.30),0 10px 24px rgba(0,0,0,.30);
+  backdrop-filter:blur(22px) saturate(185%);-webkit-backdrop-filter:blur(22px) saturate(185%);
+}
+.dock-icon img{width:calc(var(--icon-size) - 14px);height:calc(var(--icon-size) - 14px)}
+.dock-tray-folder .dock-icon{border-radius:19px}
+.launcher-dock-item::after,.dock-footer::before{display:none}
