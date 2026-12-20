@@ -2590,20 +2590,10 @@ pub fn run() {
                     quit: quit_item.clone(),
                 });
             }
+            // Island-only tray: no Dock position/display/taskbar controls.
             let tray_menu = Menu::with_items(
                 &handle,
-                &[
-                    &show_item,
-                    &sep1,
-                    &auto_item,
-                    &dodge_item,
-                    &hide_tb_item,
-                    &pos_submenu,
-                    &disp_submenu,
-                    &settings_item,
-                    &sep2,
-                    &quit_item,
-                ],
+                &[&show_item, &sep1, &settings_item, &sep2, &quit_item],
             )?;
             let shared_tray = shared_setup.clone();
             let mut tray_builder = TrayIconBuilder::new()
