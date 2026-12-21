@@ -2396,3 +2396,44 @@ body.topbar-window .top-status-bar.is-sucking{animation:blackHole .42s cubic-bez
 body.topbar-window .top-status-bar[data-page="settings"] .island-page{
   max-height:398px;overflow-y:auto;scrollbar-width:none}
 body.topbar-window .top-status-bar[data-page="settings"] .island-page::-webkit-scrollbar{display:none}
+
+/* ===== v51 J seasonal edge effects + wallpaper tint =====
+   Default on, auto by month. 12 particles transform/opacity only,
+   paused mini/tucked/hidden; reduced-motion hides (fx-force demo). */
+.island-season{position:absolute;inset:0;border-radius:inherit;overflow:hidden;
+  pointer-events:none;z-index:2;display:none}
+body.topbar-window .top-status-bar[data-season]:not([data-season="off"]):not(.is-mini):not(.is-tucked) .island-season{display:block}
+body.topbar-window .top-status-bar>.island-season{position:absolute;inset:0;z-index:2}
+.island-season i{position:absolute;top:-16px;width:var(--sz);height:var(--sz);opacity:0;
+  animation:seasonFall var(--dur) linear var(--delay) infinite}
+@keyframes seasonFall{0%{transform:translate3d(0,-6px,0) rotate(0);opacity:0}
+  12%{opacity:.95}88%{opacity:.8}
+  100%{transform:translate3d(var(--sway),430px,0) rotate(var(--spin));opacity:0}}
+[data-season="winter"] .island-season i{border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff,#cfe9ff 70%);box-shadow:0 0 6px rgba(190,225,255,.8)}
+[data-season="spring"] .island-season i{border-radius:90% 4px 90% 4px;
+  background:linear-gradient(135deg,#ffd7ec,#ff8fc7)}
+[data-season="autumn"] .island-season i{border-radius:2px 90% 2px 90%;
+  background:linear-gradient(135deg,#ffb347,#e4572e)}
+[data-season="summer"] .island-season i{border-radius:90% 4px 90% 4px;
+  background:linear-gradient(135deg,#b8f7c1,#2fbf71)}
+.season-vine{position:absolute;top:-4px;font-size:26px;line-height:1;color:#3ddc84;
+  text-shadow:0 0 8px rgba(61,220,132,.7);display:none;transform-origin:top center;
+  animation:vineSway 4s ease-in-out infinite alternate}
+.season-vine.l{left:6px}.season-vine.r{right:6px;transform:scaleX(-1)}
+[data-season="summer"] .season-vine{display:block}
+@keyframes vineSway{from{rotate:-4deg}to{rotate:5deg}}
+body.topbar-window .top-status-bar.fx-paused .island-season i,
+body.topbar-window .top-status-bar.is-tucked .island-season i,
+body.topbar-window .top-status-bar.is-mini .island-season i{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.island-season{display:none!important}}
+body.topbar-window .top-status-bar.fx-force .island-season{display:block!important}
+body.topbar-window .top-status-bar.fx-force .island-season i{animation-play-state:running!important}
+/* wallpaper tint: border/glow follow desktop wallpaper palette */
+body.topbar-window .top-status-bar.has-wall-tint:not(.has-custom-theme) .island-aurora::after{
+  box-shadow:inset 0 0 0 2px var(--wall-a,#ff50be),inset 0 0 24px var(--wall-b,#00f0ff),
+  0 0 18px var(--wall-a,#ff50be)!important}
+.season-wall{display:inline-flex;align-items:center;gap:4px;font-size:12px;cursor:pointer}
+#seasonSel{background:rgba(255,255,255,.10);color:#fff;border:1px solid rgba(255,255,255,.18);
+  border-radius:9px;padding:5px 7px;font-size:12.5px}
+#seasonSel option{color:#111}
