@@ -50,7 +50,7 @@ use win_monitor::{
 };
 use win_shell::{
     adjust_system_volume, control_media, desktop_integration_enabled, empty_recycle_bin_confirmed,
-    get_battery, open_recycle_bin, open_target, open_target_with, query_media_state,
+    get_battery, open_muse_app, open_recycle_bin, open_target, open_target_with, query_media_state,
     query_recycle_bin, reveal_target, set_desktop_integration, set_login_item, trash_files,
     BasicResult, BatteryState, MediaState, RecycleBinInfo, TrashResult,
 };
@@ -426,6 +426,12 @@ async fn cmd_open_target(target: String) -> BasicResult {
             count: None,
             canceled: None,
         })
+}
+
+#[tauri::command]
+async fn cmd_open_muse_app() -> BasicResult {
+    tauri::async_runtime::spawn_blocking(open_muse_app).await
+        .unwrap_or(BasicResult { ok: false, message: Some("打开 Muse 失败".into()), count: None, canceled: None })
 }
 
 #[tauri::command]
@@ -2721,6 +2727,7 @@ pub fn run() {
             cmd_set_window_backdrop,
             cmd_set_language,
             cmd_open_target,
+            cmd_open_muse_app,
             cmd_open_target_with,
             cmd_reveal_target,
             cmd_list_folder,
