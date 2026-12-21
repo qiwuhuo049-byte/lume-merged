@@ -7857,6 +7857,15 @@ if (isTopBarWindow) {
       } else if (islandDemo === 'clip') {
         window.__islandDemoClip = ['示例剪贴板文本一', 'https://example.com/示例链接', '宿舍电量还剩很多（示例）'];
         void showIslandPage('clip');
+      } else if (islandDemo === 'neon') { void showIslandPage('home');
+      } else if (islandDemo === 'neon-media') {
+        show('#tbMediaChip');
+        const t = document.querySelector('#tbMediaTitle'); if (t) t.textContent = '示例歌曲 · 示例歌手';
+        void showIslandPage('media').then(() => {
+          const mt = document.querySelector('#islandMediaTitle'); if (mt) mt.textContent = '示例歌曲 · 示例歌手（示例）';
+          const ml = document.querySelector('#islandMediaLyric'); if (ml) ml.textContent = '♪ 示例歌词一行（占位）';
+          window.lumeMediaPlaying = true; syncIslandMedia();
+        });
       } else if (islandDemo === 'muse') { void showIslandPage('home');
       } else if (islandDemo === 'life') {
         show('#extraDormChip', '宿舍电 154.8度 · 约25天 · 示例');
