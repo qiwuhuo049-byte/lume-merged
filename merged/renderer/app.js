@@ -4815,7 +4815,7 @@ function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, (char) => 
 
 document.querySelector('#closeSettings').addEventListener('click', closeSettings);
 if (!isMirrorDock) {
-  window.dockAPI?.onTrayOpenSettings?.(() => openSettings());
+  window.dockAPI?.onTrayOpenSettings?.(() => { if (isTopBarWindow) void window.__showIslandPage?.('settings',{noToggle:true}); else openSettings(); });
   window.dockAPI?.onTrayAutoHide?.((enabled) => {
     settings.autoHide = enabled;
     const toggle = document.querySelector('#autoHideToggle');
@@ -6461,8 +6461,9 @@ async function refreshSystemVolumeUI() {
   const seq = ++volumeSeq;
   try {
     const vol = await window.dockAPI.getSystemVolume();
-    if (seq === volumeSeq && vol?.supported) paintVolumeUI(vol); // stale response must not roll UI back
-  } catch {}
+    if (seq !== volumeSeq) return;
+    if (vol?.supported) paintVolumeUI(vol); else { const l=document.querySelector('#volPercentLabel'); if(l)l.textContent='暂不可用'; const s=document.querySelector('#volSliderInput'); if(s)s.disabled=true; }
+  } catch { const l=document.querySelector('#volPercentLabel'); if(l&&seq===volumeSeq)l.textContent='暂不可用'; }
 }
 
 const appMixerTimers = new Map();
@@ -7199,7 +7200,7 @@ if (isTopBarWindow) {
     islandWake(true);
   });
   islandEl?.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.stopPropagation(); document.activeElement?.blur?.(); shrinkIsland(); return; }
+    if (e.key === 'Escape') { e.stopPropagation(); document.activeElement?.blur?.(); islandInteractUntil=0; shrinkIsland(true); return; }
     if ((e.key === 'Enter' || e.key === ' ') && islandEl.classList.contains('is-mini') && e.target === islandEl) { e.preventDefault(); islandWake(true); return; }
     if (e.key.length !== 1 && !['Backspace','Delete','Enter'].includes(e.key)) return; // Tab/arrows/F-keys don't reset shrink
     islandLastInputAt = Date.now();
@@ -7212,7 +7213,7 @@ if (isTopBarWindow) {
   // Completion alerts (pomodoro) must be visible even when tucked away.
   window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus', { noToggle: true }); };
   window.__shrinkIsland = () => { shrinkIsland(true); scheduleTuck(0); }; // force: screenshot must not capture the island while cursor hovers it
-  islandEl?.addEventListener('pointerdown', () => islandHold(2500), true);
+  islandEl?.addEventListener('pointerdown', () => islandHold(900), true);
   islandEl?.addEventListener('wheel', () => islandHold(800), {passive:true,capture:true});
   islandEl?.addEventListener('scroll', () => islandHold(800), true);
   islandEl?.addEventListener('pointerleave', () => {
@@ -7387,12 +7388,8 @@ if (isTopBarWindow) {
   });
   // Muse page (Muse desktop floating capsule merged into the island):
   // Miku avatar, quota, message status, click to open Muse.
-  const musePage = mkPage('muse', `<div class="island-muse">
-    <div class="island-muse-avatar" aria-hidden="true">M<span class="island-muse-dot" id="islandMuseDot" hidden></span></div>
-    <div class="island-muse-main"><strong>Miku</strong>
-    <small id="islandMuseStatus">暂无新消息</small>
-    <small id="islandMuseQuota" class="island-muse-quota">Miku 额度 --</small></div>
-    <button type="button" id="islandMuseOpen" class="island-muse-open">打开 Muse</button></div>`);
+  // v45 user: no dedicated Muse page — quota+reset only, one quiet line on home.
+  const quotaLine=document.createElement('div'); quotaLine.className='island-quota-line'; quotaLine.id='islandQuotaLine'; quotaLine.textContent='Miku 额度 --'; islandHome.appendChild(quotaLine);
   // v41: home slimmed (user: 不要把这么多东西全部堆在主页) — dorm trend /
   // exam / device batteries live here (日历组·生活), quota stays on Muse page,
   // weather brief on weather page, sysmon on perf, focus/keep-awake in tasks/control.
@@ -7439,21 +7436,8 @@ if (isTopBarWindow) {
   settingsPage.querySelector('#islandSetLaunch').addEventListener('change',e=>{settings.launch=e.target.checked;persistPreferences();});
   settingsPage.querySelector('#islandSetDevices').addEventListener('click',()=>void showIslandPage('devices',{noToggle:true}));
   settingsPage.querySelector('#islandSetQuit').addEventListener('click',()=>void window.dockAPI?.quit?.());
-  musePage.querySelector('#islandMuseOpen').addEventListener('click', () => {
-    void (window.dockAPI?.openMuseApp ? window.dockAPI.openMuseApp() : window.dockAPI?.openTarget?.('muse://'));
-    // Opening Muse counts as read; extra-data poll only re-adds on change.
-    islandEl?.classList.remove('has-muse-unread'); window.__museReadCount = window.__museUnreadRaw ?? 0;
-    const dot = musePage.querySelector('#islandMuseDot'); if (dot) dot.hidden = true;
-    const st = musePage.querySelector('#islandMuseStatus'); if (st) st.textContent = '暂无新消息';
-    try { window.__renderMiniLive?.(); } catch {}
-  });
-  const syncMusePage = () => {
-    const q = document.querySelector('#tbQuotaChip')?.textContent?.trim();
-    const el = musePage.querySelector('#islandMuseQuota');
-    if (el && q) el.textContent = q;
-  };
-  window.__syncMusePage = syncMusePage;
-
+  const syncQuotaLine=()=>{const q=document.querySelector('#tbQuotaChip')?.textContent?.trim(); if(q&&quotaLine.textContent!==q)quotaLine.textContent=q;};
+  window.__syncMusePage=syncQuotaLine; syncQuotaLine();
   // === v16: mini pill is a live activity surface ===
   // Auto priority: Muse message > media > copied toast > time.
   // Wheel / horizontal swipe on the mini pill cycles time/quota/weather/media/Muse
@@ -7463,7 +7447,7 @@ if (isTopBarWindow) {
   miniLive.innerHTML = '<span class="mini-live-icon" aria-hidden="true"></span><span class="mini-live-text"></span><span class="mini-live-wave" aria-hidden="true" hidden><i></i><i></i><i></i></span>';
   islandEl.appendChild(miniLive);
   islandEl.setAttribute('aria-label', '灵动岛'); islandEl.tabIndex = 0; // focusable pill, no nested role=button
-  const MINI_ORDER = ['time', 'quota', 'weather', 'media', 'muse'];
+  const MINI_ORDER = ['time', 'quota', 'weather', 'media'];
   let miniCurrent = '', miniManualState = 'time', miniManualUntil = 0, miniCopiedUntil = 0, miniVolumeUntil = 0, miniVolumeText = '';
   const miniMediaTitle = () => {
     const chip = document.querySelector('#tbMediaChip');
@@ -7472,7 +7456,6 @@ if (isTopBarWindow) {
   };
   const miniAutoState = () => {
     if (Date.now() < miniVolumeUntil) return 'volume'; // volume HUD wins briefly
-    if (islandEl.classList.contains('has-muse-unread')) return 'muse';
     if (miniMediaTitle() && window.lumeMediaPlaying) return 'media';
     if (islandEl.classList.contains('has-dorm-low')) return 'dorm';
     if (Date.now() < miniCopiedUntil) return 'copied';
@@ -7485,7 +7468,6 @@ if (isTopBarWindow) {
       case 'quota': return ['✦', document.querySelector('#tbQuotaChip')?.textContent?.trim() || 'Miku 额度 --', false];
       case 'weather': return ['⛅', (document.querySelector('#tbWeatherBtn')?.textContent?.trim() || '天气 --').replace(/^\S+\s+(?=-?\d)/, ''), false];
       case 'media': return ['♪', miniMediaTitle() || '暂无播放', Boolean(miniMediaTitle() && window.lumeMediaPlaying)];
-      case 'muse': return ['M', document.querySelector('#islandMuseStatus')?.textContent?.trim() || '暂无新消息', false];
       case 'copied': return ['✓', '已复制', false];
       case 'volume': return ['🔊', miniVolumeText, false];
       case 'dorm': return ['⚠', document.querySelector('#extraDormChip')?.textContent?.trim() || '宿舍电量低', false];
@@ -7543,17 +7525,10 @@ if (isTopBarWindow) {
     const dx = e.clientX - miniSwipeStart.x, dy = e.clientY - miniSwipeStart.y; miniSwipeStart = null;
     if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.4) { window.__miniSwipeUntil = Date.now() + 400; cycleMini(dx < 0 ? 1 : -1); }
   });
-  let lastUnreadText = '';
   setInterval(() => {
     if (document.hidden || !islandEl.classList.contains('is-mini')) return;
     // Tucked: near-zero work — only the unread check below runs, no re-render.
     if (islandEl.classList.contains('is-mini') && !islandEl.classList.contains('is-tucked')) renderMiniLive();
-    const unreadText = islandEl.classList.contains('has-muse-unread')
-      ? (document.querySelector('#islandMuseStatus')?.textContent?.trim() || 'unread') : '';
-    if (unreadText && unreadText !== lastUnreadText && islandEl.classList.contains('is-tucked')) {
-      untuckIsland(); renderMiniLive(); scheduleTuck(8000); // slide out to remind, then hide again
-    }
-    lastUnreadText = unreadText;
   }, 1000);
   // Wheel over island cycles pages (Lume: expanded wheel switching), throttled
   let islandWheelAt = 0, miniWheelAt = 0, miniWheelAcc = 0, miniWheelLastAt = 0;
@@ -7622,7 +7597,6 @@ if (isTopBarWindow) {
   const _svg = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const NAV = [
     ['home','主页',_svg('<path d="M4 11.5 12 4l8 7.5"/><path d="M6.5 9.5V20h11V9.5"/>')],
-    ['muse','Muse',_svg('<path d="M12 3v18M5 7l14 10M19 7L5 17"/>')],
     ['day','日历',_svg('<rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>')],
     ['media','媒体',_svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6"/>')],
     ['tasks','任务',_svg('<path d="M5 12.5 10 17.5 19 6.5"/>')],
@@ -7691,10 +7665,10 @@ if (isTopBarWindow) {
   islandGear.addEventListener('click', () => void window.__showIslandPage?.('settings', { noToggle: true })); // v44 island settings, not old Dock window
   islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:196, life:450, muse:282, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, devices:360, settings:420, perf:362, focus:396 }; // merged pages include the sub-tab row
+  const PAGE_HEIGHT = { home:222, life:450, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, devices:360, settings:420, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
-  async function showIslandPage(name, opts = {}) { islandHold(3000); // v44 switching pages must not shrink under cursor
-    if (PAGE_GROUPS[name] && !(opts.noToggle && islandPages[name])) name = lastSubOfGroup[name] || PAGE_GROUPS[name][0][0]; // clip is both group+page: subtab click must reach clip page, not bounce to shelf (v43)
+  async function showIslandPage(name, opts = {}) { islandHold(700); // v44 switching pages must not shrink under cursor
+    if (PAGE_GROUPS[name] && !(opts.noToggle && islandPages[name])) name = name==='clip' ? 'clip' : (lastSubOfGroup[name] || PAGE_GROUPS[name][0][0]); // v45 nav 剪贴板 always opens clipboard, not remembered shelf // clip is both group+page: subtab click must reach clip page, not bounce to shelf (v43)
     if (!islandPages[name]) name = 'home'; // settings/unknown must never blank the island
     const seq = ++islandPageSeq;
     if (opts.wake !== false) islandWake();
@@ -7709,27 +7683,26 @@ if (isTopBarWindow) {
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
-      for (const k of ['todo','countdown','clip','shelf','muse','life','devices','settings']) if (islandPages[k]) islandPages[k].hidden = true;
+      for (const k of ['todo','countdown','clip','shelf','life','devices','settings']) if (islandPages[k]) islandPages[k].hidden = true;
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
     islandHome.hidden = true;
-    if (['todo','countdown','clip','shelf','muse','life','devices','settings'].includes(name)) {
+    if (['todo','countdown','clip','shelf','life','devices','settings'].includes(name)) {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true;
-      for (const k of ['todo','countdown','clip','shelf','muse','life','devices','settings']) islandPages[k].hidden = k !== name;
+      for (const k of ['todo','countdown','clip','shelf','life','devices','settings']) islandPages[k].hidden = k !== name;
       if (name === 'todo') renderTodos();
       if (name === 'countdown') renderCountdown();
       if (name === 'clip') void renderClip();
       if (name === 'shelf') renderShelf();
-      if (name === 'muse') syncMusePage();
       if (name === 'life') renderLife();
       if (name === 'devices') renderDevices();
       if (name === 'settings') renderIslandSettings();
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
-    for (const k of ['todo','countdown','clip','shelf','muse','life','devices','settings']) if (islandPages[k]) islandPages[k].hidden = true;
+    for (const k of ['todo','countdown','clip','shelf','life','devices','settings']) if (islandPages[k]) islandPages[k].hidden = true;
     if (name === 'media') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
@@ -7766,7 +7739,7 @@ if (isTopBarWindow) {
     const lyricEl = mediaPage.querySelector('#islandMediaLyric');
     const lyrEl = document.querySelector('#tbLyricsBtn'); const lyr = lyrEl && !lyrEl.hidden ? (lyrEl.textContent?.trim() || '') : '';
     if (titleEl) titleEl.textContent = t || '暂无播放';
-    if (lyricEl) lyricEl.textContent = lyr || (t ? '播放中' : '播放音乐后这里显示歌词');
+    if (lyricEl && !lyricLines.length) lyricEl.textContent = lyr || (t ? '歌词加载中…' : '播放音乐后这里显示歌词');
     mediaPage.classList.toggle('is-playing', Boolean(t && window.lumeMediaPlaying));
     const playBtn = mediaPage.querySelector('#islandMediaPlayBtn');
     if (playBtn) playBtn.textContent = (t && window.lumeMediaPlaying) ? '❚❚' : '▶';
@@ -7831,15 +7804,15 @@ if (isTopBarWindow) {
     };
     setTimeout(() => {
       clearTimeout(islandIdleTimer);
-      show('#tbQuotaChip', 'Miku 额度 68% · 示例');
+      show('#tbQuotaChip', 'Miku 额度剩 21% · 12-22 20:08重置 · 示例');
       if (islandDemo === 'mini' || islandDemo === 'mini-msg' || islandDemo === 'mini-media' || islandDemo === 'tucked') {
         if (islandDemo === 'mini-msg') {
           islandEl?.classList.add('has-muse-unread');
-          const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
+          
         }
         if (islandDemo === 'mini-media') {
           const title = document.querySelector('#tbMediaTitle');
-          if (title) title.textContent = '示例歌曲 · 播放中';
+          if (title) title.textContent = '示例歌曲 · 示例歌手';
           const chip = document.querySelector('#tbMediaChip'); if (chip) chip.hidden = false;
           window.lumeMediaPlaying = true;
         }
@@ -7850,16 +7823,16 @@ if (isTopBarWindow) {
       } else if (islandDemo === 'media') {
         const chip = show('#tbMediaChip');
         const title = document.querySelector('#tbMediaTitle');
-        if (title) title.textContent = '示例歌曲 · 播放中';
+        if (title) title.textContent = '示例歌曲 · 示例歌手';
         const play = document.querySelector('#tbMediaPlay');
         if (play) play.textContent = '⏸';
         show('#tbLyricsBtn', '♪ 示例歌词一行（占位）');
         void chip;
         void showIslandPage('media').then(() => {
-          const mt = document.querySelector('#islandMediaTitle'); if (mt) mt.textContent = '示例歌曲 · 播放中（示例）';
+          const mt = document.querySelector('#islandMediaTitle'); if (mt) mt.textContent = '示例歌曲 · 示例歌手（示例）';
           const ml = document.querySelector('#islandMediaLyric'); if (ml) ml.textContent = '♪ 示例歌词一行（占位）';
           window.lumeMediaPlaying = true; syncIslandMedia();
-          const mt2 = document.querySelector('#islandMediaTitle'); if (mt2) mt2.textContent = '示例歌曲 · 播放中（示例）';
+          const mt2 = document.querySelector('#islandMediaTitle'); if (mt2) mt2.textContent = '示例歌曲 · 示例歌手（示例）';
           if (ml) ml.textContent = '♪ 示例歌词一行（占位）';
         });
       } else if (islandDemo === 'weather') {
@@ -7867,7 +7840,7 @@ if (isTopBarWindow) {
       } else if (islandDemo === 'calendar') {
         void showIslandPage('calendar');
       } else if (islandDemo === 'volume') {
-        void showIslandPage('volume');
+        void showIslandPage('volume').then(()=>paintVolumeUI({supported:true,percent:50,muted:false}));
       } else if (islandDemo === 'devices' || islandDemo === 'tray') { show('#extraBtChip','🎧 键盘 82% · 鼠标 64% · 耳机 91%'); void showIslandPage('devices', { noToggle: true }); renderDevices();
       } else if (islandDemo === 'focus') {
         show('#tbFocusBtn', '🍅 专注'); void showIslandPage('focus');
@@ -7883,13 +7856,7 @@ if (isTopBarWindow) {
       } else if (islandDemo === 'clip') {
         window.__islandDemoClip = ['示例剪贴板文本一', 'https://example.com/示例链接', '宿舍电量还剩很多（示例）'];
         void showIslandPage('clip');
-      } else if (islandDemo === 'muse') {
-        islandEl?.classList.add('has-muse-unread');
-        void showIslandPage('muse').then(() => {
-          const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
-          const dot = document.querySelector('#islandMuseDot'); if (dot) dot.hidden = false;
-          const mq = document.querySelector('#islandMuseQuota'); if (mq) mq.textContent = 'Miku 额度 68% · 示例';
-        });
+      } else if (islandDemo === 'muse') { void showIslandPage('home');
       } else if (islandDemo === 'life') {
         show('#extraDormChip', '宿舍电 154.8度 · 约25天 · 示例');
         void showIslandPage('life', { noToggle: true });
@@ -7903,13 +7870,13 @@ if (isTopBarWindow) {
       // expanded: default hover-expanded card, nothing extra
       // Keep demo placeholders from being overwritten by data polling.
       setInterval(() => {
-        show('#tbQuotaChip', 'Miku 额度 68% · 示例');
+        show('#tbQuotaChip', 'Miku 额度剩 21% · 12-22 20:08重置 · 示例');
         show('#extraDormChip', '宿舍电 154.8度 · 约25天 · 示例');
         show('#weatherBriefChip', '多云 3°–11° · 出门多穿一层 · 示例');
         if (islandDemo === 'media') {
           show('#tbMediaChip');
           const t = document.querySelector('#tbMediaTitle');
-          if (t && !t.textContent) t.textContent = '示例歌曲 · 播放中';
+          if (t && !t.textContent) t.textContent = '示例歌曲 · 示例歌手';
           show('#tbLyricsBtn', '♪ 示例歌词一行（占位）');
         }
         if (islandDemo === 'weather') { show('#tbWeatherBtn', '⛅ 18°C 示例');
@@ -7917,17 +7884,11 @@ if (isTopBarWindow) {
           const wc=document.querySelector('#weatherCondLabel'); if(wc) wc.textContent='多云 · 示例';
           const wf=document.querySelector('#weatherFeelsVal'); if(wf) wf.textContent='17°C';
           const wh=document.querySelector('#weatherHumVal'); if(wh) wh.textContent='62%';
-          const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; }
+          const ww=document.querySelector('#weatherWindVal'); if(ww) ww.textContent='9 km/h'; const wr=document.querySelector('#weatherRangeLabel'); if(wr)wr.textContent='3°C ~ 11°C'; const wb=document.querySelector('#weatherBriefing'); if(wb){wb.hidden=false;wb.textContent='多云 · 出门多穿一层 · 示例';} const wu=document.querySelector('#weatherUpdatedLabel'); if(wu)wu.textContent='更新于 08:34 · 示例'; }
         if (islandDemo.startsWith('mini') || islandDemo === 'tucked') { islandEl?.classList.add('is-mini','is-morphing'); setTimeout(()=>islandEl?.classList.remove('is-morphing'),260); if (islandDemo === 'tucked') islandEl?.classList.add('is-tucked');
-          if (islandDemo === 'mini-msg') { islandEl?.classList.add('has-muse-unread'); const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）'; }
+          if (islandDemo === 'mini-msg') { islandEl?.classList.add('has-muse-unread');  }
           if (islandDemo === 'mini-media') { const t = document.querySelector('#tbMediaTitle'); if (t) t.textContent = '示例歌曲 · 播放中'; const c = document.querySelector('#tbMediaChip'); if (c) c.hidden = false; window.lumeMediaPlaying = true; }
           renderMiniLive(); }
-        if (islandDemo === 'muse') {
-          islandEl?.classList.add('has-muse-unread');
-          const st = document.querySelector('#islandMuseStatus'); if (st) st.textContent = '有 1 条新消息（示例）';
-          const dot = document.querySelector('#islandMuseDot'); if (dot) dot.hidden = false;
-          const mq = document.querySelector('#islandMuseQuota'); if (mq) mq.textContent = 'Miku 额度 68% · 示例';
-        }
       }, 1000);
     }, 1800);
   }
@@ -8001,7 +7962,7 @@ if (isTopBarWindow) {
         }
       }
     } catch {}
-    if (!document.querySelector('#tbSoundBtn')?.closest('.island-page')?.hidden) void refreshSystemVolumeUI(); // hidden in expanded island: skip IPC
+    if (!document.querySelector('#volumePopover')?.hidden) void refreshSystemVolumeUI(); // v45 retry while volume page visible
     try { window.__syncIslandMedia?.(); } catch {}
     try {
       const tbMon = document.querySelector('#tbSysMonBtn');
@@ -8090,7 +8051,7 @@ function paintWeatherUI(snap = null) {
     }
   } else {
     if (titleEl) titleEl.textContent = city || '实时天气';
-    if (rangeEl) rangeEl.textContent = '-- ~ --';
+    if (rangeEl) rangeEl.textContent = '暂无数据';
     if (iconEl) iconEl.textContent = '⛅';
     if (tempEl) tempEl.textContent = '--°';
     if (condEl) condEl.textContent = city ? '点击下方“刷新”获取实况' : '请在设置填写城市名';
@@ -8162,7 +8123,7 @@ document.querySelector('#tbWeatherBtn')?.addEventListener('click', () => { if (w
 document.querySelector('#weatherRefreshBtn')?.addEventListener('click', () => void refreshWeather({ force: true, silent: false }));
 document.querySelector('#weatherConfigBtn')?.addEventListener('click', () => {
   closeAllStatusFlyouts();
-  if (isTopBarWindow) void window.dockAPI?.openSettings?.();
+  if (isTopBarWindow) void window.__showIslandPage?.('settings', { noToggle: true });
   else {
     openSettings();
     setTimeout(() => document.querySelector('#weatherCityInput')?.focus(), 120);
