@@ -2104,7 +2104,7 @@ body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::before{opa
     rgba(255,60,180,.28) 195deg, transparent 270deg, rgba(0,255,220,.22) 330deg, transparent 360deg)}
 @keyframes auroraSpin{to{--aurora-angle:360deg}}
 /* flowing border ring */
-body.topbar-window .top-status-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
+body.topbar-window .top-status-bar::after{content:""!important;display:block!important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
   padding:1.5px;opacity:0;transition:opacity .5s ease;
   background:conic-gradient(from var(--aurora-angle),
     rgba(64,224,208,.0),rgba(64,224,208,.85),rgba(120,140,255,.85),rgba(255,120,200,.85),rgba(64,224,208,.0));
