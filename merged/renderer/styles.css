@@ -2210,3 +2210,4 @@ body.topbar-window .top-status-bar.fx-force .island-sakura{display:block!importa
 body.topbar-window .top-status-bar.fx-force .island-sakura i{animation-play-state:running!important}
 /* v47 fix2: petals above page layer (was buried under island pages) */
 body.topbar-window .top-status-bar>.island-sakura{z-index:2}
+body.topbar-window .top-status-bar.fx-force .island-sakura i{animation-duration:var(--dur)!important}
