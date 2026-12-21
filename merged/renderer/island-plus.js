@@ -14,23 +14,36 @@
   const ls = { get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
                set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 
-  /* ---------- A: Live Peek + satellite + liquid fill ---------- */
+  /* ---------- A: Live Peek + satellite + liquid fill ----------
+     v53: Peek is an in-flow row at the top of the island (user:
+     飞在天上排版丑) — it pushes page content down instead of
+     floating over the clock; satellite is a chip row under it. */
+  const peekStack = document.createElement('div');
+  peekStack.className = 'island-peek-stack'; peekStack.hidden = true;
+  island.prepend(peekStack);
   const peek = document.createElement('div');
   peek.className = 'island-peek'; peek.hidden = true; peek.setAttribute('role', 'status');
-  peek.innerHTML = '<span class="peek-ico"></span><span class="peek-main"><strong></strong><small></small></span><span class="peek-fill"></span>';
-  island.appendChild(peek);
+  peek.innerHTML = '<span class="peek-ico"></span><span class="peek-main"><strong></strong><small></small></span><span class="peek-track"><span class="peek-fill"></span></span>';
+  peekStack.appendChild(peek);
   const sat = document.createElement('button');
   sat.type = 'button'; sat.className = 'island-sat-bubble'; sat.hidden = true;
-  island.appendChild(sat);
+  peekStack.appendChild(sat);
   let peekTimer = 0, peekBusyUntil = 0, satAction = null;
+  const syncPeekStack = () => {
+    const on = !peek.hidden || !sat.hidden;
+    peekStack.hidden = !on;
+    island.classList.toggle('has-peek', !peek.hidden);
+    window.__scheduleIslandSizeSync?.(60);
+  };
   const showSat = (icon, text, action) => {
     sat.innerHTML = `<span>${esc(icon)}</span><small>${esc(text)}</small>`;
-    sat.hidden = false; satAction = action || null;
+    sat.hidden = false; satAction = action || null; syncPeekStack();
     requestAnimationFrame(() => sat.classList.add('is-on'));
     clearTimeout(showSat._t);
-    showSat._t = setTimeout(() => { sat.classList.remove('is-on'); setTimeout(() => { sat.hidden = true; }, 300); }, 5200);
+    showSat._t = setTimeout(() => { sat.classList.remove('is-on');
+      setTimeout(() => { sat.hidden = true; syncPeekStack(); }, 300); }, 5200);
   };
-  sat.addEventListener('click', () => { sat.hidden = true; satAction?.(); });
+  sat.addEventListener('click', () => { sat.hidden = true; syncPeekStack(); satAction?.(); });
   // peek(icon,title,sub,{ms,progress 0-100,page}) — second concurrent -> satellite
   window.__islandPeek = (icon, title, sub = '', opts = {}) => {
     const now = Date.now();
@@ -43,15 +56,15 @@
     fill.style.width = opts.progress != null ? `${Math.max(0, Math.min(100, opts.progress))}%` : '0%';
     peek.classList.toggle('has-progress', opts.progress != null);
     peek.classList.toggle('is-gold', !!opts.gold);
-    peek.hidden = false;
+    peek.hidden = false; syncPeekStack();
     requestAnimationFrame(() => peek.classList.add('is-on'));
     if (!island.classList.contains('is-mini')) window.__islandHold?.(opts.ms || 2800);
     clearTimeout(peekTimer);
     peekTimer = setTimeout(() => {
       peek.classList.remove('is-on');
-      setTimeout(() => { peek.hidden = true; }, 320);
+      setTimeout(() => { peek.hidden = true; syncPeekStack(); }, 320);
     }, opts.ms || 2800);
-    peek.onclick = opts.page ? () => { peek.hidden = true; window.__showIslandPage?.(opts.page, { noToggle: true }); } : null;
+    peek.onclick = opts.page ? () => { peek.hidden = true; syncPeekStack(); window.__showIslandPage?.(opts.page, { noToggle: true }); } : null;
   };
   // event sources (observe existing data holders; no new polling loops)
   let lastTrack = '', lastBt = '', lastBatt = '';
