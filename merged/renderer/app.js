@@ -5011,7 +5011,7 @@ document.querySelector('#addForm').addEventListener('submit', (event) => {
 });
 
 ['autoHide', 'launch', 'magnify', 'systemInfo'].forEach((key) => {
-  const toggle = document.querySelector(`#${key}Toggle`);
+  const toggle = document.querySelector(`#${key}Toggle`) || __stubEl();
   toggle.checked = Boolean(settings[key]);
   toggle.addEventListener('change', async () => {
     settings[key] = toggle.checked;
