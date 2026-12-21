@@ -7145,8 +7145,8 @@ if (isTopBarWindow) {
   let islandUntuckedAt = 0;
   let islandLastInputAt = 0;
   // Single shrink path: page reset must NOT wake the island (that re-expanded it 9s later).
-  const shrinkIsland = () => {
-    if (!islandEl?.classList.contains('is-mini') && islandEl?.matches(':hover')) {
+  const shrinkIsland = (force = false) => {
+    if (!force && !islandEl?.classList.contains('is-mini') && islandEl?.matches(':hover')) {
       clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, 4000); return;
     }
     const ae = document.activeElement;
@@ -7161,7 +7161,7 @@ if (isTopBarWindow) {
     if (ae && ae !== islandEl && islandEl?.contains(ae)) islandEl.focus?.({ preventScroll: true });
     try { window.__renderMiniLive?.(); } catch {}
     clearTimeout(islandShrinkTimer);
-    islandShrinkTimer = setTimeout(syncIslandWindowSize, 380);
+    islandShrinkTimer = setTimeout(syncIslandWindowSize, 460); // after .42s morph, else pill tail gets clipped
     scheduleTuck();
   };
   const islandWake = (force = false) => {
@@ -7222,7 +7222,7 @@ if (isTopBarWindow) {
   });
   // Completion alerts (pomodoro) must be visible even when tucked away.
   window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus', { noToggle: true }); };
-  window.__shrinkIsland = () => { shrinkIsland(); scheduleTuck(0); };
+  window.__shrinkIsland = () => { shrinkIsland(true); scheduleTuck(0); }; // force: screenshot must not capture the island while cursor hovers it
   islandEl?.addEventListener('pointerleave', () => {
     clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer);
     if (islandEl.classList.contains('is-mini')) { scheduleTuck(3500); return; }
