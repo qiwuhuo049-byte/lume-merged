@@ -820,7 +820,7 @@ pub fn set_taskbar_mode(app_data_dir: &Path, raw_mode: &str) -> TaskbarStatus {
         }
     };
 
-    let mut guard = RESTORE_LOCK.lock().unwrap();
+    let mut guard = RESTORE_LOCK.lock().unwrap_or_else(|e| e.into_inner());
     if guard.is_none() {
         *guard = load_persisted_state(app_data_dir);
     }
