@@ -249,144 +249,17 @@ impl Drop for AtomicResetGuard<'_> {
     }
 }
 
-/// Builds or focuses the Settings WebviewWindow.
-/// MUST be invoked from a background/worker thread (never synchronously from the
-/// Win32 main UI thread) so WebView2 COM initialization never deadlocks (P0-2).
-fn open_settings_window_inner(app: &AppHandle, shared: &SharedApp) -> Result<(), String> {
-    if let Some(existing) = app.get_webview_window("settings") {
-        {
-            let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
-            g.settings_open = true;
-            g.auto_hide_policy.reset();
-            for m in g.mirrors.values_mut() {
-                m.auto_hide_policy.reset();
-            }
-        }
-        set_all_docks_visible(app, &shared.state, true);
-        let _ = existing.show();
-        let _ = existing.unminimize();
-        let _ = existing.set_focus();
-        return Ok(());
-    }
-    if shared
-        .settings_creating
-        .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
-        .is_err()
-    {
-        return Ok(());
-    }
-    let _creating_guard = AtomicResetGuard(&shared.settings_creating);
-
-    // Re-check after acquiring the creation guard in case another thread finished first
-    if let Some(existing) = app.get_webview_window("settings") {
-        {
-            let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
-            g.settings_open = true;
-            g.auto_hide_policy.reset();
-            for m in g.mirrors.values_mut() {
-                m.auto_hide_policy.reset();
-            }
-        }
-        set_all_docks_visible(app, &shared.state, true);
-        let _ = existing.show();
-        let _ = existing.unminimize();
-        let _ = existing.set_focus();
-        return Ok(());
-    }
-
-    let (saved_bounds, backdrop, dark) = {
-        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
-        g.settings_open = true;
-        g.auto_hide_policy.reset();
-        for m in g.mirrors.values_mut() {
-            m.auto_hide_policy.reset();
-        }
-        (g.settings_phys_bounds, g.settings_backdrop.clone(), g.settings_dark)
-    };
-    set_all_docks_visible(app, &shared.state, true);
-    let mut builder = WebviewWindowBuilder::new(
-        app,
-        "settings",
-        WebviewUrl::App("index.html?view=settings".into()),
-    )
-    .title("Lume Merged 设置")
-    .inner_size(1020.0, 660.0)
-    .min_inner_size(760.0, 520.0)
-    .decorations(false)
-    .transparent(backdrop != "none")
-    .visible(false)
-    .resizable(true)
-    .always_on_top(false)
-    .disable_drag_drop_handler();
-    if saved_bounds.is_none() {
-        builder = builder.center();
-    }
-
-    let win = match builder.build() {
-        Ok(w) => w,
-        Err(e) => {
-            let msg = e.to_string();
-            if let Ok(mut g) = shared.state.lock() {
-                g.settings_open = false;
-                g.record_error("settings:build", &redact_text(&msg));
-            }
-            return Err(msg);
-        }
-    };
-    if let Some((bx, by, bw, bh)) = saved_bounds {
-        let _ = win.set_size(PhysicalSize::new(bw, bh));
-        let _ = win.set_position(PhysicalPosition::new(bx, by));
-    }
-    let _ = win_backdrop::apply_settings_backdrop(&win, &backdrop, dark);
-    let state_arc = shared.state.clone();
-    let win_for_ev = win.clone();
-    win.on_window_event(move |event| match event {
-        tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_) => {
-            if let (Ok(pos), Ok(size)) = (win_for_ev.outer_position(), win_for_ev.inner_size()) {
-                if size.width >= 600 && size.height >= 400 {
-                    if let Ok(mut g) = state_arc.lock() {
-                        g.settings_phys_bounds = Some((pos.x, pos.y, size.width, size.height));
-                    }
-                }
-            }
-        }
-        tauri::WindowEvent::CloseRequested { .. } | tauri::WindowEvent::Destroyed => {
-            if let Ok(mut g) = state_arc.lock() {
-                g.settings_open = false;
-                g.auto_hide_policy.reset();
-                for m in g.mirrors.values_mut() {
-                    m.auto_hide_policy.reset();
-                }
-            }
-        }
-        _ => {}
-    });
-    let _ = win.show();
-    let _ = win.set_focus();
-    Ok(())
+/// v48: old Dock settings window deleted entirely. Legacy entry points
+/// (tray / context menu / launcher) now open the island's own settings page.
+#[tauri::command]
+fn cmd_open_island_settings(app: AppHandle, shared: State<'_, Arc<SharedApp>>) {
+    show_dock_window(&app, &shared, false);
+    let _ = app.emit("tray:open-settings", ());
 }
 
 #[tauri::command]
 fn cmd_set_language(shared: State<'_, Arc<SharedApp>>, lang: String) {
     apply_tray_language(&shared, lang.trim());
-}
-
-#[tauri::command]
-async fn cmd_open_settings(
-    app: AppHandle,
-    shared: State<'_, Arc<SharedApp>>,
-) -> Result<(), String> {
-    let shared_arc = shared.inner().clone();
-    tauri::async_runtime::spawn_blocking(move || open_settings_window_inner(&app, &shared_arc))
-        .await
-        .map_err(|e| e.to_string())?
-}
-
-#[tauri::command]
-async fn cmd_close_settings(app: AppHandle) {
-    if let Some(w) = app.get_webview_window("settings") {
-        let _ = w.close();
-    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -2709,8 +2582,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            cmd_open_settings,
-            cmd_close_settings,
+            cmd_open_island_settings,
             cmd_notify_shared_state,
             cmd_set_window_backdrop,
             cmd_set_language,

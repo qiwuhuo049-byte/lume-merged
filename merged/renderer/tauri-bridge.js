@@ -29,8 +29,7 @@
   }
 
   window.dockAPI = {
-    openSettings: () => invoke('cmd_open_settings'),
-    closeSettings: () => invoke('cmd_close_settings').catch(() => {}),
+    openIslandSettings: () => invoke('cmd_open_island_settings'),
     notifySharedState: (settingsJson) => {
       void invoke('cmd_notify_shared_state', {
         settingsJson: typeof settingsJson === 'string' && settingsJson ? settingsJson : null,

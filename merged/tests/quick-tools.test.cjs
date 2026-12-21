@@ -37,7 +37,7 @@ test('matchSystemCommands matches Chinese, pinyin initials and English system co
   assert.equal(matchSystemCommands('任务管理器')[0].target, 'taskmgr.exe');
   assert.equal(matchSystemCommands('wifi')[0].target, 'ms-settings:network-wifi');
   assert.equal(matchSystemCommands('蓝牙')[0].target, 'ms-settings:bluetooth');
-  assert.equal(matchSystemCommands('cxwsz')[0].action, 'open-settings');
+  assert.equal(matchSystemCommands('ldsz')[0].action, 'open-settings');
   assert.deepEqual(matchSystemCommands('a'), []);
   assert.deepEqual(matchSystemCommands('zzzzz'), []);
   assert.equal(resolveQuickTools('128*2').calc.formatted, '256');

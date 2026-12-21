@@ -83,7 +83,7 @@ function buildDockContextMenuTemplate(descriptor, { platform = process.platform,
   }
   if (kind === 'settings') {
     const items = [
-      { label: L('打开程序坞设置', 'Open Dock Settings'), click: pick('open-settings') },
+      { label: L('打开灵动岛设置', 'Open Island Settings'), click: pick('open-settings') },
     ];
     const profiles = Array.isArray(descriptor?.profiles) ? descriptor.profiles.filter(p => p && typeof p.id === 'string' && typeof p.name === 'string').slice(0, 6) : [];
     if (profiles.length > 1) {

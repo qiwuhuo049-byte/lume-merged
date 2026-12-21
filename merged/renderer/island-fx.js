@@ -15,7 +15,15 @@
   const LEVELS = ['off', 'glow', 'aurora', 'neon'];
   const LABELS = { off: '关', glow: '微光', aurora: '极光', neon: '霓虹樱花' };
   let level = localStorage.getItem('lume-island-fancy');
-  if (!LEVELS.includes(level)) level = 'aurora'; // default 极光
+  // v48 user: 霓虹樱花 default ON, not buried in settings. One-time
+  // migration flips a stored aurora default to neon; later choices stick.
+  try {
+    if (!localStorage.getItem('lume-fancy-v48')) {
+      localStorage.setItem('lume-fancy-v48', '1');
+      if (!level || level === 'aurora') { level = 'neon'; localStorage.setItem('lume-island-fancy', 'neon'); }
+    }
+  } catch {}
+  if (!LEVELS.includes(level)) level = 'neon'; // default 霓虹樱花
   // demo/screenshot override: ?fancy=neon or ?demo=neon[-media]
   const _q = new URLSearchParams(location.search);
   if (LEVELS.includes(_q.get('fancy'))) level = _q.get('fancy');
@@ -57,7 +65,7 @@
     const sync = () => { slider.value = String(LEVELS.indexOf(level)); lab.textContent = LABELS[level]; };
     sync();
     slider.addEventListener('input', () => {
-      level = LEVELS[+slider.value] || 'aurora';
+      level = LEVELS[+slider.value] || 'neon';
       try { localStorage.setItem('lume-island-fancy', level); } catch {}
       applyLevel(); sync(); window.__islandHold?.(4000);
     });

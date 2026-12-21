@@ -176,7 +176,7 @@ pub fn build_context_menu(
             add("ctx:edit-icon", tr("更换图标…", "Change Icon…"))?;
         }
         "settings" => {
-            add("ctx:open-settings", tr("打开程序坞设置", "Open Dock Settings"))?;
+            add("ctx:open-settings", tr("打开灵动岛设置", "Open Island Settings"))?;
             add("ctx:open-winx-menu", tr("Windows 系统快捷菜单 (Win+X)", "Windows Power Menu (Win+X)"))?;
             add("ctx:open-task-view", tr("任务视图 / 虚拟桌面 (Win+Tab)", "Task View / Virtual Desktops (Win+Tab)"))?;
             if descriptor.taskbar_hidden == Some(true) {

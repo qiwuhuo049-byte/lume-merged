@@ -81,7 +81,7 @@ test('buildDockContextMenuTemplate constructs exact actions for all Dock entry t
     actions: ['open-apps', 'edit-icon'],
   });
   assert.deepEqual(collect({ kind: 'settings' }), {
-    labels: ['打开程序坞设置', '---', '更换图标…'],
+    labels: ['打开灵动岛设置', '---', '更换图标…'],
     actions: ['open-settings', 'edit-icon'],
   });
   assert.deepEqual(collect({ kind: 'unknown' }), { labels: [], actions: [] });
@@ -114,7 +114,7 @@ test('buildDockContextMenuTemplate constructs exact actions for all Dock entry t
       { id: 'work', name: '办公', active: false },
     ],
   }), {
-    labels: ['打开程序坞设置', '---', '● 场景：默认', '  场景：办公', '---', '更换图标…'],
+    labels: ['打开灵动岛设置', '---', '● 场景：默认', '  场景：办公', '---', '更换图标…'],
     actions: ['open-settings', 'switch-profile:default', 'switch-profile:work', 'edit-icon'],
   });
 

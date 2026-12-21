@@ -343,11 +343,12 @@ window.addEventListener('unhandledrejection', (event) => {
   const detail = reason?.message || String(reason || 'unhandled rejection');
   try { window.dockAPI?.reportRuntimeError?.(isSettingsWindow ? 'settings:rejection' : 'dock:rejection', detail); } catch {}
 });
+const __stubEl=()=>({value:'',checked:false,hidden:true,disabled:false,textContent:'',innerHTML:'',options:[],style:{},dataset:{},classList:{add(){},remove(){},toggle(){},contains:()=>false},addEventListener(){},setAttribute(){},removeAttribute(){},querySelector:()=>null,querySelectorAll:()=>[],appendChild(){},replaceChildren(){},insertBefore(){},focus(){},blur(){}}); // v48 deleted Dock-settings controls
 const dockShell = document.querySelector('.dock-shell');
 const dropHint = document.querySelector('#dropHint');
-const manageList = document.querySelector('#manageList');
+const manageList = document.querySelector('#manageList') || __stubEl();
 const statusCopy = document.querySelector('#statusCopy');
-const settingsPanel = document.querySelector('#settingsPanel');
+const settingsPanel = document.querySelector('#settingsPanel') || { classList:{contains:()=>false,add(){},remove(){}}, setAttribute(){}, inert:true }; // v48 Dock settings panel deleted
 const addDialog = document.querySelector('#addDialog');
 const toast = document.querySelector('#toast');
 const systemTime = document.querySelector('#systemTime');
@@ -355,9 +356,9 @@ const batteryStatus = document.querySelector('#batteryStatus');
 const lyricsStatus = document.querySelector('#lyricsStatus');
 const lyricsMeta = document.querySelector('#lyricsMeta');
 const lyricsLine = document.querySelector('#lyricsLine');
-const lyricsToggle = document.querySelector('#lyricsToggle');
-const lyricsConfig = document.querySelector('#lyricsConfig');
-const mediaBarToggle = document.querySelector('#mediaBarToggle');
+const lyricsToggle = document.querySelector('#lyricsToggle') || __stubEl();
+const lyricsConfig = document.querySelector('#lyricsConfig') || __stubEl();
+const mediaBarToggle = document.querySelector('#mediaBarToggle') || __stubEl();
 const mediaStatus = document.querySelector('#mediaStatus');
 const mediaTrack = document.querySelector('#mediaTrack');
 const mediaPlayBtn = document.querySelector('#mediaPlayBtn');
@@ -369,9 +370,9 @@ let lyricsIndex = 0;
 let timeTimer;
 let batteryTimer;
 let batteryPending = false;
-const themeSelect = document.querySelector('#themeSelect');
-const nativeBackdropSelect = document.querySelector('#nativeBackdropSelect');
-const profileBar = document.querySelector('#profileBar');
+const themeSelect = document.querySelector('#themeSelect') || __stubEl();
+const nativeBackdropSelect = document.querySelector('#nativeBackdropSelect') || __stubEl();
+const profileBar = document.querySelector('#profileBar') || __stubEl();
 const profileDialog = document.querySelector('#profileDialog');
 const profileForm = document.querySelector('#profileForm');
 const profileDialogTitle = document.querySelector('#profileDialogTitle');
@@ -387,8 +388,8 @@ const groupNameInput = document.querySelector('#groupNameInput');
 const groupError = document.querySelector('#groupError');
 let groupDialogState = { mode: 'create', groupId: null, initialItemId: null };
 let addDialogGroupId = null;
-const taskbarModeSelect = document.querySelector('#taskbarModeSelect');
-const hideTaskbarHint = document.querySelector('#hideTaskbarHint');
+const taskbarModeSelect = document.querySelector('#taskbarModeSelect') || __stubEl();
+const hideTaskbarHint = document.querySelector('#hideTaskbarHint') || __stubEl();
 const welcomeTaskbarTip = document.querySelector('#welcomeTaskbarTip');
 const welcomeTaskbarText = document.querySelector('#welcomeTaskbarText');
 const dockIconCache = new Map();
@@ -406,12 +407,12 @@ function tr(key, vars) {
 function activeLocale() {
   return i18n ? i18n.resolveLocale(settings.language) : 'zh-CN';
 }
-const languageSelect = document.querySelector('#languageSelect');
-const displayModeSelect = document.querySelector('#displayModeSelect');
-const dockPositionSelect = document.querySelector('#dockPositionSelect');
-const launcherShortcutSelect = document.querySelector('#launcherShortcutSelect');
-const slotShortcutModeSelect = document.querySelector('#slotShortcutModeSelect');
-const recordShortcutButton = document.querySelector('#recordShortcutButton');
+const languageSelect = document.querySelector('#languageSelect') || __stubEl();
+const displayModeSelect = document.querySelector('#displayModeSelect') || __stubEl();
+const dockPositionSelect = document.querySelector('#dockPositionSelect') || __stubEl();
+const launcherShortcutSelect = document.querySelector('#launcherShortcutSelect') || __stubEl();
+const slotShortcutModeSelect = document.querySelector('#slotShortcutModeSelect') || __stubEl();
+const recordShortcutButton = document.querySelector('#recordShortcutButton') || __stubEl();
 let recordingShortcut = false;
 let knownDisplays = [];
 const systemTheme = window.matchMedia?.('(prefers-color-scheme: light)');
@@ -615,8 +616,8 @@ function applyAppearancePreset(id) {
   if (id === 'floating-reflection' && settings.clickEffect === 'off') settings.clickEffect = 'ripple';
   themeSelect.value = settings.theme;
   for (const [controlId, outputId, unit] of glassControls) {
-    document.querySelector(`#${controlId}`).value = settings[controlId];
-    document.querySelector(`#${outputId}`).textContent = `${settings[controlId]}${unit}`;
+    const _gc=document.querySelector(`#${controlId}`); if(_gc) _gc.value = settings[controlId];
+    const _go=document.querySelector(`#${outputId}`); if(_go) _go.textContent = `${settings[controlId]}${unit}`;
   }
   applyTheme();
   applyGlassSettings();
@@ -662,7 +663,7 @@ async function loadDisplays() {
   } catch { renderDisplayOptions(); }
 }
 function updateLauncherGridSummary() {
-  const summaryEl = document.querySelector('#launcherGridSummary');
+  const summaryEl = document.querySelector('#launcherGridSummary') || __stubEl();
   if (!summaryEl || !window.launcherGrid?.computeAspectGrid) return;
   const sw = window.screen?.width || 1920;
   const sh = window.screen?.height || 1080;
@@ -688,93 +689,93 @@ function syncPreferenceControls() {
     if (input) input.value = settings[id];
     if (out) out.textContent = `${settings[id]}${unit}`;
   }
-  const launcherModeSelect = document.querySelector('#launcherModeSelect');
-  const launcherGridModeSelect = document.querySelector('#launcherGridModeSelect');
-  const customGridRows = document.querySelector('#launcherCustomGridRows');
-  const panelSizeRows = document.querySelector('#launcherPanelSizeRows');
+  const launcherModeSelect = document.querySelector('#launcherModeSelect') || __stubEl();
+  const launcherGridModeSelect = document.querySelector('#launcherGridModeSelect') || __stubEl();
+  const customGridRows = document.querySelector('#launcherCustomGridRows') || __stubEl();
+  const panelSizeRows = document.querySelector('#launcherPanelSizeRows') || __stubEl();
   if (launcherModeSelect) launcherModeSelect.value = settings.launcherMode || 'panel';
   if (launcherGridModeSelect) launcherGridModeSelect.value = settings.launcherGridMode || 'auto';
   if (customGridRows) customGridRows.hidden = settings.launcherGridMode !== 'custom';
   if (panelSizeRows) panelSizeRows.classList.toggle('is-dimmed', settings.launcherMode === 'fullscreen');
   updateLauncherGridSummary();
-  const magInput = document.querySelector('#magnifyScale');
-  const magOut = document.querySelector('#magnifyScaleValue');
+  const magInput = document.querySelector('#magnifyScale') || __stubEl();
+  const magOut = document.querySelector('#magnifyScaleValue') || __stubEl();
   if (magInput) magInput.value = settings.magnifyScale;
   if (magOut) magOut.textContent = `${(settings.magnifyScale / 100).toFixed(2)}×`;
-  document.querySelector('#accentColor').value = settings.accentColor;
+  const _ac=document.querySelector('#accentColor'); if(_ac) _ac.value = settings.accentColor;
   document.querySelectorAll('[data-accent]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.accent === settings.accentColor)));
   for (const key of ['dodgeWindow', 'runningIndicators', 'notificationBadges', 'showRunningApps', 'showRemovableDrives', 'windowFocusOnClick', 'hideOnFullscreen', 'mediaBar', 'showSystemMonitor', 'showWeather', 'trashCollectedShortcuts', 'hideDockBackground', 'iconReflection', 'topBar', 'dynamicIcons', 'wheelSwitchDesktop', 'clipboardHistory', 'autoProfileSwitch']) {
     const el = document.querySelector(`#${key}Toggle`);
     if (el) el.checked = settings[key];
   }
-  const dockTrayModeSelect = document.querySelector('#dockTrayModeSelect');
+  const dockTrayModeSelect = document.querySelector('#dockTrayModeSelect') || __stubEl();
   const currentTrayMode = settings.dockTrayMode || (settings.showDockTray === false ? 'off' : 'expanded');
   if (dockTrayModeSelect) dockTrayModeSelect.value = currentTrayMode;
-  const trayBadgeRow = document.querySelector('#trayCountBadgeRow');
-  const trayBadgeToggle = document.querySelector('#showTrayCountBadgeToggle');
+  const trayBadgeRow = document.querySelector('#trayCountBadgeRow') || __stubEl();
+  const trayBadgeToggle = document.querySelector('#showTrayCountBadgeToggle') || __stubEl();
   if (trayBadgeRow) trayBadgeRow.hidden = currentTrayMode !== 'collapsed';
   if (trayBadgeToggle) trayBadgeToggle.checked = settings.showTrayCountBadge === true;
   const hiddenTrayCount = Array.isArray(settings.hiddenTrayApps) ? settings.hiddenTrayApps.length : 0;
-  const hiddenTrayRow = document.querySelector('#hiddenTraySummaryRow');
-  const hiddenTrayText = document.querySelector('#hiddenTraySummaryText');
+  const hiddenTrayRow = document.querySelector('#hiddenTraySummaryRow') || __stubEl();
+  const hiddenTrayText = document.querySelector('#hiddenTraySummaryText') || __stubEl();
   if (hiddenTrayRow) hiddenTrayRow.hidden = hiddenTrayCount === 0;
   if (hiddenTrayText) {
     hiddenTrayText.textContent = activeLocale() === 'en-US'
       ? `${hiddenTrayCount} tray app(s) hidden`
       : `已隐藏 ${hiddenTrayCount} 个托盘应用（${settings.hiddenTrayApps.slice(0, 3).join('、')}${hiddenTrayCount > 3 ? '…' : ''}）`;
   }
-  const dodgeExcludeInput = document.querySelector('#dodgeExcludeAppsInput');
+  const dodgeExcludeInput = document.querySelector('#dodgeExcludeAppsInput') || __stubEl();
   if (dodgeExcludeInput && document.activeElement !== dodgeExcludeInput) {
     dodgeExcludeInput.value = settings.dodgeExcludeApps || '';
   }
-  const weatherConfigEl = document.querySelector('#weatherConfig');
+  const weatherConfigEl = document.querySelector('#weatherConfig') || __stubEl();
   if (weatherConfigEl) weatherConfigEl.hidden = !settings.showWeather;
-  const weatherCityEl = document.querySelector('#weatherCityInput');
+  const weatherCityEl = document.querySelector('#weatherCityInput') || __stubEl();
   if (weatherCityEl && document.activeElement !== weatherCityEl) weatherCityEl.value = settings.weatherCity || '';
-  const weatherUnitEl = document.querySelector('#weatherUnitSelect');
+  const weatherUnitEl = document.querySelector('#weatherUnitSelect') || __stubEl();
   if (weatherUnitEl) weatherUnitEl.value = settings.weatherUnit === 'f' ? 'f' : 'c';
-  const clearClipBtn = document.querySelector('#clearClipboardBtn');
+  const clearClipBtn = document.querySelector('#clearClipboardBtn') || __stubEl();
   if (clearClipBtn) clearClipBtn.hidden = !settings.clipboardHistory;
-  const customSearchInput = document.querySelector('#customSearchEnginesInput');
+  const customSearchInput = document.querySelector('#customSearchEnginesInput') || __stubEl();
   if (customSearchInput && document.activeElement !== customSearchInput) {
     customSearchInput.value = settings.customSearchEngines || '';
   }
-  const quickBookmarksInput = document.querySelector('#quickBookmarksInput');
+  const quickBookmarksInput = document.querySelector('#quickBookmarksInput') || __stubEl();
   if (quickBookmarksInput && document.activeElement !== quickBookmarksInput) {
     quickBookmarksInput.value = settings.quickBookmarks || '';
   }
-  const quickSnippetsInput = document.querySelector('#quickSnippetsInput');
+  const quickSnippetsInput = document.querySelector('#quickSnippetsInput') || __stubEl();
   if (quickSnippetsInput && document.activeElement !== quickSnippetsInput) {
     quickSnippetsInput.value = settings.quickSnippets || '';
   }
-  const glassTextureSelect = document.querySelector('#glassTextureSelect');
+  const glassTextureSelect = document.querySelector('#glassTextureSelect') || __stubEl();
   if (glassTextureSelect) glassTextureSelect.value = settings.glassTexture || 'none';
-  const customGradRow = document.querySelector('#customGradRow');
+  const customGradRow = document.querySelector('#customGradRow') || __stubEl();
   if (customGradRow) customGradRow.hidden = settings.glassTexture !== 'custom';
-  const gradStartInput = document.querySelector('#dockGradStart');
-  const gradEndInput = document.querySelector('#dockGradEnd');
-  const gradAngleInput = document.querySelector('#dockGradAngle');
-  const gradAngleOut = document.querySelector('#dockGradAngleValue');
+  const gradStartInput = document.querySelector('#dockGradStart') || __stubEl();
+  const gradEndInput = document.querySelector('#dockGradEnd') || __stubEl();
+  const gradAngleInput = document.querySelector('#dockGradAngle') || __stubEl();
+  const gradAngleOut = document.querySelector('#dockGradAngleValue') || __stubEl();
   if (gradStartInput) gradStartInput.value = settings.dockGradStart || '#38BDF8';
   if (gradEndInput) gradEndInput.value = settings.dockGradEnd || '#A855F7';
   if (gradAngleInput) gradAngleInput.value = String(settings.dockGradAngle ?? 135);
   if (gradAngleOut) gradAngleOut.textContent = `${settings.dockGradAngle ?? 135}°`;
-  const clickEffectSelect = document.querySelector('#clickEffectSelect');
+  const clickEffectSelect = document.querySelector('#clickEffectSelect') || __stubEl();
   if (clickEffectSelect) clickEffectSelect.value = settings.clickEffect || 'bounce';
-  const clickSoundSelect = document.querySelector('#clickSoundSelect');
+  const clickSoundSelect = document.querySelector('#clickSoundSelect') || __stubEl();
   if (clickSoundSelect) clickSoundSelect.value = settings.clickSound || 'off';
-  const iconShapeSelect = document.querySelector('#iconShapeSelect');
+  const iconShapeSelect = document.querySelector('#iconShapeSelect') || __stubEl();
   if (iconShapeSelect) iconShapeSelect.value = settings.iconShape || 'original';
-  const bossKeySelect = document.querySelector('#bossKeySelect');
+  const bossKeySelect = document.querySelector('#bossKeySelect') || __stubEl();
   if (bossKeySelect) bossKeySelect.value = settings.bossKey || '';
-  const hoverEffectSelect = document.querySelector('#hoverEffectSelect');
+  const hoverEffectSelect = document.querySelector('#hoverEffectSelect') || __stubEl();
   if (hoverEffectSelect) hoverEffectSelect.value = settings.hoverEffect || (settings.magnify ? 'magnify' : 'none');
-  const reflectionOpacityRow = document.querySelector('#reflectionOpacityRow');
+  const reflectionOpacityRow = document.querySelector('#reflectionOpacityRow') || __stubEl();
   if (reflectionOpacityRow) reflectionOpacityRow.hidden = settings.iconReflection !== true;
-  const glassSliderGroup = document.querySelector('#glassSliderGroup');
+  const glassSliderGroup = document.querySelector('#glassSliderGroup') || __stubEl();
   if (glassSliderGroup) glassSliderGroup.classList.toggle('is-dimmed', settings.hideDockBackground === true);
   if (taskbarModeSelect) taskbarModeSelect.value = settings.taskbarMode || 'off';
-  const liquidToggle = document.querySelector('#liquidGlassToggle');
+  const liquidToggle = document.querySelector('#liquidGlassToggle') || __stubEl();
   if (liquidToggle) liquidToggle.checked = settings.glassStyle === 'liquid';
   if (dockPositionSelect) dockPositionSelect.value = settings.dockPosition;
   if (languageSelect) languageSelect.value = settings.language;
@@ -1352,8 +1353,8 @@ function applyGlassSettings() {
 }
 
 glassControls.forEach(([id, outputId, unit]) => {
-  const input = document.querySelector(`#${id}`);
-  const output = document.querySelector(`#${outputId}`);
+  const input = document.querySelector(`#${id}`) || __stubEl();
+  const output = document.querySelector(`#${outputId}`) || __stubEl();
   input.value = Number(settings[id]);
   output.textContent = `${input.value}${unit}`;
   input.addEventListener('input', () => {
@@ -1635,7 +1636,7 @@ function openLyricsDialog() {
   lyricsDialog.showModal();
 }
 
-document.querySelector('#editLyricsButton').addEventListener('click', openLyricsDialog);
+document.querySelector('#editLyricsButton')?.addEventListener('click', openLyricsDialog);
 document.querySelector('#closeLyricsButton').addEventListener('click', () => lyricsDialog.close());
 document.querySelector('#cancelLyricsButton').addEventListener('click', () => lyricsDialog.close());
 document.querySelector('#lyricsInterval').addEventListener('input', (event) => {
@@ -2003,11 +2004,11 @@ function renderProfileBar() {
     btn.textContent = `${profile.name} (${profile.items.filter(i => i.type !== 'separator').length})`;
     profileBar.appendChild(btn);
   }
-  const addBtn = document.querySelector('#addProfileButton');
-  const delBtn = document.querySelector('#deleteProfileButton');
+  const addBtn = document.querySelector('#addProfileButton') || __stubEl();
+  const delBtn = document.querySelector('#deleteProfileButton') || __stubEl();
   if (addBtn) addBtn.disabled = profileState.list.length >= 6;
   if (delBtn) delBtn.disabled = profileState.list.length <= 1;
-  const ruleInput = document.querySelector('#profileMatchAppsInput');
+  const ruleInput = document.querySelector('#profileMatchAppsInput') || __stubEl();
   const currentProfile = profileState.list.find(p => p.id === profileState.activeId);
   if (ruleInput && document.activeElement !== ruleInput) {
     ruleInput.value = currentProfile?.matchApps || '';
@@ -2263,7 +2264,7 @@ let diagnosticsExportPending = false;
 async function exportDiagnostics() {
   if (diagnosticsExportPending) return;
   if (!window.dockAPI?.exportDiagnostics) { showToast('请在 Lume Merged 应用中导出诊断报告'); return; }
-  const button = document.querySelector('#exportDiagnosticsButton');
+  const button = document.querySelector('#exportDiagnosticsButton') || __stubEl();
   diagnosticsExportPending = true;
   if (button) button.disabled = true;
   try {
@@ -2368,8 +2369,8 @@ function applyImportedConfigData(data, { toastPrefix = '已导入配置', copied
   if (notesWritten && typeof renderQuickNotes === 'function') renderQuickNotes();
   void window.dockAPI?.setFullscreenHide?.(settings.hideOnFullscreen);
   for (const [id, outputId, unit] of glassControls) {
-    document.querySelector(`#${id}`).value = settings[id];
-    document.querySelector(`#${outputId}`).textContent = `${settings[id]}${unit}`;
+    const _gc=document.querySelector(`#${id}`); if(_gc) _gc.value = settings[id];
+    const _go=document.querySelector(`#${outputId}`); if(_go) _go.textContent = `${settings[id]}${unit}`;
   }
   for (const key of ['autoHide', 'launch', 'magnify', 'systemInfo']) {
     const toggle = document.querySelector(`#${key}Toggle`);
@@ -2556,7 +2557,7 @@ updateDialog?.addEventListener('cancel', (event) => {
 });
 
 async function checkForUpdates() {
-  const button = document.querySelector('#checkUpdateButton');
+  const button = document.querySelector('#checkUpdateButton') || __stubEl();
   if (pendingUpdateInfo?.canAutoUpdate && typeof window.dockAPI?.installUpdate === 'function') {
     openUpdateDialog(pendingUpdateInfo);
     return;
@@ -2615,10 +2616,10 @@ async function checkForUpdates() {
   }
 }
 
-document.querySelector('#exportConfigButton').addEventListener('click', () => void exportConfig());
+document.querySelector('#exportConfigButton')?.addEventListener('click', () => void exportConfig());
 document.querySelector('#checkUpdateButton')?.addEventListener('click', () => void checkForUpdates());
 document.querySelector('#exportDiagnosticsButton')?.addEventListener('click', () => void exportDiagnostics());
-document.querySelector('#importConfigButton').addEventListener('click', () => void importConfig());
+document.querySelector('#importConfigButton')?.addEventListener('click', () => void importConfig());
 
 const DEFAULT_DROP_HINT = '释放以添加到程序坞';
 
@@ -4103,6 +4104,7 @@ window.addEventListener('pointercancel', event => {
 window.addEventListener('blur', () => finishManageReorder({ commit: false }));
 
 function renderManageList() {
+  if (!manageList) return; // v48 Dock settings deleted
   const byId = new Map(items.map(item => [item.id, item]));
   const manageDragAttr = window.__TAURI__?.core?.invoke ? 'draggable="false"' : 'draggable="true"';
   manageList.innerHTML = items.map((item) => `<div class="manage-item${item.type === 'group' ? ' is-group' : ''}" ${manageDragAttr} data-id="${escapeHtml(item.id)}">
@@ -4773,36 +4775,17 @@ async function openItem(id, { direct = false, forceNew = false } = {}) {
 }
 
 function openSettings() {
+  // v48: old Dock settings window/panel deleted. Every legacy entry point
+  // (tray, context menu, launcher, quick tools) lands on island settings.
   closeWindowPopover();
   closeFolderStack({ restoreHeight: false });
   closeGroupPopover({ restoreHeight: false });
-  if (!isSettingsWindow && window.dockAPI?.openSettings) {
-    launcher.close(false);
-    window.dockAPI.setHeight(collapsedHeight());
-    return window.dockAPI.openSettings();
-  }
   try { launcher.close(false); } catch {}
-  settingsPanel.inert = false;
-  if (!isSettingsWindow) window.dockAPI?.setHeight?.(600);
-  settingsPanel.classList.add('is-open');
-  settingsPanel.setAttribute('aria-hidden', 'false');
-  try { syncRunningTimer(); } catch {}
-  try { renderProfileBar(); renderManageList(); } catch (error) {
-    try { window.dockAPI?.reportRuntimeError?.('settings:renderManageList', error?.message || String(error)); } catch {}
-  }
-  void loadIntegrationStatus();
-  void loadTaskbarStatus();
-  void loadDisplays();
+  if (isTopBarWindow && window.__showIslandPage) { void window.__showIslandPage('settings', { noToggle: true }); return; }
+  void window.dockAPI?.openIslandSettings?.();
 }
 
-function closeSettings() {
-  if (isSettingsWindow) return window.dockAPI?.closeSettings?.();
-  settingsPanel.inert = true;
-  settingsPanel.classList.remove('is-open');
-  settingsPanel.setAttribute('aria-hidden', 'true');
-  window.dockAPI?.setHeight?.(collapsedHeight());
-  syncRunningTimer();
-}
+function closeSettings() { /* v48: no Dock settings panel to close */ }
 
 function showToast(message) {
   toast.textContent = message;
@@ -4813,12 +4796,12 @@ function showToast(message) {
 
 function escapeHtml(value) { return String(value).replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char])); }
 
-document.querySelector('#closeSettings').addEventListener('click', closeSettings);
+document.querySelector('#closeSettings')?.addEventListener('click', closeSettings);
 if (!isMirrorDock) {
-  window.dockAPI?.onTrayOpenSettings?.(() => { if (isTopBarWindow) void window.__showIslandPage?.('settings',{noToggle:true}); else openSettings(); });
+  window.dockAPI?.onTrayOpenSettings?.(() => { if (isTopBarWindow) void window.__showIslandPage?.('settings',{noToggle:true}); });
   window.dockAPI?.onTrayAutoHide?.((enabled) => {
     settings.autoHide = enabled;
-    const toggle = document.querySelector('#autoHideToggle');
+    const toggle = document.querySelector('#autoHideToggle') || __stubEl();
     if (toggle) toggle.checked = enabled;
     if (isSettingsWindow) {
       savedSettings.autoHide = enabled;
@@ -4883,7 +4866,7 @@ function openAddDialog(targetGroupId = null, { webMode = false } = {}) {
   if (form?.elements?.target) form.elements.target.placeholder = addDialogWebMode ? '例如：https://github.com 或直接输入域名' : '文件夹路径或 https:// 链接';
   addDialog.showModal();
 }
-document.querySelector('#addButton').addEventListener('click', () => openAddDialog(null));
+document.querySelector('#addButton')?.addEventListener('click', () => openAddDialog(null));
 document.querySelector('#addWebShortcutBtn')?.addEventListener('click', () => openAddDialog(null, { webMode: true }));
 document.querySelector('#webPresetBar')?.addEventListener('click', event => {
   const chip = event.target.closest('.web-preset-chip');
@@ -4904,7 +4887,7 @@ async function scanDesktop({ automatic = false } = {}) {
     if (!automatic) showToast('请在程序坞应用中扫描桌面');
     return;
   }
-  const button = document.querySelector('#importButton');
+  const button = document.querySelector('#importButton') || __stubEl();
   button.disabled = true;
   button.textContent = '正在扫描…';
   desktopScanPending = (async () => {
@@ -4941,7 +4924,7 @@ async function scanDesktop({ automatic = false } = {}) {
   return desktopScanPending;
 }
 
-document.querySelector('#importButton').addEventListener('click', () => void scanDesktop());
+document.querySelector('#importButton')?.addEventListener('click', () => void scanDesktop());
 
 async function pickTarget(kind) {
   const errorCopy = document.querySelector('#addError');
@@ -4964,7 +4947,7 @@ async function pickTarget(kind) {
 }
 document.querySelector('#pickFileButton').addEventListener('click', () => void pickTarget('file'));
 document.querySelector('#pickFolderButton').addEventListener('click', () => void pickTarget('folder'));
-document.querySelector('#quitButton').addEventListener('click', () => window.dockAPI?.quit?.());
+document.querySelector('#quitButton')?.addEventListener('click', () => window.dockAPI?.quit?.());
 
 document.querySelector('#addForm').addEventListener('submit', (event) => {
   event.preventDefault();
@@ -5063,7 +5046,7 @@ lyricsToggle.addEventListener('change', () => {
   }
 });
 
-const recycleBinToggle = document.querySelector('#recycleBinToggle');
+const recycleBinToggle = document.querySelector('#recycleBinToggle') || __stubEl();
 recycleBinToggle.checked = settings.showRecycleBin;
 recycleBinToggle.addEventListener('change', () => {
   settings.showRecycleBin = recycleBinToggle.checked;
@@ -5209,8 +5192,8 @@ if (!isMirrorDock) {
 if (!isSettingsWindow) window.dockAPI?.onSettingsPreview?.(() => {
   launcher.close(false); dockMotion.reset(); syncRunningTimer();
 });
-const integrationToggle = document.querySelector('#desktopIntegrationToggle');
-const integrationHint = document.querySelector('#desktopIntegrationHint');
+const integrationToggle = document.querySelector('#desktopIntegrationToggle') || __stubEl();
+const integrationHint = document.querySelector('#desktopIntegrationHint') || __stubEl();
 async function loadIntegrationStatus() {
   if (!window.dockAPI?.integrationStatus) {
     integrationHint.textContent = '请在安装后的 Windows 版本中开启';
@@ -5281,7 +5264,7 @@ async function importTaskbarPinned({ automatic = false } = {}) {
     if (!automatic) showToast('请在 Windows 应用中导入任务栏图标');
     return 0;
   }
-  const btn = document.querySelector('#importTaskbarButton');
+  const btn = document.querySelector('#importTaskbarButton') || __stubEl();
   if (btn && !automatic) { btn.disabled = true; btn.textContent = '导入中…'; }
   try {
     const res = await window.dockAPI.scanTaskbarPinned();
@@ -5362,7 +5345,7 @@ document.querySelector('#welcomeAutoHideBtn')?.addEventListener('click', () => {
 document.querySelector('#welcomeDismissBtn')?.addEventListener('click', dismissWelcomeTaskbarTip);
 
 window.dockReady = (async () => {
-  if (isSettingsWindow) { openSettings(); return; }
+  if (isSettingsWindow) { return; } // v48 settings window retired
   if (isTopBarWindow) return; // island only: no taskbar import / desktop scan
   // Earlier releases marked automatic scans with desktop-* IDs. Move only
   // those entries to the library; explicit pins/manual/collected entries stay.
@@ -5405,7 +5388,7 @@ document.querySelector('#hoverEffectSelect')?.addEventListener('change', event =
   const next = ['magnify', 'lift', 'glow', 'none'].includes(event.currentTarget.value) ? event.currentTarget.value : 'magnify';
   settings.hoverEffect = next;
   settings.magnify = next === 'magnify';
-  const magToggle = document.querySelector('#magnifyToggle');
+  const magToggle = document.querySelector('#magnifyToggle') || __stubEl();
   if (magToggle) magToggle.checked = settings.magnify;
   document.body.classList.toggle('no-magnify', !settings.magnify);
   applyDockPreferences();
@@ -5459,7 +5442,7 @@ document.querySelector('#bossKeySelect')?.addEventListener('change', async event
 document.querySelector('#clipboardHistoryToggle')?.addEventListener('change', async event => {
   const enabled = event.currentTarget.checked;
   settings.clipboardHistory = enabled;
-  const clearBtn = document.querySelector('#clearClipboardBtn');
+  const clearBtn = document.querySelector('#clearClipboardBtn') || __stubEl();
   if (clearBtn) clearBtn.hidden = !enabled;
   persistPreferences();
   await window.dockAPI?.setClipboardHistory?.(enabled).catch(() => null);
@@ -5502,7 +5485,7 @@ for (const key of ['dockGradStart', 'dockGradEnd']) {
 }
 document.querySelector('#dockGradAngle')?.addEventListener('input', event => {
   settings.dockGradAngle = Math.max(0, Math.min(360, Math.round(Number(event.currentTarget.value) || 135)));
-  const out = document.querySelector('#dockGradAngleValue');
+  const out = document.querySelector('#dockGradAngleValue') || __stubEl();
   if (out) out.textContent = `${settings.dockGradAngle}°`;
   applyDockPreferences();
   persistPreferences();
@@ -5573,10 +5556,10 @@ function changeAccent(color) {
   settings.accentColor = normalizeSettings({ ...settings, accentColor: color }).accentColor;
   syncPreferenceControls(); applyDockPreferences(); persistPreferences();
 }
-document.querySelector('#accentColor').addEventListener('input', event => changeAccent(event.currentTarget.value));
+document.querySelector('#accentColor')?.addEventListener('input', event => changeAccent(event.currentTarget.value));
 document.querySelectorAll('[data-accent]').forEach(button => button.addEventListener('click', () => changeAccent(button.dataset.accent)));
 document.querySelector('#wallpaperAccentBtn')?.addEventListener('click', async () => {
-  const btn = document.querySelector('#wallpaperAccentBtn');
+  const btn = document.querySelector('#wallpaperAccentBtn') || __stubEl();
   if (!window.dockAPI?.extractWallpaperAccent) { showToast('当前环境不支持壁纸取色'); return; }
   if (btn) btn.disabled = true;
   try {
@@ -5586,7 +5569,7 @@ document.querySelector('#wallpaperAccentBtn')?.addEventListener('click', async (
       return;
     }
     changeAccent(res.accent);
-    const paletteRow = document.querySelector('#wallpaperPaletteRow');
+    const paletteRow = document.querySelector('#wallpaperPaletteRow') || __stubEl();
     if (paletteRow && Array.isArray(res.palette) && res.palette.length) {
       paletteRow.replaceChildren();
       const label = document.createElement('span');
@@ -5636,7 +5619,7 @@ document.querySelector('#compactDockSize')?.addEventListener('click', () => {
   syncPreferenceControls(); applyDockPreferences(); persistPreferences(); dockMotion.refresh();
   showToast('已切换为 14 寸小屏紧凑尺寸');
 });
-document.querySelector('#resetDockSize').addEventListener('click', () => {
+document.querySelector('#resetDockSize')?.addEventListener('click', () => {
   settings.iconSize = defaultSettings.iconSize;
   settings.iconGap = defaultSettings.iconGap;
   settings.dockWidth = defaultSettings.dockWidth;
@@ -5686,7 +5669,7 @@ document.querySelector('#resetLauncherStyle')?.addEventListener('click', () => {
   if (!isSettingsWindow && launcher.isOpen()) void launcher.syncSize?.();
   persistPreferences();
 });
-document.querySelector('#addSeparator').addEventListener('click', () => {
+document.querySelector('#addSeparator')?.addEventListener('click', () => {
   if (items.length >= 500) { showToast('最多可保存 500 个入口'); return; }
   if (!commitItems([...items, {id: `separator-${Date.now()}-${Math.random().toString(16).slice(2)}`, type: 'separator', name: '分隔线'}])) return;
   renderDock(); renderManageList();
@@ -6041,10 +6024,10 @@ function syncSharedState(hint = null) {
   if (profilesChanged || itemsChanged) renderProfileBar();
   themeSelect.value = settings.theme;
   for (const [id, outputId, unit] of glassControls) {
-    document.getElementById(id).value = settings[id];
-    document.getElementById(outputId).textContent = `${settings[id]}${unit}`;
+    const _gc=document.getElementById(id); if(_gc) _gc.value = settings[id];
+    const _go=document.getElementById(outputId); if(_go) _go.textContent = `${settings[id]}${unit}`;
   }
-  for (const key of ['autoHide', 'launch', 'magnify', 'systemInfo']) document.getElementById(`${key}Toggle`).checked = settings[key];
+  for (const key of ['autoHide', 'launch', 'magnify', 'systemInfo']) { const _t=document.getElementById(`${key}Toggle`); if(_t) _t.checked = settings[key]; }
   recycleBinToggle.checked = settings.showRecycleBin;
   lyricsToggle.checked = settings.lyricsBar; lyricsConfig.hidden = !settings.lyricsBar;
   document.body.classList.toggle('no-magnify', !settings.magnify);
@@ -6469,9 +6452,9 @@ async function refreshSystemVolumeUI() {
 const appMixerTimers = new Map();
 function renderControlCenterMixer(sessions) {
   if (document.activeElement?.matches?.('[data-mixer-slider]')) return; // don't yank slider mid-drag
-  const wrap = document.querySelector('#ccMixerWrap');
-  const listEl = document.querySelector('#ccMixerList');
-  const countEl = document.querySelector('#ccMixerCount');
+  const wrap = document.querySelector('#ccMixerWrap') || __stubEl();
+  const listEl = document.querySelector('#ccMixerList') || __stubEl();
+  const countEl = document.querySelector('#ccMixerCount') || __stubEl();
   if (!wrap || !listEl) return;
   const rows = Array.isArray(sessions) ? sessions.slice(0, 8) : [];
   if (!rows.length) {
@@ -6495,7 +6478,7 @@ function renderControlCenterMixer(sessions) {
 }
 
 async function refreshControlCenterMixer() {
-  const wrap = document.querySelector('#ccMixerWrap');
+  const wrap = document.querySelector('#ccMixerWrap') || __stubEl();
   if (!wrap || !window.dockAPI?.listAudioSessions) { if (wrap) wrap.hidden = true; return; }
   try {
     const res = await window.dockAPI.listAudioSessions();
@@ -6894,6 +6877,8 @@ function paintPomoUI() {
   const disp = document.querySelector('#pomoDisplay');
   const toggleBtn = document.querySelector('#pomoToggleBtn');
   if (disp) { const t = formatPomo(pomoRemainingSec); if (disp.textContent !== t) disp.textContent = t; }
+  const pomoBar = document.querySelector('#pomoBar');
+  if (pomoBar) pomoBar.style.width = (pomoDurationSec ? Math.max(0, Math.min(100, (1 - pomoRemainingSec / pomoDurationSec) * 100)) : 0).toFixed(1) + '%';
   if (toggleBtn) { const t = pomoRunning ? '暂停专注' : (pomoRemainingSec < pomoDurationSec ? '继续专注' : '开始专注'); if (toggleBtn.textContent !== t) toggleBtn.textContent = t; }
   for (const id of ['#tbFocusBtn', '#focusStatusBtn']) {
     const el = document.querySelector(id);
@@ -7079,7 +7064,7 @@ if (isTopBarWindow) {
     const mini = islandEl.classList.contains('is-mini');
     const tucked = islandEl.classList.contains('is-tucked');
     let w; let h;
-    if (tucked) { w = 212; h = 24; }
+    if (tucked) { w = 252; h = 48; } // v48: visible neon line + tall hit strip, never fully gone
     else if (mini) { w = (MINI_WIDTH[islandEl.dataset.miniState] || 104) + 44; h = 56; }
     else {
       w = 508; // 452 island + 28px transparent margin each side for shadow fade
@@ -7189,9 +7174,13 @@ if (isTopBarWindow) {
       islandDwellTimer = setTimeout(() => { if (islandEl.classList.contains('is-mini') && Date.now() > (window.__miniHoldUntil || 0) && Date.now() > (window.__suppressWakeUntil || 0)) islandWake(true); }, 900);
     } else islandWake();
   });
-  islandEl?.addEventListener('pointermove', () => {
-    if (!islandEl.classList.contains('is-mini')) islandWake(); // gloss layer removed in v27 design; no per-frame work
+  islandEl?.addEventListener('pointermove', (e) => {
+    if (islandEl.classList.contains('is-tucked')) { untuckIsland(); islandUntuckedAt = Date.now(); return; } // v48 top-edge wake
+    if (!islandEl.classList.contains('is-mini')) islandWake();
   });
+  document.addEventListener('pointermove', (e) => {
+    if (islandEl?.classList.contains('is-tucked') && e.clientY <= 6) { untuckIsland(); islandUntuckedAt = Date.now(); }
+  }, { passive: true });
   islandEl?.addEventListener('click', (e) => {
     if (Date.now() < (window.__suppressWakeUntil || 0)) return; // e.g. screenshot tuck
     if (!islandEl.classList.contains('is-mini') && e.target.closest('button,input,select,textarea,a')) return;
@@ -7241,6 +7230,8 @@ if (isTopBarWindow) {
   mediaPage.innerHTML = `<div class="island-media-art" aria-hidden="true"><span class="island-spectrum"><i></i><i></i><i></i><i></i><i></i></span></div>
     <div class="island-media-main"><strong id="islandMediaTitle">暂无播放</strong>
     <small id="islandMediaLyric">播放音乐后这里显示歌词</small>
+    <div class="island-progress is-media" role="progressbar" aria-label="播放进度"><i id="islandMediaBar"></i></div>
+    <div class="island-media-time"><span id="islandMediaElapsed">0:00</span><span id="islandMediaTotal">--:--</span></div>
     <div class="island-media-controls">
       <button type="button" data-media="previous" aria-label="上一首">❮❮</button>
       <button type="button" data-media="play-pause" class="is-main" aria-label="播放或暂停" id="islandMediaPlayBtn">▶</button>
@@ -7391,6 +7382,16 @@ if (isTopBarWindow) {
   // Miku avatar, quota, message status, click to open Muse.
   // v45 user: no dedicated Muse page — quota+reset only, one quiet line on home.
   const quotaLine=document.createElement('div'); quotaLine.className='island-quota-line'; quotaLine.id='islandQuotaLine'; quotaLine.textContent='Miku 额度 --'; islandHome.appendChild(quotaLine);
+  // v48 progress bars (user: 进度栏缺失): day progress + quota remaining
+  const homeProgress=document.createElement('div'); homeProgress.className='island-progress-wrap';
+  homeProgress.innerHTML='<div class="island-progress" role="progressbar" aria-label="今日进度"><i id="islandDayBar"></i></div><div class="island-progress is-quota" role="progressbar" aria-label="额度剩余"><i id="islandQuotaBar"></i></div>';
+  islandHome.appendChild(homeProgress);
+  const paintHomeProgress=()=>{ const n=new Date(); const p=(n.getHours()*3600+n.getMinutes()*60+n.getSeconds())/86400;
+    const day=homeProgress.querySelector('#islandDayBar'); if(day) day.style.width=(p*100).toFixed(1)+'%';
+    const m=/(\d+(?:\.\d+)?)\s*%/.exec(quotaLine.textContent||''); const qb=homeProgress.querySelector('#islandQuotaBar');
+    if(qb) qb.style.width=m?Math.max(0,Math.min(100,parseFloat(m[1])))+'%':'0%'; };
+  paintHomeProgress(); setInterval(()=>{ if(!document.hidden && !islandEl.classList.contains('is-mini')) paintHomeProgress(); },30000);
+  window.__paintHomeProgress=paintHomeProgress;
   // v41: home slimmed (user: 不要把这么多东西全部堆在主页) — dorm trend /
   // exam / device batteries live here (日历组·生活), quota stays on Muse page,
   // weather brief on weather page, sysmon on perf, focus/keep-awake in tasks/control.
@@ -7437,7 +7438,7 @@ if (isTopBarWindow) {
   settingsPage.querySelector('#islandSetLaunch').addEventListener('change',e=>{settings.launch=e.target.checked;persistPreferences();});
   settingsPage.querySelector('#islandSetDevices').addEventListener('click',()=>void showIslandPage('devices',{noToggle:true}));
   settingsPage.querySelector('#islandSetQuit').addEventListener('click',()=>void window.dockAPI?.quit?.());
-  const syncQuotaLine=()=>{const q=document.querySelector('#tbQuotaChip')?.textContent?.trim(); if(q&&quotaLine.textContent!==q)quotaLine.textContent=q;};
+  const syncQuotaLine=()=>{const q=document.querySelector('#tbQuotaChip')?.textContent?.trim(); if(q&&quotaLine.textContent!==q){quotaLine.textContent=q; try{window.__paintHomeProgress?.();}catch{}}};
   window.__syncMusePage=syncQuotaLine; syncQuotaLine();
   // === v16: mini pill is a live activity surface ===
   // Auto priority: Muse message > media > copied toast > time.
@@ -7668,7 +7669,9 @@ if (isTopBarWindow) {
   let islandCurrentPage = 'home';
   const PAGE_HEIGHT = { home:222, life:450, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, devices:360, settings:472, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
+  const PAGE_ORDER = ['home','calendar','weather','countdown','life','media','todo','focus','clip','shelf','volume','devices','perf','settings'];
   async function showIslandPage(name, opts = {}) { islandHold(700); // v44 switching pages must not shrink under cursor
+    const _prevPage = islandCurrentPage; const _prevH = islandEl.offsetHeight;
     if (PAGE_GROUPS[name] && !(opts.noToggle && islandPages[name])) name = name==='clip' ? 'clip' : (lastSubOfGroup[name] || PAGE_GROUPS[name][0][0]); // v45 nav 剪贴板 always opens clipboard, not remembered shelf // clip is both group+page: subtab click must reach clip page, not bounce to shelf (v43)
     if (!islandPages[name]) name = 'home'; // settings/unknown must never blank the island
     const seq = ++islandPageSeq;
@@ -7676,7 +7679,19 @@ if (isTopBarWindow) {
     if (!opts.noToggle && name === islandCurrentPage && name !== 'home') name = 'home';
     islandCurrentPage = name;
     islandEl.dataset.page = name;
+    // v48 directional slide transition (user: 切页不要一跳一跳)
+    const _dir = PAGE_ORDER.indexOf(name) >= PAGE_ORDER.indexOf(_prevPage) ? 'next' : 'prev';
+    islandEl.dataset.pageDir = _dir;
     islandEl.classList.remove('page-enter'); void islandEl.offsetWidth; islandEl.classList.add('page-enter');
+    if (_prevPage !== name && _prevH && !islandEl.classList.contains('is-mini')) {
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        const newH = islandEl.offsetHeight;
+        if (newH && Math.abs(newH - _prevH) > 4 && islandEl.animate) {
+          islandEl.animate([{ height: _prevH + 'px' }, { height: newH + 'px' }],
+            { duration: 340, easing: 'cubic-bezier(.22,1.15,.36,1)' });
+        }
+      }));
+    }
     const group = groupOfPage(name);
     if (PAGE_GROUPS[group]) lastSubOfGroup[group] = name;
     renderSubtab(name);
@@ -7777,6 +7792,25 @@ if (isTopBarWindow) {
       const el = mediaPage.querySelector('#islandMediaLyric');
       if (el && cur && el.textContent !== cur.text) el.textContent = cur.text;
     }
+    // v48 media progress bar: elapsed since track first seen; total from
+    // last timed lyric line when available, else indeterminate shimmer.
+    try {
+      const bar = mediaPage.querySelector('#islandMediaBar');
+      const elT = mediaPage.querySelector('#islandMediaElapsed');
+      const totT = mediaPage.querySelector('#islandMediaTotal');
+      const label2 = document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+      const fmt = (s) => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+      if (bar && label2) {
+        const elapsed = Math.max(0,(Date.now()-lyricStartAt)/1000);
+        const timed2 = lyricLines.filter((l)=>l.at>=0);
+        const total = timed2.length ? timed2[timed2.length-1].at : 0;
+        bar.parentElement.classList.toggle('is-indeterminate', !total);
+        bar.style.width = total ? Math.min(100,(elapsed/total)*100).toFixed(1)+'%' : '';
+        if (elT) elT.textContent = fmt(elapsed);
+        if (totT) totT.textContent = total ? fmt(total) : '--:--';
+      } else if (bar) { bar.style.width='0%'; bar.parentElement.classList.remove('is-indeterminate');
+        if (elT) elT.textContent='0:00'; if (totT) totT.textContent='--:--'; }
+    } catch {}
     // real peak -> bars (amplitude, not fake animation)
     try {
       const peak = Number(await window.dockAPI?.getAudioPeak?.()) || 0;
@@ -8141,7 +8175,7 @@ document.querySelector('#weatherConfigBtn')?.addEventListener('click', () => {
 });
 document.querySelector('#showWeatherToggle')?.addEventListener('change', (event) => {
   settings.showWeather = event.currentTarget.checked;
-  const cfg = document.querySelector('#weatherConfig');
+  const cfg = document.querySelector('#weatherConfig') || __stubEl();
   if (cfg) cfg.hidden = !settings.showWeather;
   persistPreferences();
   syncWeatherTimer();
@@ -8163,11 +8197,11 @@ document.querySelector('#weatherUnitSelect')?.addEventListener('change', (event)
   paintWeatherUI(readCachedWeather());
 });
 document.querySelector('#weatherFetchNowBtn')?.addEventListener('click', () => {
-  const input = document.querySelector('#weatherCityInput');
+  const input = document.querySelector('#weatherCityInput') || __stubEl();
   if (input) settings.weatherCity = boundedString(input.value || '', 48);
   if (!settings.weatherCity) { showToast('请先输入城市名称（如 上海 / Beijing）'); input?.focus(); return; }
   settings.showWeather = true;
-  const tg = document.querySelector('#showWeatherToggle');
+  const tg = document.querySelector('#showWeatherToggle') || __stubEl();
   if (tg) tg.checked = true;
   persistPreferences();
   void refreshWeather({ force: true, silent: false });

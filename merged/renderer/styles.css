@@ -2211,3 +2211,44 @@ body.topbar-window .top-status-bar.fx-force .island-sakura i{animation-play-stat
 /* v47 fix2: petals above page layer (was buried under island pages) */
 body.topbar-window .top-status-bar>.island-sakura{z-index:2}
 body.topbar-window .top-status-bar.fx-force .island-sakura i{animation-duration:var(--dur)!important}
+
+/* ===== v48 user实测: 藏顶找不回 / 霓虹默认 / 进度栏 / 切页过渡 ===== */
+/* Tucked: NEVER fully gone. 10px neon line stays visible at top edge,
+   window keeps a 48px hit strip; hover top edge slides mini pill out. */
+body.topbar-window .top-status-bar.is-mini.is-tucked{
+  top:0;width:200px;height:34px;overflow:visible;cursor:pointer;
+  transform:translateY(calc(-100% + 10px));
+  border-radius:0 0 16px 16px;
+  background:linear-gradient(90deg,rgba(255,80,190,.95),rgba(140,90,255,.95),rgba(0,240,255,.95))!important;
+  box-shadow:0 2px 14px rgba(255,80,190,.55),0 2px 22px rgba(0,240,255,.45)!important}
+body.topbar-window .top-status-bar.is-mini.is-tucked .island-mini-live{opacity:0}
+body.topbar-window .top-status-bar.is-mini.is-tucked::after{
+  content:""!important;display:block!important;position:absolute;left:-26px;right:-26px;top:100%;
+  height:22px;background:transparent;pointer-events:auto}
+body.topbar-window .top-status-bar.is-mini.is-tucked:hover{
+  transform:translateY(calc(-100% + 16px))}
+/* progress bars */
+.island-progress-wrap{display:flex;flex-direction:column;gap:5px;width:min(320px,86%);margin:2px auto 0}
+.island-progress{height:5px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+.island-progress i{display:block;height:100%;width:0;border-radius:99px;
+  background:linear-gradient(90deg,#ff50be,#8c5aff,#00f0ff);
+  box-shadow:0 0 8px rgba(255,80,190,.65);transition:width .45s cubic-bezier(.22,1,.36,1)}
+.island-progress.is-quota i{background:linear-gradient(90deg,#30d158,#64d2ff);box-shadow:0 0 8px rgba(48,209,88,.55)}
+.island-progress.is-media{width:100%;margin-top:8px}
+.island-progress.is-media.is-indeterminate i{width:38%!important;animation:mediaIndet 1.4s ease-in-out infinite}
+@keyframes mediaIndet{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+.island-media-time{display:flex;justify-content:space-between;font-size:10.5px;color:rgba(255,255,255,.5);
+  font-variant-numeric:tabular-nums;margin-top:3px}
+.island-progress.is-pomo{width:min(280px,84%);margin:8px auto 2px}
+body.topbar-window .top-status-bar.is-mini .island-progress-wrap{display:none!important}
+/* directional page transition */
+body.topbar-window .top-status-bar.page-enter[data-page-dir="next"] .island-page:not([hidden]){
+  animation:pageSlideNext .34s cubic-bezier(.22,1.12,.36,1)}
+body.topbar-window .top-status-bar.page-enter[data-page-dir="prev"] .island-page:not([hidden]){
+  animation:pageSlidePrev .34s cubic-bezier(.22,1.12,.36,1)}
+@keyframes pageSlideNext{from{opacity:0;transform:translateX(26px) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+@keyframes pageSlidePrev{from{opacity:0;transform:translateX(-26px) scale(.985);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
+.island-subtab button{transition:background .22s ease,color .22s ease,transform .22s cubic-bezier(.34,1.4,.4,1)}
+@media (prefers-reduced-motion:reduce){
+  body.topbar-window .top-status-bar.page-enter .island-page:not([hidden]){animation:none!important}
+  .island-progress i{transition:none}.island-progress.is-media.is-indeterminate i{animation:none}}
