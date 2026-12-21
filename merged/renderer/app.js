@@ -6275,7 +6275,8 @@ async function openStatusFlyout(targetEl, topBarHeightPx) {
   closeAllStatusFlyouts({ restoreWindow: false });
   statusFlyoutOpenedAt = performance.now();
   if (isTopBarWindow) {
-    await window.dockAPI?.setTopBarHeight?.(topBarHeightPx);
+    // Island window size is owned by syncIslandWindowSize; setting height
+    // here desynced its cache and clipped calendar bottom (v43).
   } else {
     closeWindowPopover();
     closeFolderStack({ restoreHeight: false });
@@ -7082,7 +7083,7 @@ if (isTopBarWindow) {
       w = 508; // 452 island + 28px transparent margin each side for shadow fade
       let fallback = 252;
       try { fallback = PAGE_HEIGHT[islandEl.dataset.page] || PAGE_HEIGHT.home; } catch {}
-      h = ['calendar','weather','countdown','life'].includes(islandEl.dataset.page) ? 434 : Math.min(560, Math.max(120, islandEl.scrollHeight ? islandEl.scrollHeight + 34 : fallback)); // day group: island size fixed, only inner content moves
+      h = ['calendar','weather','countdown','life'].includes(islandEl.dataset.page) ? 484 : Math.min(560, Math.max(120, islandEl.scrollHeight ? islandEl.scrollHeight + 34 : fallback)); // day group: island size fixed, only inner content moves
     }
     const key = `${w}x${h}`;
     if (key === lastIslandSize) return; // no IPC spam / resize-observer loop
@@ -7135,14 +7136,14 @@ if (isTopBarWindow) {
   // Single shrink path: page reset must NOT wake the island (that re-expanded it 9s later).
   const shrinkIsland = (force = false) => {
     if (new URLSearchParams(location.search).get('demo')) return; // screenshots stay put
-    if (!force && !islandEl?.classList.contains('is-mini') && (islandEl?.matches(':hover') || Date.now() < islandInteractUntil)) {
-      clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, 4000); return;
+    if (!force && !islandEl?.classList.contains('is-mini') && islandEl?.matches(':hover')) {
+      clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, 1000); return;
     }
     const ae = document.activeElement;
     if (islandEl?.contains(ae) && /INPUT|TEXTAREA|SELECT/.test(ae.tagName)) {
       // Defer only while actually typing; a forgotten focused input used to
       // keep the island expanded forever and it never tucked away.
-      if (Date.now() - islandLastInputAt < 30000) { islandWake(true); return; }
+      if (Date.now() - islandLastInputAt < 2000) { clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, 500); return; }
       ae.blur?.();
     }
     if (typeof islandCurrentPage !== 'undefined' && islandCurrentPage !== 'home') void showIslandPage('home', { wake: false });
@@ -7209,15 +7210,14 @@ if (isTopBarWindow) {
   // Completion alerts (pomodoro) must be visible even when tucked away.
   window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus', { noToggle: true }); };
   window.__shrinkIsland = () => { shrinkIsland(true); scheduleTuck(0); }; // force: screenshot must not capture the island while cursor hovers it
-  islandEl?.addEventListener('pointerdown', () => islandHold(8000), true);
-  islandEl?.addEventListener('wheel', () => islandHold(6000), {passive:true,capture:true});
-  islandEl?.addEventListener('scroll', () => islandHold(6000), true);
+  islandEl?.addEventListener('pointerdown', () => islandHold(800), true);
+  islandEl?.addEventListener('wheel', () => islandHold(800), {passive:true,capture:true});
+  islandEl?.addEventListener('scroll', () => islandHold(800), true);
   islandEl?.addEventListener('pointerleave', () => {
     clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer);
-    if (islandEl.classList.contains('is-mini')) { scheduleTuck(1800); return; }
-    // Control page: clicking lower half / scrolling must not shrink mid-use.
-    const wait = Math.max(900, islandInteractUntil - Date.now());
-    islandIdleTimer = setTimeout(() => shrinkIsland(), Math.min(wait, 15000));
+    if (islandEl.classList.contains('is-mini')) { scheduleTuck(1200); return; }
+    islandInteractUntil = 0; // user: mouse leave -> shrink within 0.3-0.5s (v43)
+    islandIdleTimer = setTimeout(() => shrinkIsland(), 400);
   });
   islandWake();
 
@@ -7535,24 +7535,13 @@ if (isTopBarWindow) {
       if (now - miniWheelAt < 300 || Math.abs(miniWheelAcc) < 24) return; // trackpads fire many tiny deltas
       miniWheelAt = now; const dir = miniWheelAcc > 0 ? 1 : -1; miniWheelAcc = 0; cycleMini(dir); return;
     }
-    if (Date.now() - islandWheelAt < 320) return; // throttle before layout scans
-    if (e.target.closest('.island-items,input,textarea,select')) return;
-    // Don't hijack wheel over scrollable lists (tray/mixer/notes/clipboard).
+    // v43 user: wheel must NOT scroll/cycle the big island page; only the
+    // inner small page (scrollable list) scrolls. Elsewhere swallow it.
     for (let n = e.target; n && n !== islandEl; n = n.parentElement) {
-      if (n.scrollHeight > n.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) {
-        const dy = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-        if ((dy > 0 && n.scrollTop + n.clientHeight < n.scrollHeight - 2) || (dy < 0 && n.scrollTop > 2)) return;
-        break;
-      }
+      if (n.scrollHeight > n.clientHeight + 4 && /(auto|scroll)/.test(getComputedStyle(n).overflowY)) return; // inner list: native scroll
     }
-    islandWheelAt = Date.now();
-    const order = NAV.map(n => n[0]);
-    const idx = order.indexOf(groupOfPage(islandCurrentPage));
-    const wdelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (!wdelta) return;
-    const next = order[(idx + (wdelta > 0 ? 1 : -1) + order.length) % order.length];
-    void showIslandPage(next);
-  }, { passive: true });
+    e.preventDefault();
+  }, { passive: false });
   // Day progress in mini pill (Lume compact widget)
   const paintDayProgress = () => {
     const n = new Date(); const p = (n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds()) / 86400;
@@ -7577,7 +7566,7 @@ if (isTopBarWindow) {
     clip: [['clip','剪贴板'],['shelf','文件架']],
   };
   const groupOfPage = (name) => Object.keys(PAGE_GROUPS).find(g => PAGE_GROUPS[g].some(([n]) => n === name)) || name;
-  const lastSubOfGroup = { day: 'calendar', tasks: 'todo', control: 'volume' };
+  const lastSubOfGroup = { day: 'calendar', tasks: 'todo', control: 'volume', clip: 'clip' };
   const islandSubtab = document.createElement('div');
   islandSubtab.className = 'island-subtab'; islandSubtab.hidden = true;
   islandSubtab.setAttribute('role', 'tablist'); islandSubtab.setAttribute('aria-label', '子分页');
@@ -7671,10 +7660,10 @@ if (isTopBarWindow) {
   islandGear.addEventListener('click', () => void window.dockAPI?.openSettings?.());
   islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:196, life:400, muse:282, calendar:400, weather:400, media:282, todo:388, countdown:400, clip:368, shelf:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
+  const PAGE_HEIGHT = { home:196, life:450, muse:282, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
   async function showIslandPage(name, opts = {}) {
-    if (PAGE_GROUPS[name]) name = lastSubOfGroup[name] || PAGE_GROUPS[name][0][0];
+    if (PAGE_GROUPS[name] && !(opts.noToggle && islandPages[name])) name = lastSubOfGroup[name] || PAGE_GROUPS[name][0][0]; // clip is both group+page: subtab click must reach clip page, not bounce to shelf (v43)
     if (!islandPages[name]) name = 'home'; // settings/unknown must never blank the island
     const seq = ++islandPageSeq;
     if (opts.wake !== false) islandWake();
