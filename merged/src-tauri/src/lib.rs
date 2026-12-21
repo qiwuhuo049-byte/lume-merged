@@ -1,4 +1,5 @@
 mod context_menu;
+mod island_api;
 mod folder_stack;
 mod state;
 mod win_apps;
@@ -2430,6 +2431,7 @@ pub fn run() {
                 return Ok(());
             }
 
+            island_api::spawn(handle.clone(), app_data_dir(&handle)); // v52 local push API 127.0.0.1:17321
             // Build native Windows system tray menu with quick dock & display controls
             let show_item = MenuItem::with_id(&handle, "tray:show", "打开 Lume Merged", true, None::<&str>)?;
             let sep1 = PredefinedMenuItem::separator(&handle)?;
