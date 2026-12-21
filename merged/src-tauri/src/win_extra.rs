@@ -161,13 +161,23 @@ pub fn read_extra_file(app_data_dir: &std::path::Path) -> ExtraDataFile {
         .unwrap_or_default()
 }
 
+fn read_tail(path: &str, max: u64) -> Option<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut f = std::fs::File::open(path).ok()?;
+    let len = f.metadata().ok()?.len();
+    if len > max { f.seek(SeekFrom::Start(len - max)).ok()?; }
+    let mut buf = Vec::new();
+    f.read_to_end(&mut buf).ok()?;
+    Some(String::from_utf8_lossy(&buf).into_owned())
+}
+
 fn read_dorm() -> (Option<f64>, String) {
     // Existing dorm-electricity script log on the user's PC (daily 21:00).
     for cand in [
         "D:\\QQ聊天记录\\dianfei_auto.log",
         "D:\\dianfei_auto.log",
     ] {
-        if let Ok(content) = std::fs::read_to_string(cand) {
+        if let Some(content) = read_tail(cand, 8192) {
             if let Some((v, stamp)) = parse_dorm_log(&content) {
                 return (Some((v * 100.0).round() / 100.0), stamp);
             }
@@ -184,7 +194,8 @@ fn bluetooth_batteries_cached() -> Vec<BtDevice> {
     // concurrent callers queue on it instead of spawning many powershell.exe.
     let Ok(mut guard) = BT_CACHE.lock() else { return Vec::new() };
     if let Some((at, ref devices)) = *guard {
-        if at.elapsed() < std::time::Duration::from_secs(300) {
+        let ttl = if devices.is_empty() { 30 } else { 300 }; // failure/no-device retries sooner
+        if at.elapsed() < std::time::Duration::from_secs(ttl) {
             return devices.clone();
         }
     }
