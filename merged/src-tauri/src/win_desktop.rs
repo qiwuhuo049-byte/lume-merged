@@ -180,6 +180,8 @@ pub struct WeatherSnapshot {
     pub condition_en: String,
     pub icon: String,
     pub updated_at: String,
+    pub briefing: String,
+    pub precip_prob_max: u8,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
 }
@@ -275,6 +277,47 @@ pub fn parse_open_meteo_forecast(
         .filter(|x| x.is_finite())
         .unwrap_or(temp);
     let (cond_zh, cond_en, icon) = wmo_weather_info(code);
+    // One-line briefing (NewClass-style advice rules, reimplemented).
+    let precip_max = daily
+        .and_then(|d| d.get("precipitation_probability_max"))
+        .and_then(|a| a.as_array()).and_then(|a| a.first())
+        .and_then(|x| x.as_f64()).unwrap_or(0.0).clamp(0.0, 100.0).round() as u8;
+    let secs: i64 = updated_at.parse().unwrap_or(0);
+    let cst_hour = ((secs + 8 * 3600).rem_euclid(86400)) / 3600;
+    let tomorrow = cst_hour >= 18;
+    let (b_min, b_max, b_code) = if tomorrow {
+        let g = |k: &str| daily.and_then(|d| d.get(k)).and_then(|a| a.as_array())
+            .and_then(|a| a.get(1)).and_then(|x| x.as_f64());
+        (g("temperature_2m_min").unwrap_or(tmin), g("temperature_2m_max").unwrap_or(tmax),
+         g("weather_code").map(|c| c as u16).unwrap_or(code))
+    } else { (tmin, tmax, code) };
+    let b_cond = wmo_weather_info(b_code).0;
+    // first future hour with precip prob >=50%
+    let mut rain_at: Option<i64> = None;
+    if let Some(hourly) = v.get("hourly") {
+        let times = hourly.get("time").and_then(|a| a.as_array());
+        let probs = hourly.get("precipitation_probability").and_then(|a| a.as_array());
+        if let (Some(times), Some(probs)) = (times, probs) {
+            for (i, p) in probs.iter().enumerate() {
+                if p.as_f64().unwrap_or(0.0) >= 50.0 {
+                    if let Some(h) = times.get(i).and_then(|t| t.as_str())
+                        .and_then(|t| t.get(11..13)).and_then(|h| h.parse::<i64>().ok()) {
+                        if tomorrow || h > cst_hour { rain_at = Some(h); break; }
+                    }
+                }
+            }
+        }
+    }
+    let advice = if matches!(b_code, 95 | 96 | 99) { "留意雷雨" }
+        else if matches!(b_code, 56 | 57 | 66 | 67 | 71 | 73 | 75 | 77 | 85 | 86) { "注意防滑保暖" }
+        else if matches!(b_code, 45 | 48) { "有雾提前出门" }
+        else if matches!(b_code, 51 | 53 | 55 | 61 | 63 | 65 | 80 | 81 | 82) || precip_max >= 50 { "记得带伞" }
+        else if b_max >= 30.0 { "注意防晒补水" }
+        else if b_min <= 10.0 { "出门多穿一层" }
+        else { "留意天气变化" };
+    let rain_note = rain_at.map(|h| format!(" · {h}点后有雨")).unwrap_or_default();
+    let briefing = format!("{}{} {}°–{}° · {}{}", if tomorrow { "明日" } else { "" },
+        b_cond, b_min.round() as i32, b_max.round() as i32, advice, rain_note);
     Some(WeatherSnapshot {
         ok: true,
         city: city.trim().to_string(),
@@ -289,6 +332,8 @@ pub fn parse_open_meteo_forecast(
         condition_en: cond_en.into(),
         icon: icon.into(),
         updated_at: updated_at.to_string(),
+        briefing,
+        precip_prob_max: precip_max,
         message: None,
     })
 }
@@ -2427,6 +2472,8 @@ mod platform {
             condition_en: String::new(),
             icon: "⛅".into(),
             updated_at: String::new(),
+            briefing: String::new(),
+            precip_prob_max: 0,
             message: Some(msg.to_string()),
         }
     }
@@ -2496,7 +2543,7 @@ mod platform {
             }
         };
         let forecast_path = format!(
-            "/v1/forecast?latitude={lat:.4}&longitude={lon:.4}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1"
+            "/v1/forecast?latitude={lat:.4}&longitude={lon:.4}&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m&hourly=precipitation_probability&daily=temperature_2m_max,temperature_2m_min,weather_code,precipitation_probability_max&timezone=auto&forecast_days=2"
         );
         let Some(body) = winhttp_https_get_json("api.open-meteo.com", &forecast_path, 32 * 1024)
         else {
@@ -2738,6 +2785,8 @@ pub fn fetch_weather(city: &str) -> WeatherSnapshot {
         condition_en: String::new(),
         icon: "⛅".into(),
         updated_at: String::new(),
+        briefing: String::new(),
+        precip_prob_max: 0,
         message: Some("实时天气仅支持 Windows 桌面端按需查询".into()),
     }
 }

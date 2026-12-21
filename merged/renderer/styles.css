@@ -1972,3 +1972,4 @@ body.topbar-window .top-status-bar[data-shape="squircle"]{border-radius:28px}
 body.topbar-window .top-status-bar[data-shape="squircle"].is-mini{border-radius:19px}
 body.topbar-window .top-status-bar[data-shape="notch"]{border-radius:0 0 28px 28px}
 body.topbar-window .top-status-bar[data-shape="notch"].is-mini{border-radius:0 0 19px 19px}
+.weather-briefing{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(64,224,208,.10);color:#ccfbf1;font-size:13px;text-align:center}

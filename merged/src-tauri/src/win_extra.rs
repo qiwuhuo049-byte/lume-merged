@@ -53,6 +53,10 @@ pub struct ExtraData {
     pub bluetooth: Vec<BtDevice>,
     pub dorm_kwh: Option<f64>,
     pub dorm_updated: String,
+    pub dorm_est_days: Option<f64>,
+    pub dorm_daily_kwh: Option<f64>,
+    pub dorm_stale: bool,
+    pub dorm_trend: Vec<f64>,
     pub quota: Option<QuotaInfo>,
     pub muse: Option<MuseInfo>,
     pub phone_battery: Option<u8>,
@@ -171,19 +175,65 @@ fn read_tail(path: &str, max: u64) -> Option<String> {
     Some(String::from_utf8_lossy(&buf).into_owned())
 }
 
-fn read_dorm() -> (Option<f64>, String) {
+pub struct DormInfo { pub kwh: Option<f64>, pub updated: String, pub est_days: Option<f64>, pub daily: Option<f64>, pub stale: bool, pub trend: Vec<f64> }
+
+/// Estimate daily usage from log history (NewClass MIT logic, reimplemented):
+/// merge equal readings into segments; only drops within last 7d, gaps <=48h,
+/// recharges excluded; need >=3 distinct drop dates spanning >=3d else no estimate.
+pub fn dorm_trend_estimate(content: &str, now_days: f64) -> DormInfo {
+    let mut readings: Vec<(f64, f64, String)> = Vec::new(); // (days, value, stamp)
+    for line in content.lines() {
+        let Some(idx) = line.find("dianfei=") else { continue };
+        let num: String = line[idx + 8..].chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+        let Ok(v) = num.parse::<f64>() else { continue };
+        if !(v > 0.0 && v < 100_000.0) { continue; }
+        let stamp: String = line.chars().take(19).collect();
+        let Some(d) = parse_date_days(stamp.get(0..10).unwrap_or("")) else { continue };
+        let secs: f64 = stamp.get(11..19).and_then(|t| {
+            let mut p = t.split(':');
+            Some(p.next()?.parse::<f64>().ok()? * 3600.0 + p.next()?.parse::<f64>().ok()? * 60.0 + p.next().unwrap_or("0").parse::<f64>().unwrap_or(0.0))
+        }).unwrap_or(0.0);
+        readings.push((d as f64 + secs / 86400.0, v, stamp.trim().to_string()));
+    }
+    let Some((last_t, last_v, last_stamp)) = readings.last().cloned() else {
+        return DormInfo { kwh: None, updated: String::new(), est_days: None, daily: None, stale: false, trend: vec![] };
+    };
+    // merge equal values into segments (first_seen, last_seen, value)
+    let mut segs: Vec<(f64, f64, f64)> = Vec::new();
+    for (t, v, _) in &readings {
+        if let Some(s) = segs.last_mut() { if (s.2 - v).abs() < 0.005 { s.1 = *t; continue; } }
+        segs.push((*t, *t, *v));
+    }
+    let stale = now_days - segs.last().map(|s| s.0).unwrap_or(last_t) > 1.5; // unchanged >36h
+    let trend: Vec<f64> = segs.iter().rev().take(14).map(|s| (s.2 * 10.0).round() / 10.0).collect::<Vec<_>>().into_iter().rev().collect();
+    let (mut drop_sum, mut span_sum, mut drop_dates) = (0.0f64, 0.0f64, std::collections::HashSet::new());
+    for w in segs.windows(2) {
+        let (t0, _, v0) = w[0]; let (t1, _, v1) = w[1];
+        if t1 < last_t - 7.0 { continue; }
+        let gap = t1 - t0;
+        if gap <= 0.0 || gap > 2.0 || v1 >= v0 { continue; } // >48h break / recharge
+        drop_sum += v0 - v1; span_sum += gap; drop_dates.insert(t1.floor() as i64);
+    }
+    let span_ok = segs.last().map(|s| s.0).unwrap_or(0.0) - segs.first().map(|s| s.0).unwrap_or(0.0) >= 3.0;
+    let (daily, est) = if drop_dates.len() >= 3 && span_ok && span_sum > 0.0 && drop_sum > 0.0 {
+        let d = drop_sum / span_sum; (Some((d * 100.0).round() / 100.0), Some((last_v / d * 10.0).round() / 10.0))
+    } else { (None, None) };
+    DormInfo { kwh: Some((last_v * 100.0).round() / 100.0), updated: last_stamp, est_days: est, daily, stale, trend }
+}
+
+fn read_dorm() -> DormInfo {
     // Existing dorm-electricity script log on the user's PC (daily 21:00).
     for cand in [
         "D:\\QQ聊天记录\\dianfei_auto.log",
         "D:\\dianfei_auto.log",
     ] {
-        if let Some(content) = read_tail(cand, 8192) {
-            if let Some((v, stamp)) = parse_dorm_log(&content) {
-                return (Some((v * 100.0).round() / 100.0), stamp);
-            }
+        if let Some(content) = read_tail(cand, 65536) {
+            let now = today_days() as f64 + 0.5;
+            let info = dorm_trend_estimate(&content, now);
+            if info.kwh.is_some() { return info; }
         }
     }
-    (None, String::new())
+    DormInfo { kwh: None, updated: String::new(), est_days: None, daily: None, stale: false, trend: vec![] }
 }
 
 static BT_CACHE: std::sync::Mutex<Option<(std::time::Instant, Vec<BtDevice>)>> =
@@ -297,8 +347,8 @@ pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
         read_extra_file(app_data_dir)
     }))
     .unwrap_or_default();
-    let (dorm_kwh, dorm_updated) =
-        std::panic::catch_unwind(read_dorm).unwrap_or((None, String::new()));
+    let dorm = std::panic::catch_unwind(read_dorm)
+        .unwrap_or(DormInfo { kwh: None, updated: String::new(), est_days: None, daily: None, stale: false, trend: vec![] });
     let today = today_days();
     let mut exams = file.exams;
     for e in &mut exams {
@@ -307,8 +357,12 @@ pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
     exams.sort_by_key(|e| e.days_left.unwrap_or(i64::MAX));
     ExtraData {
         bluetooth: bluetooth_batteries_cached(),
-        dorm_kwh,
-        dorm_updated,
+        dorm_kwh: dorm.kwh,
+        dorm_updated: dorm.updated,
+        dorm_est_days: dorm.est_days,
+        dorm_daily_kwh: dorm.daily,
+        dorm_stale: dorm.stale,
+        dorm_trend: dorm.trend,
         quota: file.quota,
         muse: file.muse,
         phone_battery: file.phone_battery,

@@ -986,6 +986,8 @@ async fn cmd_fetch_weather(city: String) -> win_desktop::WeatherSnapshot {
             condition_en: String::new(),
             icon: "⛅".into(),
             updated_at: String::new(),
+            briefing: String::new(),
+            precip_prob_max: 0,
             message: Some("实时天气查询异常".into()),
         })
 }

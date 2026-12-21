@@ -7099,7 +7099,7 @@ if (isTopBarWindow) {
   const islandEl = document.querySelector('#topStatusBar');
   // Window hugs the island so its transparent area never blocks clicks
   // on the app underneath (it used to be a fixed ~860px-wide strip).
-  const MINI_WIDTH = { time: 104, copied: 128, volume: 168, weather: 172, quota: 216, muse: 224, media: 248 };
+  const MINI_WIDTH = { time: 104, copied: 128, volume: 168, dorm: 230, weather: 172, quota: 216, muse: 224, media: 248 };
   let islandSizeTimer = null;
   let lastIslandSize = '';
   const syncIslandWindowSize = () => {
@@ -7445,6 +7445,7 @@ if (isTopBarWindow) {
     if (Date.now() < miniVolumeUntil) return 'volume'; // volume HUD wins briefly
     if (islandEl.classList.contains('has-muse-unread')) return 'muse';
     if (miniMediaTitle() && window.lumeMediaPlaying) return 'media';
+    if (islandEl.classList.contains('has-dorm-low')) return 'dorm';
     if (Date.now() < miniCopiedUntil) return 'copied';
     return 'time';
   };
@@ -7458,6 +7459,7 @@ if (isTopBarWindow) {
       case 'muse': return ['M', document.querySelector('#islandMuseStatus')?.textContent?.trim() || '暂无新消息', false];
       case 'copied': return ['✓', '已复制', false];
       case 'volume': return ['🔊', miniVolumeText, false];
+      case 'dorm': return ['⚠', document.querySelector('#extraDormChip')?.textContent?.trim() || '宿舍电量低', false];
       default: return ['', time, false];
     }
   };
@@ -7889,7 +7891,8 @@ if (isTopBarWindow) {
       // Keep demo placeholders from being overwritten by data polling.
       setInterval(() => {
         show('#tbQuotaChip', 'Miku 额度 68% · 示例');
-        show('#extraDormChip', '宿舍电 154.8度 · 示例');
+        show('#extraDormChip', '宿舍电 154.8度 · 约25天 · 示例');
+        show('#weatherBriefChip', '多云 3°–11° · 出门多穿一层 · 示例');
         if (islandDemo === 'media') {
           show('#tbMediaChip');
           const t = document.querySelector('#tbMediaTitle');
@@ -8038,6 +8041,11 @@ function paintWeatherUI(snap = null) {
         : `${city} · 点击获取实时天气`;
     }
   }
+  const briefEl = document.querySelector('#weatherBriefing');
+  const briefChip = document.querySelector('#weatherBriefChip');
+  const briefText = matched?.briefing || '';
+  if (briefEl) { briefEl.hidden = !briefText; briefEl.textContent = briefText; }
+  if (briefChip) { briefChip.hidden = !(visible && briefText); briefChip.textContent = briefText; briefChip.title = '天气简报（Open-Meteo）'; }
   const pop = document.querySelector('#weatherPopover');
   if (!pop) return;
   const titleEl = document.querySelector('#weatherCityTitle');

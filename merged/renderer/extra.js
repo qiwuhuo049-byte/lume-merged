@@ -32,10 +32,12 @@
       .join(' · ');
     chip('#extraBtChip', bt ? `🎧 ${bt}` : '', '蓝牙外设电量（鼠标/键盘/耳机切蓝牙后显示）');
     chip('#extraDormChip',
-      d.dormKwh != null ? `${d.dormKwh < 10 ? '⚠ ' : ''}宿舍电 ${Number(d.dormKwh).toFixed(1)}度` : '',
-      d.dormUpdated ? `宿舍剩余电量，更新于 ${d.dormUpdated}` : '宿舍剩余电量');
+      d.dormKwh != null ? `${d.dormKwh < 10 ? '⚠ ' : ''}宿舍电 ${Number(d.dormKwh).toFixed(1)}度${d.dormEstDays != null ? ` · 约${Math.round(d.dormEstDays)}天` : ' · 趋势积累中'}${d.dormStale ? ' · 读数可能延迟' : ''}` : '',
+      `宿舍剩余电量${d.dormDailyKwh != null ? `，日均约${d.dormDailyKwh}度` : ''}${Array.isArray(d.dormTrend) && d.dormTrend.length > 1 ? `，近段趋势 ${d.dormTrend.join('→')}` : ''}${d.dormUpdated ? `，更新于 ${d.dormUpdated}` : ''}`);
     const dormEl = $('#extraDormChip');
     if (dormEl) dormEl.classList.toggle('is-low', d.dormKwh != null && d.dormKwh < 10);
+    document.querySelector('#topStatusBar')?.classList.toggle('has-dorm-low',
+      d.dormKwh != null && (d.dormKwh < 10 || (d.dormEstDays != null && d.dormEstDays <= 2)));
     if (d.dormKwh != null && d.dormKwh < 10) { // below 10度: alert once per day
       const today = new Date().toDateString();
       if (localStorage.getItem('lume-dorm-low-alert') !== today) {
