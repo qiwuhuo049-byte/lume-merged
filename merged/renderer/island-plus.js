@@ -524,7 +524,7 @@
   // demo states for cloud screenshots (default-on features, labelled 示例)
   if (demo === 'peek') setTimeout(() => {
     window.__islandPeek('↓', '正在下载 金融学复习.zip（示例）', '68%', { ms: 20000, progress: 68, force: true });
-    setTimeout(() => showSat('♪', '示例歌曲', null), 500);
+    setTimeout(() => showSat('♪', '示例歌曲', null), 6000);
   }, 2300);
   if (demo === 'command') setTimeout(() => { openCmd();
     const input = cmd.querySelector('#islandCmdInput');
