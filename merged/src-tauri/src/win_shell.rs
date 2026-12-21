@@ -252,6 +252,24 @@ mod platform {
         }
     }
 
+    pub fn open_muse_app() -> BasicResult {
+        use std::os::windows::process::CommandExt;
+        // Find Muse in Start menu apps (MSIX/desktop), launch via AppsFolder.
+        let script = "Get-StartApps | Where-Object { $_.Name -match '^Muse$|Muse' } | Select-Object -First 1 -ExpandProperty AppID";
+        if let Ok(out) = Command::new("powershell.exe")
+            .args(["-NoProfile", "-NonInteractive", "-Command", script])
+            .creation_flags(0x0800_0000).output() {
+            let app_id = String::from_utf8_lossy(&out.stdout).trim().to_string();
+            if !app_id.is_empty() && app_id.len() <= 2048 {
+                return open_target(&format!("apps-folder:{app_id}"));
+            }
+        }
+        // Protocol handler registered by the Muse Windows app.
+        let r = open_target("muse://");
+        if r.ok { return r; }
+        BasicResult { ok: false, message: Some("未找到 Muse Windows 应用".into()), count: None, canceled: None }
+    }
+
     pub fn open_target(target: &str) -> BasicResult {
         let _com = ComStaGuard::enter();
         let trimmed = target.trim();
@@ -1040,11 +1058,15 @@ mod platform {
 #[cfg(windows)]
 pub use platform::{
     adjust_system_volume, control_media, desktop_integration_enabled, empty_recycle_bin_confirmed,
-    get_battery, open_recycle_bin, open_target, open_target_with, query_media_state,
+    get_battery, open_muse_app, open_recycle_bin, open_target, open_target_with, query_media_state,
     cleanup_pre_rename_entries, query_recycle_bin, reveal_target, set_desktop_integration,
     set_login_item, trash_files,
 };
 
+#[cfg(not(windows))]
+pub fn open_muse_app() -> BasicResult {
+    BasicResult { ok: false, message: Some("仅支持 Windows".into()), count: None, canceled: None }
+}
 #[cfg(not(windows))]
 pub fn open_target(_target: &str) -> BasicResult {
     BasicResult { ok: false, message: Some("仅支持 Windows".into()), count: None, canceled: None }
