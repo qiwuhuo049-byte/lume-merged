@@ -2038,3 +2038,28 @@ body.topbar-window .top-status-bar[data-page="life"] .island-page{
   height:318px;max-height:318px;overflow-y:auto;scrollbar-width:none}
 body.topbar-window .top-status-bar .cal-cell{height:32px}
 body.topbar-window .top-status-bar .cal-grid{gap:2px}
+
+/* ===== v44 user怒: 圆角裁字全改 + 岛内设置 + 外设页 =====
+   Island radius 28px + overflow:hidden was eating first/last chars on
+   flyout footers (番茄钟“离线”离, 托盘/性能小字). Give every page a
+   generous safe inset and let footers wrap inside it. */
+body.topbar-window .top-status-bar{padding:14px 22px 12px}
+body.topbar-window .top-status-bar .island-page{padding:8px 14px 14px;box-sizing:border-box}
+body.topbar-window .top-status-bar .island-home{padding:2px 10px 0;box-sizing:border-box}
+body.topbar-window .top-status-bar .flyout-header,
+body.topbar-window .top-status-bar .flyout-footer{padding:4px 8px;box-sizing:border-box;flex-wrap:wrap;gap:6px}
+body.topbar-window .top-status-bar .flyout-footer .flyout-meta{min-width:0;overflow:visible;white-space:normal;line-height:1.5}
+body.topbar-window .top-status-bar .island-nav{padding-inline:10px;box-sizing:border-box}
+body.topbar-window .top-status-bar .island-subtab{margin-inline:8px}
+.island-settings{display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.island-set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);border-radius:14px;
+  padding:10px 14px;font-size:13px;color:#fff;box-sizing:border-box}
+.island-set-row select,.island-set-row input[type="text"]{background:rgba(255,255,255,.10);
+  border:1px solid rgba(255,255,255,.14);border-radius:10px;color:#fff;padding:6px 10px;font-size:13px;outline:none}
+.island-set-row select option{color:#111}
+.island-set-inline{display:flex;gap:6px;align-items:center}
+.island-set-inline input{width:110px}
+.island-set-row button{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);
+  color:#fff;border-radius:10px;padding:6px 12px;font-size:12.5px;cursor:pointer}
+.island-set-row small{color:rgba(255,255,255,.55)}
