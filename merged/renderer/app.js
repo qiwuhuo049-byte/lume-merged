@@ -7212,7 +7212,8 @@ if (isTopBarWindow) {
   });
   // Completion alerts (pomodoro) must be visible even when tucked away.
   window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus', { noToggle: true }); };
-  window.__shrinkIsland = () => { shrinkIsland(true); scheduleTuck(0); }; // force: screenshot must not capture the island while cursor hovers it
+  window.__shrinkIsland = () => { shrinkIsland(true); scheduleTuck(0); };
+  window.__islandHold = islandHold; window.__islandWake = islandWake; // v46 fx gestures // force: screenshot must not capture the island while cursor hovers it
   islandEl?.addEventListener('pointerdown', () => islandHold(900), true);
   islandEl?.addEventListener('wheel', () => islandHold(800), {passive:true,capture:true});
   islandEl?.addEventListener('scroll', () => islandHold(800), true);
