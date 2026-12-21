@@ -7709,15 +7709,15 @@ if (isTopBarWindow) {
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
-      for (const k of ['todo','countdown','clip','shelf','muse','life']) if (islandPages[k]) islandPages[k].hidden = true;
+      for (const k of ['todo','countdown','clip','shelf','muse','life','devices','settings']) if (islandPages[k]) islandPages[k].hidden = true;
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
     islandHome.hidden = true;
-    if (['todo','countdown','clip','shelf','muse','life'].includes(name)) {
+    if (['todo','countdown','clip','shelf','muse','life','devices','settings'].includes(name)) {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true;
-      for (const k of ['todo','countdown','clip','shelf','muse','life']) islandPages[k].hidden = k !== name;
+      for (const k of ['todo','countdown','clip','shelf','muse','life','devices','settings']) islandPages[k].hidden = k !== name;
       if (name === 'todo') renderTodos();
       if (name === 'countdown') renderCountdown();
       if (name === 'clip') void renderClip();
@@ -7729,7 +7729,7 @@ if (isTopBarWindow) {
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
-    for (const k of ['todo','countdown','clip','shelf','muse','life']) if (islandPages[k]) islandPages[k].hidden = true;
+    for (const k of ['todo','countdown','clip','shelf','muse','life','devices','settings']) if (islandPages[k]) islandPages[k].hidden = true;
     if (name === 'media') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
