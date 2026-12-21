@@ -518,12 +518,12 @@
     settingsBox.insertBefore(row, settingsBox.children[3] || null);
   }
   if (demo === 'api') setTimeout(() => {
-    window.__islandPeek('✦', 'Miku 额度剩 21%（接口示例）', '12-22 20:08 重置 · POST /quota', { ms: 9000, force: true });
+    window.__islandPeek('✦', 'Miku 额度剩 21%（接口示例）', '12-22 20:08 重置 · POST /quota', { ms: 20000, force: true });
   }, 2300);
 
   // demo states for cloud screenshots (default-on features, labelled 示例)
   if (demo === 'peek') setTimeout(() => {
-    window.__islandPeek('↓', '正在下载 金融学复习.zip（示例）', '68%', { ms: 9000, progress: 68, force: true });
+    window.__islandPeek('↓', '正在下载 金融学复习.zip（示例）', '68%', { ms: 20000, progress: 68, force: true });
     setTimeout(() => showSat('♪', '示例歌曲', null), 500);
   }, 2300);
   if (demo === 'command') setTimeout(() => { openCmd();
