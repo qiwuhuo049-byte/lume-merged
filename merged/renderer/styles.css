@@ -2147,3 +2147,20 @@ body.topbar-window .top-status-bar.is-pinned{outline:1px solid rgba(64,224,208,.
 .island-set-row input[type="range"]{width:110px;accent-color:#2dd4bf}
 body.topbar-window .top-status-bar>*:not(.island-aurora){position:relative;z-index:1}
 body.topbar-window .top-status-bar>.island-gloss{z-index:3}
+/* v46 fix: ring as inset shadow on aurora layer (island overflow clipped ::after rim into corner blob) */
+body.topbar-window .top-status-bar::after{content:none!important;display:none!important}
+.island-aurora{overflow:visible}
+.island-aurora::before{clip-path:inset(0 round 28px)}
+.island-aurora::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .5s ease;
+  box-shadow:inset 0 0 0 1.5px rgba(64,224,208,.85),inset 0 0 18px rgba(120,140,255,.35),0 0 14px rgba(64,224,208,.25)}
+body.topbar-window .top-status-bar[data-fancy="glow"] .island-aurora::after{opacity:.4}
+body.topbar-window .top-status-bar[data-fancy="aurora"] .island-aurora::after{opacity:.95;animation:auroraHue 7s linear infinite}
+body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::after{opacity:1;animation:auroraHue 3.6s linear infinite;
+  box-shadow:inset 0 0 0 2px rgba(0,255,220,.95),inset 0 0 24px rgba(255,60,180,.45),0 0 18px rgba(255,120,200,.5)}
+@keyframes auroraHue{to{filter:hue-rotate(360deg)}}
+body.topbar-window .top-status-bar.is-tucked .island-aurora::after,
+body.topbar-window .top-status-bar.fx-paused .island-aurora::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.island-aurora::after{animation:none!important}}
+/* settings fits window after fancy row added */
+.island-settings{gap:4px}
+.island-set-row{padding:6px 14px}
