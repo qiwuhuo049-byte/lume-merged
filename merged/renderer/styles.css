@@ -2021,3 +2021,20 @@ body.topbar-window .top-status-bar .cc-tile-grid{gap:8px}
 body.topbar-window .top-status-bar .cc-tile{border-radius:16px;padding:10px 4px;background:rgba(255,255,255,.06)}
 body.topbar-window .top-status-bar .cc-mixer-row{padding:5px 8px;border-radius:12px;background:rgba(255,255,255,.04)}
 body.topbar-window .top-status-bar .vol-slider-row{padding:4px 6px}
+
+/* ===== v43 user实测: 农历裁切/日历下半/剪贴板返回 ===== */
+/* 1. 农历日期行: 防右端/顶部裁切 (三字不全) */
+body.topbar-window .top-status-bar:not(.is-mini) #tbClockBtn{overflow:visible;padding:5px 10px 0;width:max-content;max-width:none}
+body.topbar-window .top-status-bar:not(.is-mini) .clock-date{
+  font-size:12px;line-height:1.7;letter-spacing:.14em;text-indent:.14em;
+  white-space:nowrap;overflow:visible;padding:2px 4px 0}
+body.topbar-window .top-status-bar .topbar-center{overflow:visible}
+body.topbar-window .top-status-bar:not(.is-mini) .island-home{padding-top:2px;overflow:visible}
+/* 2. 日历组定高: 页318+子标签+导航装进484窗口, 下半不再被裁; 内层可滚 */
+body.topbar-window .top-status-bar[data-page="calendar"] .island-page,
+body.topbar-window .top-status-bar[data-page="weather"] .island-page,
+body.topbar-window .top-status-bar[data-page="countdown"] .island-page,
+body.topbar-window .top-status-bar[data-page="life"] .island-page{
+  height:318px;max-height:318px;overflow-y:auto;scrollbar-width:none}
+body.topbar-window .top-status-bar .cal-cell{height:32px}
+body.topbar-window .top-status-bar .cal-grid{gap:2px}
