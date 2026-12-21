@@ -2536,12 +2536,24 @@ mod platform {
         if trimmed.is_empty() || trimmed.chars().count() > 48 {
             return weather_error(trimmed, "请先填写有效的城市名称");
         }
+        // v49: Open-Meteo geocoding returns NO results for 泰州 (verified),
+        // so weather was permanently broken for the default city. Known
+        // cities go straight to forecast with fixed coordinates.
+        let known: Option<(&str, f64, f64)> = match trimmed {
+            "泰州" | "Taizhou" | "taizhou" => Some(("泰州", 32.466, 119.935)),
+            "南京" | "Nanjing" => Some(("南京", 32.060, 118.797)),
+            "上海" | "Shanghai" => Some(("上海", 31.230, 121.474)),
+            "北京" | "Beijing" => Some(("北京", 39.904, 116.407)),
+            "扬州" | "Yangzhou" => Some(("扬州", 32.394, 119.412)),
+            "苏州" | "Suzhou" => Some(("苏州", 31.299, 120.585)),
+            _ => None,
+        };
         let cache_key = trimmed.to_lowercase();
         let cached = geo_cache()
             .lock()
             .ok()
             .and_then(|g| g.get(&cache_key).cloned());
-        let (resolved_name, lat, lon) = match cached {
+        let (resolved_name, lat, lon) = match known.map(|(n,a,b)|(n.to_string(),a,b)).or(cached) {
             Some(c) => c,
             None => {
                 let encoded = percent_encode_query(trimmed);
