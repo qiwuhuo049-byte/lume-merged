@@ -50,6 +50,7 @@
       d.watchBattery != null ? `手表 ${Math.round(Math.max(0, Math.min(100, d.watchBattery)))}%` : '',
     ].filter(Boolean).join(' · ');
     chip('#extraPhoneChip', pw ? `📱 ${pw}` : '', '手机/手表电量（由 Miku 维护数据文件）');
+    window.__extraExams = Array.isArray(d.exams) ? d.exams : [];
     const exam = (Array.isArray(d.exams) ? d.exams : []).filter((e) => e.daysLeft != null && e.daysLeft >= 0).sort((a, b) => a.daysLeft - b.daysLeft)[0]; // nearest exam, not first in file
     chip('#extraExamChip',
       exam ? `${exam.name} ${exam.daysLeft}天` : '',
