@@ -6533,7 +6533,7 @@ document.querySelector('#ccMixerList')?.addEventListener('input', (event) => {
     muteBtn.setAttribute('aria-pressed', String(pct === 0));
   }
   clearTimeout(appMixerTimers.get(pid));
-  appMixerTimers.set(pid, setTimeout(() => {
+  appMixerTimers.set(pid, setTimeout(() => { appMixerTimers.delete(pid);
     void window.dockAPI?.setAppAudioVolume?.(pid, pct, pct === 0 ? true : false).catch(() => null);
   }, 45));
 });
@@ -6872,7 +6872,9 @@ async function openScreenColorPicker() {
   };
   await poll();
   stopEyedropperPolling();
-  eyedropperTimer = setInterval(() => void poll(), 65);
+  if (eyedropperLocked || eyedropperPopover.hidden) return; // first poll already locked/closed
+  let pollBusy=false;
+  eyedropperTimer = setInterval(() => { if(pollBusy) return; pollBusy=true; void poll().finally(()=>{pollBusy=false;}); }, 65);
 }
 
 document.querySelector('#tbColorPickerBtn')?.addEventListener('click', () => void openScreenColorPicker());
@@ -7169,12 +7171,16 @@ if (isTopBarWindow) {
     const now = Date.now();
     const wasMini = islandEl?.classList.contains('is-mini');
     if (!force && !wasMini && now - islandLastWake < 1000) {
-      // Throttled, but re-entering must still cancel the pointerleave shrink
-      // timer or the island collapses while the cursor is on it.
-      clearTimeout(islandIdleTimer);
-      islandIdleTimer = setTimeout(shrinkIsland, 9000);
+      // Throttled: only re-arm idle timer if shrink is imminent (<8s left),
+      // else pointermove storms churn timers 60-120x/s for nothing.
+      if (now - (islandWake._armedAt || 0) > 4000) {
+        islandWake._armedAt = now;
+        clearTimeout(islandIdleTimer);
+        islandIdleTimer = setTimeout(shrinkIsland, 9000);
+      }
       return;
     }
+    islandWake._armedAt = now;
     islandLastWake = now;
     clearTimeout(islandShrinkTimer);
     islandEl?.classList.remove('is-mini');
@@ -7189,19 +7195,11 @@ if (isTopBarWindow) {
     if (islandEl.classList.contains('is-mini')) {
       // Dwell 900ms before expanding so the mini pill can be wheeled/swiped first.
       clearTimeout(islandDwellTimer);
-      islandDwellTimer = setTimeout(() => { if (islandEl.classList.contains('is-mini') && Date.now() > (window.__miniHoldUntil || 0)) islandWake(true); }, 900);
+      islandDwellTimer = setTimeout(() => { if (islandEl.classList.contains('is-mini') && Date.now() > (window.__miniHoldUntil || 0) && Date.now() > (window.__suppressWakeUntil || 0)) islandWake(true); }, 900);
     } else islandWake();
   });
-  let islandGlossRaf = 0;
-  islandEl?.addEventListener('pointermove', (e) => {
-    if (!islandEl.classList.contains('is-mini')) islandWake();
-    else return; // gloss only on the expanded card; mini pill stays cheap
-    if (islandGlossRaf) return;
-    islandGlossRaf = requestAnimationFrame(() => {
-      islandGlossRaf = 0;
-      const r = islandEl.getBoundingClientRect();
-      if (r.width) islandEl.style.setProperty('--mx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`);
-    });
+  islandEl?.addEventListener('pointermove', () => {
+    if (!islandEl.classList.contains('is-mini')) islandWake(); // gloss layer removed in v27 design; no per-frame work
   });
   islandEl?.addEventListener('click', (e) => {
     if (Date.now() < (window.__suppressWakeUntil || 0)) return; // e.g. screenshot tuck
@@ -7350,7 +7348,7 @@ if (isTopBarWindow) {
       .map(t => String(t)).filter(t => t.trim() && !seen.has(t) && seen.add(t)).slice(0, 12);
     const trunc = new Map((Array.isArray(items) ? items : []).filter(it => it && typeof it === 'object' && it.length > (it.text || '').length).map(it => [String(it.text || ''), it.length]));
     list.innerHTML = texts.length ? texts.map((t, i) =>
-      `<button type="button" class="island-item" data-clip-idx="${i}" title="点击复制"><span class="grow">${esc(t.trim().replace(/\s+/g, ' '))}${trunc.has(t) ? ` <small>（已截断，原 ${trunc.get(t)} 字）</small>` : ''}</span><small class="island-copied" hidden>已复制</small></button>`).join('')
+      `<button type="button" class="island-item" data-clip-idx="${i}" title="点击复制"><span class="grow">${esc(t.trim().replace(/\s+/g, ' ').slice(0, 200))}${trunc.has(t) ? ` <small>（已截断，原 ${trunc.get(t)} 字）</small>` : ''}</span><small class="island-copied" hidden>已复制</small></button>`).join('')
       : '<div class="island-empty">暂无记录，复制点东西再来看看</div>';
     list.querySelectorAll('[data-clip-idx]').forEach(b => b.addEventListener('click', async () => {
       const text = texts[+b.dataset.clipIdx]; if (text == null) return;
@@ -7383,7 +7381,7 @@ if (isTopBarWindow) {
   musePage.querySelector('#islandMuseOpen').addEventListener('click', () => {
     void window.dockAPI?.openTarget?.('https://muse.ai');
     // Opening Muse counts as read; extra-data poll only re-adds on change.
-    islandEl?.classList.remove('has-muse-unread'); window.__museReadCount = window.__museUnreadRaw || 9999;
+    islandEl?.classList.remove('has-muse-unread'); window.__museReadCount = window.__museUnreadRaw ?? 0;
     const dot = musePage.querySelector('#islandMuseDot'); if (dot) dot.hidden = true;
     const st = musePage.querySelector('#islandMuseStatus'); if (st) st.textContent = '暂无新消息';
     try { window.__renderMiniLive?.(); } catch {}
@@ -7503,6 +7501,7 @@ if (isTopBarWindow) {
       if (now - miniWheelAt < 300 || Math.abs(miniWheelAcc) < 24) return; // trackpads fire many tiny deltas
       miniWheelAt = now; const dir = miniWheelAcc > 0 ? 1 : -1; miniWheelAcc = 0; cycleMini(dir); return;
     }
+    if (Date.now() - islandWheelAt < 320) return; // throttle before layout scans
     if (e.target.closest('.island-items,input,textarea,select')) return;
     // Don't hijack wheel over scrollable lists (tray/mixer/notes/clipboard).
     for (let n = e.target; n && n !== islandEl; n = n.parentElement) {
@@ -7512,8 +7511,7 @@ if (isTopBarWindow) {
         break;
       }
     }
-    const now = Date.now(); if (now - islandWheelAt < 320) return;
-    islandWheelAt = now;
+    islandWheelAt = Date.now();
     const order = NAV.map(n => n[0]);
     const idx = order.indexOf(groupOfPage(islandCurrentPage));
     const wdelta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
@@ -7801,11 +7799,11 @@ if (isTopBarWindow) {
   let telemetryPending = false;
   const refreshTopBarTelemetry = async () => {
     if (telemetryPending) return; telemetryPending = true;
-    try { await refreshTopBarTelemetryInner(); } finally { telemetryPending = false; }
+    try { await Promise.race([refreshTopBarTelemetryInner(), new Promise(r=>setTimeout(r,8000))]); } finally { telemetryPending = false; } // hung IPC must not freeze telemetry forever
   };
   const refreshTopBarTelemetryInner = async () => {
     updateSystemTime();
-    if (tbThemeBtn) tbThemeBtn.textContent = document.documentElement.dataset.theme === 'dark' ? '☾' : '☀';
+    if (tbThemeBtn) { const th = document.documentElement.dataset.theme === 'dark' ? '☾' : '☀'; if (tbThemeBtn.textContent !== th) tbThemeBtn.textContent = th; }
     const tbLyrics = document.querySelector('#tbLyricsBtn');
     if (tbLyrics) {
       const lines = lyricsLines();
@@ -7833,17 +7831,17 @@ if (isTopBarWindow) {
       if (batEl) {
         if (bat && Number.isFinite(bat.percent)) {
           batEl.hidden = false;
-          batEl.textContent = `${bat.charging ? '⚡' : ''}${Math.round(bat.percent)}%`;
+          const bt = `${bat.charging ? '⚡' : ''}${Math.round(bat.percent)}%`; if (batEl.textContent !== bt) batEl.textContent = bt;
         } else {
           batEl.hidden = true;
         }
       }
     } catch {}
-    void refreshSystemVolumeUI();
+    if (!document.querySelector('#tbSoundBtn')?.closest('.island-page')?.hidden) void refreshSystemVolumeUI(); // hidden in expanded island: skip IPC
     try { window.__syncIslandMedia?.(); } catch {}
     try {
       const tbMon = document.querySelector('#tbSysMonBtn');
-      if (tbMon && window.dockAPI?.getSystemMonitor) {
+      if (tbMon && !tbMon.closest('.island-page')?.hidden && window.dockAPI?.getSystemMonitor) { // home chip hidden on other pages: perf page has own pull
         if (settings.showSystemMonitor) {
           const snap = await window.dockAPI.getSystemMonitor();
           if (snap?.supported) {
