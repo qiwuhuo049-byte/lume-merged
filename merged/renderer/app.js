@@ -6294,7 +6294,9 @@ function resolveLocalTrayIcon(entry) {
   const clean = String(entry?.name || '').trim().toLowerCase();
   if (!clean) return '';
   const base = clean.split(/\s[-—·|]\s|\s*\(|\s*（|[:：]/)[0].trim();
-  const pool = [...flattenPinnedApps(items), ...(Array.isArray(libraryItems) ? libraryItems : [])];
+  const poolKey = `${items?.length || 0}:${libraryItems?.length || 0}`;
+  if (resolveLocalTrayIcon._key !== poolKey) { resolveLocalTrayIcon._key = poolKey; resolveLocalTrayIcon._pool = [...flattenPinnedApps(items), ...(Array.isArray(libraryItems) ? libraryItems : [])]; }
+  const pool = resolveLocalTrayIcon._pool;
   for (const app of pool) {
     const an = String(app?.name || '').trim().toLowerCase();
     if (!an) continue;
@@ -7107,7 +7109,7 @@ if (isTopBarWindow) {
     const key = `${w}x${h}`;
     if (key === lastIslandSize) return; // no IPC spam / resize-observer loop
     lastIslandSize = key;
-    void window.dockAPI?.setTopBarSize?.(w, h);
+    Promise.resolve(window.dockAPI?.setTopBarSize?.(w, h)).catch(() => { if (lastIslandSize === key) lastIslandSize = ''; }); // failed IPC must not strand wrong size
   };
   const scheduleIslandSizeSync = (delay = 360) => {
     clearTimeout(islandSizeTimer);
@@ -7119,8 +7121,12 @@ if (isTopBarWindow) {
   // changes island height after the page-open sync; without this the window
   // stays at the old height and clips the page.
   if (islandEl && typeof ResizeObserver !== 'undefined') {
-    new ResizeObserver(() => {
-      if (!islandEl.classList.contains('is-mini')) scheduleIslandSizeSync(60);
+    let roKey = '';
+    new ResizeObserver((entries) => {
+      if (islandEl.classList.contains('is-mini')) return;
+      const r = entries[0]?.contentRect; const k = r ? `${Math.round(r.width)}x${Math.round(r.height)}` : '';
+      if (k && k === roKey) return; roKey = k; // morph frames with same rounded size: no timer churn
+      scheduleIslandSizeSync(60);
     }).observe(islandEl);
   }
   let islandIdleTimer = null;
@@ -7209,8 +7215,9 @@ if (isTopBarWindow) {
     islandWake(true);
   });
   islandEl?.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { document.activeElement?.blur?.(); shrinkIsland(); return; }
+    if (e.key === 'Escape') { e.stopPropagation(); document.activeElement?.blur?.(); shrinkIsland(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && islandEl.classList.contains('is-mini') && e.target === islandEl) { e.preventDefault(); islandWake(true); return; }
+    if (e.key.length !== 1 && !['Backspace','Delete','Enter'].includes(e.key)) return; // Tab/arrows/F-keys don't reset shrink
     islandLastInputAt = Date.now();
     islandWake(true);
   });
@@ -7551,11 +7558,18 @@ if (isTopBarWindow) {
     const group = groupOfPage(name);
     const subs = PAGE_GROUPS[group];
     islandSubtab.hidden = !subs;
-    if (!subs) { islandSubtab.innerHTML = ''; return; }
-    islandSubtab.innerHTML = subs.map(([n, label]) =>
-      `<button type="button" role="tab" data-sub="${n}" class="${n === name ? 'is-active' : ''}" aria-selected="${n === name}">${label}</button>`).join('');
-    islandSubtab.querySelectorAll('[data-sub]').forEach(b =>
-      b.addEventListener('click', () => void showIslandPage(b.dataset.sub, { noToggle: true })));
+    if (!subs) { islandSubtab.innerHTML = ''; islandSubtab.dataset.group = ''; return; }
+    if (islandSubtab.dataset.group !== group) { // rebuild only when group changes; keep focus/DOM otherwise
+      islandSubtab.dataset.group = group;
+      islandSubtab.innerHTML = subs.map(([n, label]) =>
+        `<button type="button" role="tab" data-sub="${n}">${label}</button>`).join('');
+      islandSubtab.querySelectorAll('[data-sub]').forEach(b =>
+        b.addEventListener('click', () => void showIslandPage(b.dataset.sub, { noToggle: true })));
+    }
+    islandSubtab.querySelectorAll('[data-sub]').forEach(b => {
+      const on = b.dataset.sub === name;
+      b.classList.toggle('is-active', on); b.setAttribute('aria-selected', String(on));
+    });
   };
   const _svg = (d) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const NAV = [
