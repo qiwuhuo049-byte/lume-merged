@@ -7134,6 +7134,7 @@ if (isTopBarWindow) {
   let islandLastInputAt = 0;
   // Single shrink path: page reset must NOT wake the island (that re-expanded it 9s later).
   const shrinkIsland = (force = false) => {
+    if (new URLSearchParams(location.search).get('demo')) return; // screenshots stay put
     if (!force && !islandEl?.classList.contains('is-mini') && (islandEl?.matches(':hover') || Date.now() < islandInteractUntil)) {
       clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, 4000); return;
     }
