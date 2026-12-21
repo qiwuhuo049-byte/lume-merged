@@ -58,7 +58,7 @@
     const q = d.quota;
     chip('#tbQuotaChip',
       q && (q.remainingText || q.resetDate)
-        ? `Miku ${q.remainingText || ''}${q.resetDate ? ` · ${q.resetDate}重置` : ''}`.trim()
+        ? `Miku ${/额度/.test(q.remainingText||'') ? q.remainingText : `额度 ${q.remainingText || '--'}`}${q.resetDate ? ` · ${q.resetDate}重置` : ''}`.trim()
         : 'Miku 额度 --',
       'Miku 额度（数据由主聊天维护）');
     // Desktop widgets window
@@ -72,15 +72,6 @@
     if (btW) btW.textContent = bt ? `外设电量：${bt}` : '外设电量：--（蓝牙连接后显示）';
     // Muse status in the island (Muse desktop capsule merged in):
     // unread count drives the mini-pill reminder dot + Muse page status.
-    const muse = d.muse || {};
-    const unreadRaw = Number(muse.unread) || 0; window.__museUnreadRaw = unreadRaw; if (unreadRaw === 0) window.__museReadCount = 0;
-    const unread = Math.max(0, unreadRaw - (window.__museReadCount || 0)); // read dot must not revive on unrelated data change
-    const bar = $('#topStatusBar');
-    if (bar) bar.classList.toggle('has-muse-unread', unread > 0);
-    const museStatus = $('#islandMuseStatus');
-    if (museStatus) museStatus.textContent = muse.message || (unread > 0 ? `有 ${unread} 条新消息` : '暂无新消息');
-    const museDot = $('#islandMuseDot');
-    if (museDot) museDot.hidden = unread <= 0;
     try { window.__syncMusePage?.(); } catch {}
     const dndBtn = $('#extraDndBtn');
     if (dndBtn) {
