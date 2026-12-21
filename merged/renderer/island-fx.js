@@ -13,9 +13,33 @@
   aurora.className = 'island-aurora'; aurora.setAttribute('aria-hidden', 'true');
   island.prepend(aurora);
   const LEVELS = ['off', 'glow', 'aurora', 'neon'];
-  const LABELS = { off: '关', glow: '微光', aurora: '极光', neon: '霓虹' };
+  const LABELS = { off: '关', glow: '微光', aurora: '极光', neon: '霓虹樱花' };
   let level = localStorage.getItem('lume-island-fancy');
   if (!LEVELS.includes(level)) level = 'aurora'; // default 极光
+  // demo/screenshot override: ?fancy=neon or ?demo=neon[-media]
+  const _q = new URLSearchParams(location.search);
+  if (LEVELS.includes(_q.get('fancy'))) level = _q.get('fancy');
+  if ((_q.get('demo') || '').startsWith('neon')) level = 'neon';
+
+  // --- v47 neon sakura particles (only neon level, expanded; CSS gates
+  //     mini/tucked/hidden/reduced-motion so they stop when idle) ---
+  const sakura = document.createElement('div');
+  sakura.className = 'island-sakura'; sakura.setAttribute('aria-hidden', 'true');
+  // deterministic pseudo-random layout: 10 petals + 6 stars
+  let seed = 20261221;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+  for (let i = 0; i < 16; i++) {
+    const p = document.createElement('i');
+    p.className = i < 10 ? 'petal' : 'star';
+    p.style.left = `${(4 + rnd() * 92).toFixed(1)}%`;
+    p.style.setProperty('--sz', `${(i < 10 ? 7 + rnd() * 6 : 4 + rnd() * 4).toFixed(1)}px`);
+    p.style.setProperty('--dur', `${(6 + rnd() * 7).toFixed(1)}s`);
+    p.style.setProperty('--delay', `${(-rnd() * 12).toFixed(1)}s`);
+    p.style.setProperty('--sway', `${(10 + rnd() * 26).toFixed(0)}px`);
+    p.style.setProperty('--spin', `${(140 + rnd() * 320).toFixed(0)}deg`);
+    sakura.appendChild(p);
+  }
+  island.prepend(sakura);
   const applyLevel = () => { island.dataset.fancy = level; };
   applyLevel();
 
