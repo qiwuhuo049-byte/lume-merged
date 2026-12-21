@@ -36,9 +36,9 @@
   // deterministic pseudo-random layout: 10 petals + 6 stars
   let seed = 20261221;
   const rnd = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 10; i++) {
     const p = document.createElement('i');
-    p.className = i < 10 ? 'petal' : 'star';
+    p.className = i < 7 ? 'petal' : 'star';
     p.style.left = `${(4 + rnd() * 92).toFixed(1)}%`;
     p.style.setProperty('--sz', `${(i < 10 ? 9 + rnd() * 7 : 5 + rnd() * 4).toFixed(1)}px`);
     p.style.setProperty('--dur', `${(6 + rnd() * 7).toFixed(1)}s`);
