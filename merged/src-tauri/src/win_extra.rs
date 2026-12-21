@@ -371,9 +371,10 @@ pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
         dorm_stale: dorm.stale,
         dorm_trend: dorm.trend,
         // v45: snapshot expires at reset; stale seed in file must not live forever.
-        quota: if today <= parse_date_days("2026-12-22").unwrap_or(0) {
+        // v52: quota pushed via local API wins over snapshot/seed.
+        quota: crate::island_api::pushed_quota().or_else(|| if today <= parse_date_days("2026-12-22").unwrap_or(0) {
             file.quota.or_else(|| Some(QuotaInfo { reset_date: "12-22 20:08".into(), remaining_text: "额度剩 21%".into(), percent_used: Some(79.0) }))
-        } else { Some(QuotaInfo { reset_date: String::new(), remaining_text: "额度已重置 · 待更新".into(), percent_used: None }) },
+        } else { Some(QuotaInfo { reset_date: String::new(), remaining_text: "额度已重置 · 待更新".into(), percent_used: None }) }),
         muse: file.muse,
         phone_battery: file.phone_battery,
         watch_battery: file.watch_battery,
