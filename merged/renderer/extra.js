@@ -137,6 +137,8 @@
     $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
     renderCalendar();
     // Delay first data poll so dock startup is never blocked by extras.
+    // v52 local API push: quota/message/progress arrive instantly, no 60s poll wait
+    try { api().onIslandPush?.(() => { lastSig=''; void refresh(); }); } catch {}
     setTimeout(() => { void refresh(); setTimeout(()=>void refresh(),3000); setInterval(() => { if (document.hidden) return; void refresh(); }, 60000); }, 600); // tucked still polls: unread slide-out depends on it
   });
 })();
