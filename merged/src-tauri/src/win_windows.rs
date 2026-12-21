@@ -2639,7 +2639,10 @@ mod platform {
                         let pid = pe.th32ProcessID;
                         if pid > 4 && pid != own_pid {
                             let path = query_process_path(pid);
-                            if !path.is_empty() && exe_matches_target(&path, &target_exe) {
+                            // Termination scope: exact exe path only. Basename/dir
+                            // matching (exe_matches_target) is for indicators, too
+                            // broad for killing (same-name apps, helpers, updaters).
+                            if !path.is_empty() && executable_key(&path) == target_exe {
                                 pids.push(pid);
                             }
                         }
@@ -2684,7 +2687,7 @@ mod platform {
             let _ = EnumWindows(Some(close_cb), LPARAM(&close_ctx as *const CloseCtx as isize));
         }
 
-        std::thread::sleep(std::time::Duration::from_millis(260));
+        std::thread::sleep(std::time::Duration::from_millis(1200)); // grace for clean exit/save
         let remaining = collect_matching_pids();
         let mut terminated = 0usize;
         for pid in &remaining {

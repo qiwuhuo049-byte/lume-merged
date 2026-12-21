@@ -1954,3 +1954,21 @@ body.topbar-window .top-status-bar[data-shape="notch"].is-mini{border-radius:0 0
 .island-shelf-open{flex:1;text-align:left;background:none;border:none;color:inherit;font:inherit;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .island-shelf-del{background:none;border:none;color:rgba(255,255,255,.55);font-size:16px;cursor:pointer;padding:2px 6px}
 .island-shelf-del:hover{color:#fff}
+
+/* ===== v37 A 换壳不换芯: Squircle superellipse + smoked obsidian shell =====
+   Borrowed idea only (thimira/AuraBar), no GPL code. Functions unchanged. */
+body.topbar-window .top-status-bar{
+  border-radius:28px;
+  background:
+    radial-gradient(120% 90% at 50% -30%, rgba(64,224,208,.13), transparent 55%),
+    radial-gradient(90% 70% at 88% 0%, rgba(120,140,255,.10), transparent 60%),
+    linear-gradient(165deg, rgba(42,44,52,.94), rgba(14,15,19,.96) 55%, rgba(6,7,10,.97));
+  border:1px solid rgba(255,255,255,.11);
+}
+body.topbar-window .top-status-bar.is-mini{border-radius:19px}
+body.topbar-window .top-status-bar[data-shape="pill"]{border-radius:30px}
+body.topbar-window .top-status-bar[data-shape="pill"].is-mini{border-radius:999px}
+body.topbar-window .top-status-bar[data-shape="squircle"]{border-radius:28px}
+body.topbar-window .top-status-bar[data-shape="squircle"].is-mini{border-radius:19px}
+body.topbar-window .top-status-bar[data-shape="notch"]{border-radius:0 0 28px 28px}
+body.topbar-window .top-status-bar[data-shape="notch"].is-mini{border-radius:0 0 19px 19px}

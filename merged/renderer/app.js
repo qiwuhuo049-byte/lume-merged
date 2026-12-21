@@ -7658,7 +7658,7 @@ if (isTopBarWindow) {
   }, 60000);
   // Island shape switching: right-click island cycles pill/squircle/notch
   const SHAPES = ['pill','squircle','notch'];
-  islandEl.dataset.shape = SHAPES.includes(localStorage.getItem('lume-island-shape')) ? localStorage.getItem('lume-island-shape') : 'pill';
+  islandEl.dataset.shape = SHAPES.includes(localStorage.getItem('lume-island-shape')) ? localStorage.getItem('lume-island-shape') : 'squircle'; // v37 default shell
   islandEl.addEventListener('contextmenu', (e) => {
     if (e.target.closest('input,textarea')) return;
     e.preventDefault();
