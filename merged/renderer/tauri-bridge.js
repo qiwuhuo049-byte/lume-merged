@@ -113,6 +113,7 @@
     onWindowsDirty: (cb) => subscribe('dock:windows-dirty', (seq) => cb(seq)),
     windowAction: (payload) => invoke('cmd_window_action', { payload }),
     onVisibilityChanged: (cb) => subscribe('dock:visibility', (v) => cb(v === true)),
+    onIslandDodge: (cb) => subscribe('island:dodge', (v) => cb(v === true)),
     onResized: (cb) => subscribe('dock:resized', () => cb()),
     onPowerStateChanged: (cb) => subscribe('dock:power-state', (v) => cb(v === true)),
     setAutoHide: (enabled) => invoke('cmd_set_auto_hide', { enabled: Boolean(enabled) }),
@@ -178,6 +179,8 @@
     ejectRemovableDrive: (letter) => invoke('cmd_eject_removable_drive', { letter: String(letter || '') }),
     fetchWebsiteFavicon: (url) => invoke('cmd_fetch_website_favicon', { url: String(url || '') }),
     fetchWeather: (city) => invoke('cmd_fetch_weather', { city: String(city || '') }),
+    fetchLyrics: (title, artist) => invoke('cmd_fetch_lyrics', { title: String(title || ''), artist: String(artist || '') }),
+    getAudioPeak: () => invoke('cmd_get_audio_peak'),
     quit: () => invoke('cmd_quit'),
   };
 

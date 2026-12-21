@@ -1000,7 +1000,7 @@ mod platform {
     use windows::Win32::Graphics::Gdi::{
         EnumDisplayMonitors, GetDC, GetPixel, ReleaseDC, HDC, HMONITOR,
     };
-    use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
+    use windows::Win32::Media::Audio::Endpoints::{IAudioEndpointVolume, IAudioMeterInformation};
     use windows::Win32::Media::Audio::{
         eConsole, eRender, AudioSessionStateActive, AudioSessionStateExpired,
         IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, ISimpleAudioVolume,
@@ -2431,6 +2431,36 @@ mod platform {
         }
     }
 
+    pub fn get_audio_peak() -> f32 {
+        unsafe {
+            let com_ok = CoInitializeEx(None, COINIT_APARTMENTTHREADED).is_ok();
+            let res = (|| -> Option<f32> {
+                let enumerator: IMMDeviceEnumerator =
+                    CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL).ok()?;
+                let device = enumerator.GetDefaultAudioEndpoint(eRender, eConsole).ok()?;
+                let meter: IAudioMeterInformation = device.Activate(CLSCTX_ALL, None).ok()?;
+                meter.GetPeakValue().ok()
+            })();
+            if com_ok { CoUninitialize(); }
+            res.unwrap_or(0.0).clamp(0.0, 1.0)
+        }
+    }
+
+    pub fn fetch_lyrics(title: &str, artist: &str) -> Option<String> {
+        let t = title.trim(); let a = artist.trim();
+        if t.is_empty() || t.chars().count() > 120 { return None; }
+        let path = format!("/api/get?track_name={}&artist_name={}",
+            percent_encode_query(t), percent_encode_query(a));
+        let body = winhttp_https_get_json("lrclib.net", &path, 256 * 1024)?;
+        let v: serde_json::Value = serde_json::from_str(&body).ok()?;
+        for key in ["syncedLyrics", "plainLyrics"] {
+            if let Some(s) = v.get(key).and_then(|x| x.as_str()) {
+                if !s.trim().is_empty() { return Some(s.chars().take(20000).collect()); }
+            }
+        }
+        None
+    }
+
     pub fn fetch_weather(city: &str) -> WeatherSnapshot {
         let trimmed = city.trim();
         if trimmed.is_empty() || trimmed.chars().count() > 48 {
@@ -2530,7 +2560,7 @@ mod platform {
 
 #[cfg(windows)]
 pub use platform::{
-    eject_removable_drive, extract_wallpaper_accent, fetch_weather, fetch_website_favicon,
+    eject_removable_drive, extract_wallpaper_accent, fetch_lyrics, fetch_weather, fetch_website_favicon, get_audio_peak,
     get_display_brightness, get_system_theme, get_system_volume, list_audio_sessions,
     list_removable_drives, run_system_action, sample_cursor_pixel, schedule_system_shutdown,
     set_app_audio_volume, set_display_brightness, set_system_theme, set_system_volume,
@@ -2685,6 +2715,12 @@ pub fn fetch_website_favicon(_url: &str) -> FaviconFetchResult {
         data_url: None,
     }
 }
+
+#[cfg(not(windows))]
+pub fn get_audio_peak() -> f32 { 0.0 }
+
+#[cfg(not(windows))]
+pub fn fetch_lyrics(_title: &str, _artist: &str) -> Option<String> { None }
 
 #[cfg(not(windows))]
 pub fn fetch_weather(city: &str) -> WeatherSnapshot {

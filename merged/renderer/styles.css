@@ -1915,3 +1915,42 @@ body.topbar-window .top-status-bar span.topbar-chip{cursor:default}
 /* v32: chips never flex-squeeze text away; wrap instead. No permanent will-change layer. */
 body.topbar-window .top-status-bar .topbar-chip{flex:none}
 body.topbar-window .top-status-bar{will-change:auto}
+
+/* ===== v35 A+B+Smart Dodge (user picked A+B+Dodge 2026-12-21) =====
+   A fake-glass: cursor specular gloss, Fresnel rim, chromatic edge
+   dispersion, press deformation. B SDF satellite lens melts out on
+   expand then stops (no infinite animation). Dodge: -4px shrink. */
+body.topbar-window .top-status-bar{
+  transition:width .32s cubic-bezier(.34,1.3,.4,1),height .32s cubic-bezier(.34,1.3,.4,1),border-radius .32s ease,padding .32s ease,transform .28s cubic-bezier(.34,1.3,.4,1),opacity .25s ease;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.20),inset 1px 0 0 rgba(64,224,208,.28),inset -1px 0 0 rgba(255,120,200,.20),inset 0 -1px 0 rgba(120,160,255,.16),0 10px 28px rgba(0,0,0,.38);
+}
+body.topbar-window .top-status-bar:active{transform:scale(.992)}
+body.topbar-window .top-status-bar.is-dodging{transform:translateY(-4px) scale(.985);opacity:.88}
+.island-gloss{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .3s ease;
+  background:radial-gradient(180px 120px at var(--mx,50%) var(--my,0%),rgba(255,255,255,.13),rgba(64,224,208,.05) 45%,transparent 70%)}
+body.topbar-window .top-status-bar:hover .island-gloss{opacity:1}
+body.topbar-window .top-status-bar.is-mini .island-gloss{display:none}
+.island-satellite{position:absolute;right:52px;top:16px;width:38px;height:38px;border-radius:50%;
+  display:grid;place-items:center;color:#99f6e4;font-size:16px;pointer-events:none;z-index:3;
+  background:radial-gradient(120% 120% at 30% 25%,rgba(127,240,221,.55),rgba(20,184,166,.28) 55%,rgba(8,20,24,.72));
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 2px rgba(255,255,255,.5),inset -2px 0 4px rgba(255,120,200,.25),inset 2px 0 4px rgba(64,224,208,.35),0 6px 16px rgba(20,184,166,.30);
+  transform:translate(-26px,16px) scale(.25);opacity:0;
+  transition:transform .55s cubic-bezier(.34,1.45,.4,1),opacity .35s ease}
+.island-satellite::before{content:"";position:absolute;left:-16px;bottom:-6px;width:26px;height:16px;border-radius:50%;
+  background:radial-gradient(closest-side,rgba(45,212,191,.45),transparent);filter:blur(3px)}
+body.topbar-window .top-status-bar:not(.is-mini) .island-satellite{transform:none;opacity:1}
+@media (prefers-reduced-motion:reduce){.island-satellite,.island-gloss{transition:none}}
+/* v36: OLED shift / shapes / mascot / shelf */
+body.topbar-window .top-status-bar.is-mini{transform:translate(var(--burn-x,0px),var(--burn-y,0px))}
+body.topbar-window .top-status-bar.is-mini.is-dodging{transform:translateY(-4px) scale(.985)}
+body.topbar-window .top-status-bar[data-shape="squircle"]{border-radius:20px}
+body.topbar-window .top-status-bar[data-shape="squircle"].is-mini{border-radius:14px}
+body.topbar-window .top-status-bar[data-shape="notch"]{border-radius:0 0 26px 26px}
+body.topbar-window .top-status-bar[data-shape="notch"].is-mini{border-radius:0 0 18px 18px}
+.island-satellite{pointer-events:auto;cursor:pointer}
+.island-satellite.is-mascot{font-size:11px;font-weight:700;background:radial-gradient(120% 120% at 30% 25%,#a7f3ea,#2dd4bf 55%,#0f766e);color:#04211d}
+.island-shelf-item{display:flex;align-items:center;gap:6px}
+.island-shelf-open{flex:1;text-align:left;background:none;border:none;color:inherit;font:inherit;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.island-shelf-del{background:none;border:none;color:rgba(255,255,255,.55);font-size:16px;cursor:pointer;padding:2px 6px}
+.island-shelf-del:hover{color:#fff}

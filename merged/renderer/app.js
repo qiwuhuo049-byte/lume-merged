@@ -1575,7 +1575,7 @@ function updateSystemTime() {
   const timePart = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
   const datePart = isEn
     ? new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', weekday: 'short' }).format(now)
-    : `${now.getMonth() + 1}/${now.getDate()} ${['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()]}`;
+    : `${now.getMonth() + 1}/${now.getDate()} ${['周日', '周一', '周二', '周三', '周四', '周五', '周六'][now.getDay()]}${(() => { try { const l = window.lumeCalendar?.getLunarInfo(now); return l?.month ? ` · 农历${l.month}${l.dayText}` : ''; } catch { return ''; } })()}`;
   const formatted = `${datePart} ${timePart}`;
   if (systemTime) systemTime.textContent = formatted;
   const tbClockBtn = document.querySelector('#tbClockBtn');
@@ -6425,6 +6425,7 @@ async function toggleCalendarFlyout() {
 
 function paintVolumeUI(vol) {
   if (!vol) return;
+  const prevVol = currentVolumeState;
   currentVolumeState = {
     supported: Boolean(vol.supported),
     percent: Math.max(0, Math.min(100, Math.round(Number(vol.percent) || 0))),
@@ -6444,16 +6445,21 @@ function paintVolumeUI(vol) {
   if (tbSound && currentVolumeState.supported) {
     tbSound.textContent = currentVolumeState.muted ? '🔇 静音' : `${icon} ${currentVolumeState.percent}%`;
   }
+  if (prevVol?.supported && (prevVol.percent !== currentVolumeState.percent || prevVol.muted !== currentVolumeState.muted)) {
+    try { window.__volumeHud?.(currentVolumeState.percent, currentVolumeState.muted); } catch {}
+  }
   if (soundStatusEl && currentVolumeState.supported) {
     soundStatusEl.textContent = currentVolumeState.muted ? '🔇 静音' : `${icon} ${currentVolumeState.percent}%`;
   }
 }
 
+let volumeSeq = 0;
 async function refreshSystemVolumeUI() {
   if (!window.dockAPI?.getSystemVolume) return;
+  const seq = ++volumeSeq;
   try {
     const vol = await window.dockAPI.getSystemVolume();
-    if (vol?.supported) paintVolumeUI(vol);
+    if (seq === volumeSeq && vol?.supported) paintVolumeUI(vol); // stale response must not roll UI back
   } catch {}
 }
 
@@ -6773,6 +6779,7 @@ async function toggleKeepAwakeMode(customMinutes = null) {
     showToast('防息屏咖啡因模式仅在桌面客户端可用');
     return;
   }
+  if (toggleKeepAwakeMode._busy) return; toggleKeepAwakeMode._busy = true;
   const nextActive = customMinutes !== null ? true : !keepAwakeState.active;
   const mins = customMinutes !== null ? customMinutes : AWAKE_DURATION_CYCLE[keepAwakeDurationIdx];
   try {
@@ -6785,7 +6792,7 @@ async function toggleKeepAwakeMode(customMinutes = null) {
     }
   } catch {
     showToast('切换防息屏状态失败');
-  }
+  } finally { toggleKeepAwakeMode._busy = false; }
 }
 
 function cycleKeepAwakeDuration(event) {
@@ -6914,8 +6921,8 @@ function formatPomo(sec) {
 function paintPomoUI() {
   const disp = document.querySelector('#pomoDisplay');
   const toggleBtn = document.querySelector('#pomoToggleBtn');
-  if (disp) disp.textContent = formatPomo(pomoRemainingSec);
-  if (toggleBtn) toggleBtn.textContent = pomoRunning ? '暂停专注' : (pomoRemainingSec < pomoDurationSec ? '继续专注' : '开始专注');
+  if (disp) { const t = formatPomo(pomoRemainingSec); if (disp.textContent !== t) disp.textContent = t; }
+  if (toggleBtn) { const t = pomoRunning ? '暂停专注' : (pomoRemainingSec < pomoDurationSec ? '继续专注' : '开始专注'); if (toggleBtn.textContent !== t) toggleBtn.textContent = t; }
   for (const id of ['#tbFocusBtn', '#focusStatusBtn']) {
     const el = document.querySelector(id);
     if (!el) continue;
@@ -6952,7 +6959,9 @@ function togglePomoRunning() {
   paintPomoUI();
   clearInterval(pomoTimer);
   pomoTimer = setInterval(() => {
+    const prevSec = pomoRemainingSec;
     pomoRemainingSec = Math.ceil((pomoEndsAt - Date.now()) / 1000);
+    if (pomoRemainingSec === prevSec && pomoRemainingSec > 0) return; // 500ms tick, paint only on second change
     if (pomoRemainingSec <= 0) {
       pomoRemainingSec = 0;
       pomoRunning = false;
@@ -7090,7 +7099,7 @@ if (isTopBarWindow) {
   const islandEl = document.querySelector('#topStatusBar');
   // Window hugs the island so its transparent area never blocks clicks
   // on the app underneath (it used to be a fixed ~860px-wide strip).
-  const MINI_WIDTH = { time: 104, copied: 128, weather: 172, quota: 216, muse: 224, media: 248 };
+  const MINI_WIDTH = { time: 104, copied: 128, volume: 168, weather: 172, quota: 216, muse: 224, media: 248 };
   let islandSizeTimer = null;
   let lastIslandSize = '';
   const syncIslandWindowSize = () => {
@@ -7333,6 +7342,22 @@ if (isTopBarWindow) {
   // Clipboard history (Lume island tools: clipboard history, click to copy)
   const clipPage = mkPage('clip', `<h3>剪贴板历史</h3><div class="island-sub">点一条即可复制 · <button type="button" id="islandClipClear" class="island-clear-btn">清空</button></div>
     <div class="island-items" id="islandClipList"><div class="island-empty">暂无记录</div></div>`);
+  // File shelf: drag files onto the island to stash, click to open, x to remove.
+  const shelfPage = mkPage('shelf', `<h3>文件架</h3><div class="island-sub">把文件拖到灵动岛上暂存 · 点一条打开 · <button type="button" id="islandShelfClear" class="island-clear-btn">清空</button></div>
+    <div class="island-items" id="islandShelfList"></div>`);
+  const readShelf = () => { try { const v = JSON.parse(localStorage.getItem('lume-island-shelf') || '[]'); return Array.isArray(v) ? v.filter(p => typeof p === 'string').slice(0, 20) : []; } catch { return []; } };
+  const writeShelf = (v) => { try { localStorage.setItem('lume-island-shelf', JSON.stringify(v.slice(0, 20))); } catch {} };
+  function renderShelf() {
+    const list = shelfPage.querySelector('#islandShelfList'); const items = readShelf();
+    list.innerHTML = items.length ? items.map((p, i) => {
+      const name = p.split(/[\\/]/).pop() || p;
+      return `<div class="island-item island-shelf-item"><button type="button" class="grow island-shelf-open" data-shelf-idx="${i}" title="${esc(p)}">📄 ${esc(name)}</button><button type="button" class="island-shelf-del" data-shelf-del="${i}" aria-label="移除">×</button></div>`;
+    }).join('') : '<div class="island-empty">暂无文件，把文件拖到灵动岛上试试</div>';
+    list.querySelectorAll('[data-shelf-idx]').forEach(b => b.addEventListener('click', () => void window.dockAPI?.openTarget?.(readShelf()[+b.dataset.shelfIdx])));
+    list.querySelectorAll('[data-shelf-del]').forEach(b => b.addEventListener('click', () => { const v = readShelf(); v.splice(+b.dataset.shelfDel, 1); writeShelf(v); renderShelf(); }));
+  }
+  shelfPage.querySelector('#islandShelfClear')?.addEventListener('click', () => { writeShelf([]); renderShelf(); });
+  window.__shelfAdd = (paths) => { const v = [...paths, ...readShelf().filter(p => !paths.includes(p))].slice(0, 20); writeShelf(v); };
   let clipRenderSeq = 0;
   async function renderClip() {
     const seq = ++clipRenderSeq;
@@ -7410,13 +7435,14 @@ if (isTopBarWindow) {
   islandEl.appendChild(miniLive);
   islandEl.setAttribute('aria-label', '灵动岛'); islandEl.tabIndex = 0; // focusable pill, no nested role=button
   const MINI_ORDER = ['time', 'quota', 'weather', 'media', 'muse'];
-  let miniCurrent = '', miniManualState = 'time', miniManualUntil = 0, miniCopiedUntil = 0;
+  let miniCurrent = '', miniManualState = 'time', miniManualUntil = 0, miniCopiedUntil = 0, miniVolumeUntil = 0, miniVolumeText = '';
   const miniMediaTitle = () => {
     const chip = document.querySelector('#tbMediaChip');
     if (!chip || chip.hidden) return ''; // stale title after playback stops
     return document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
   };
   const miniAutoState = () => {
+    if (Date.now() < miniVolumeUntil) return 'volume'; // volume HUD wins briefly
     if (islandEl.classList.contains('has-muse-unread')) return 'muse';
     if (miniMediaTitle() && window.lumeMediaPlaying) return 'media';
     if (Date.now() < miniCopiedUntil) return 'copied';
@@ -7431,6 +7457,7 @@ if (isTopBarWindow) {
       case 'media': return ['♪', miniMediaTitle() || '暂无播放', Boolean(miniMediaTitle() && window.lumeMediaPlaying)];
       case 'muse': return ['M', document.querySelector('#islandMuseStatus')?.textContent?.trim() || '暂无新消息', false];
       case 'copied': return ['✓', '已复制', false];
+      case 'volume': return ['🔊', miniVolumeText, false];
       default: return ['', time, false];
     }
   };
@@ -7547,6 +7574,7 @@ if (isTopBarWindow) {
     day: [['calendar','日历'],['weather','天气'],['countdown','倒数']],
     tasks: [['todo','待办'],['focus','专注']],
     control: [['volume','音频'],['tray','托盘'],['perf','性能']],
+    clip: [['clip','剪贴板'],['shelf','文件架']],
   };
   const groupOfPage = (name) => Object.keys(PAGE_GROUPS).find(g => PAGE_GROUPS[g].some(([n]) => n === name)) || name;
   const lastSubOfGroup = { day: 'calendar', tasks: 'todo', control: 'volume' };
@@ -7590,13 +7618,70 @@ if (isTopBarWindow) {
     islandNav.appendChild(b);
   }
   islandEl.appendChild(islandNav);
+  const islandGloss = document.createElement('div'); islandGloss.className = 'island-gloss'; islandGloss.setAttribute('aria-hidden','true');
+  const islandSatellite = document.createElement('div'); islandSatellite.className = 'island-satellite'; islandSatellite.setAttribute('aria-hidden','true'); islandSatellite.textContent = '✦';
+  islandEl.append(islandGloss, islandSatellite);
+  let glossRaf = 0;
+  islandEl.addEventListener('pointermove', (e) => {
+    if (islandEl.classList.contains('is-mini') || glossRaf) return;
+    glossRaf = requestAnimationFrame(() => { glossRaf = 0;
+      const r = islandEl.getBoundingClientRect(); if (!r.width) return;
+      islandEl.style.setProperty('--mx', `${Math.round(((e.clientX - r.left) / r.width) * 100)}%`);
+      islandEl.style.setProperty('--my', `${Math.round(((e.clientY - r.top) / r.height) * 100)}%`);
+    });
+  });
+  { const prevDrop = window.__lumeExternalDrag?.drop;
+    if (window.__lumeExternalDrag) window.__lumeExternalDrag.drop = (target, paths) => {
+      if (target && islandEl.contains(target) && paths?.length) {
+        window.__shelfAdd?.(paths); islandWake(true); void showIslandPage('shelf', { noToggle: true });
+        showToast(`已放进文件架（${paths.length} 个）`); return;
+      }
+      return prevDrop?.(target, paths);
+    }; }
+  window.dockAPI?.onIslandDodge?.((on) => islandEl.classList.toggle('is-dodging', on === true && islandEl.classList.contains('is-mini')));
+  // Volume HUD on the mini pill (slides out from tucked, then re-tucks)
+  window.__volumeHud = (pct, muted) => {
+    const bars = '▮'.repeat(Math.round(pct / 10)) + '▯'.repeat(10 - Math.round(pct / 10));
+    miniVolumeText = muted ? '静音' : `${bars} ${pct}%`;
+    miniVolumeUntil = Date.now() + 1600;
+    if (islandEl.classList.contains('is-mini')) {
+      if (islandEl.classList.contains('is-tucked')) { untuckIsland(); scheduleTuck(2600); }
+      renderMiniLive();
+    }
+  };
+  // OLED burn-in guard: mini pill pixel-shifts 1px every minute (4-step cycle)
+  const burnSteps = [[0,0],[1,0],[1,1],[0,1]]; let burnIdx = 0;
+  setInterval(() => { if (!islandEl.classList.contains('is-mini')) return;
+    burnIdx = (burnIdx + 1) % 4;
+    islandEl.style.setProperty('--burn-x', `${burnSteps[burnIdx][0]}px`);
+    islandEl.style.setProperty('--burn-y', `${burnSteps[burnIdx][1]}px`);
+  }, 60000);
+  // Island shape switching: right-click island cycles pill/squircle/notch
+  const SHAPES = ['pill','squircle','notch'];
+  islandEl.dataset.shape = SHAPES.includes(localStorage.getItem('lume-island-shape')) ? localStorage.getItem('lume-island-shape') : 'pill';
+  islandEl.addEventListener('contextmenu', (e) => {
+    if (e.target.closest('input,textarea')) return;
+    e.preventDefault();
+    const next = SHAPES[(SHAPES.indexOf(islandEl.dataset.shape) + 1) % SHAPES.length];
+    islandEl.dataset.shape = next; try { localStorage.setItem('lume-island-shape', next); } catch {}
+    showToast(`岛形：${{pill:'胶囊',squircle:'圆角矩形',notch:'贴顶刘海'}[next]}`);
+  });
+  // Optional mascot: click satellite lens toggles face (persisted, default off)
+  const paintMascot = () => { const on = localStorage.getItem('lume-island-mascot') === '1';
+    islandSatellite.textContent = on ? '◕‿◕' : '✦';
+    islandSatellite.classList.toggle('is-mascot', on);
+    islandSatellite.title = on ? '吉祥物开（点我关）' : '点我开吉祥物'; };
+  islandSatellite.addEventListener('click', (e) => { e.stopPropagation();
+    try { localStorage.setItem('lume-island-mascot', localStorage.getItem('lume-island-mascot') === '1' ? '0' : '1'); } catch {}
+    paintMascot(); });
+  paintMascot();
   const islandGear = document.createElement('button');
   islandGear.type = 'button'; islandGear.className = 'island-gear'; islandGear.title = '设置';
   islandGear.setAttribute('aria-label', '设置'); islandGear.textContent = '⚙';
   islandGear.addEventListener('click', () => void window.dockAPI?.openSettings?.());
   islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:252, muse:282, calendar:422, weather:346, media:282, todo:388, countdown:354, clip:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
+  const PAGE_HEIGHT = { home:252, muse:282, calendar:422, weather:346, media:282, todo:388, countdown:354, clip:368, shelf:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
   async function showIslandPage(name, opts = {}) {
     if (PAGE_GROUPS[name]) name = lastSubOfGroup[name] || PAGE_GROUPS[name][0][0];
@@ -7613,23 +7698,24 @@ if (isTopBarWindow) {
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
-      for (const k of ['todo','countdown','clip','muse']) if (islandPages[k]) islandPages[k].hidden = true;
+      for (const k of ['todo','countdown','clip','shelf','muse']) if (islandPages[k]) islandPages[k].hidden = true;
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
     islandHome.hidden = true;
-    if (['todo','countdown','clip','muse'].includes(name)) {
+    if (['todo','countdown','clip','shelf','muse'].includes(name)) {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true;
-      for (const k of ['todo','countdown','clip','muse']) islandPages[k].hidden = k !== name;
+      for (const k of ['todo','countdown','clip','shelf','muse']) islandPages[k].hidden = k !== name;
       if (name === 'todo') renderTodos();
       if (name === 'countdown') renderCountdown();
       if (name === 'clip') void renderClip();
+      if (name === 'shelf') renderShelf();
       if (name === 'muse') syncMusePage();
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
-    for (const k of ['todo','countdown','clip','muse']) if (islandPages[k]) islandPages[k].hidden = true;
+    for (const k of ['todo','countdown','clip','shelf','muse']) if (islandPages[k]) islandPages[k].hidden = true;
     if (name === 'media') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
@@ -7672,6 +7758,48 @@ if (isTopBarWindow) {
     if (playBtn) playBtn.textContent = (t && window.lumeMediaPlaying) ? '❚❚' : '▶';
   };
   window.__syncIslandMedia = syncIslandMedia;
+  // LRCLIB lyrics (Rust fetch, CSP-safe) + real audio-peak spectrum.
+  // Sampling only while playing AND media page visible: zero cost otherwise.
+  let lyricTrack = '', lyricLines = [], lyricStartAt = 0, lyricFetching = false;
+  const parseLrc = (txt) => String(txt || '').split(/\r?\n/).map((line) => {
+    const m = line.match(/^\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)$/);
+    return m ? { at: (+m[1]) * 60 + (+m[2]), text: m[3].trim() } : { at: -1, text: line.trim() };
+  }).filter((l) => l.text);
+  async function ensureLyrics(titleLabel) {
+    if (!titleLabel || titleLabel === lyricTrack || lyricFetching) return;
+    lyricTrack = titleLabel; lyricLines = []; lyricStartAt = Date.now(); lyricFetching = true;
+    const [title, artist] = titleLabel.split(' · ').map((s) => (s || '').trim());
+    const cacheKey = `lume-lyrics:${titleLabel}`;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      const txt = cached ?? await window.dockAPI?.fetchLyrics?.(title, artist || '');
+      if (txt && !cached) { try { localStorage.setItem(cacheKey, txt); } catch {} }
+      if (lyricTrack === titleLabel) lyricLines = parseLrc(txt);
+    } catch {} finally { lyricFetching = false; }
+  }
+  setInterval(async () => {
+    if (document.hidden || mediaPage.hidden || !window.lumeMediaPlaying) return;
+    const label = document.querySelector('#tbMediaTitle')?.textContent?.trim() || '';
+    if (label) void ensureLyrics(label);
+    // lyric line by estimated position (track first-seen = position 0)
+    if (lyricLines.length) {
+      const pos = (Date.now() - lyricStartAt) / 1000;
+      const timed = lyricLines.filter((l) => l.at >= 0);
+      const cur = timed.length ? [...timed].reverse().find((l) => l.at <= pos) : lyricLines[Math.floor(pos / 4) % lyricLines.length];
+      const el = mediaPage.querySelector('#islandMediaLyric');
+      if (el && cur && el.textContent !== cur.text) el.textContent = cur.text;
+    }
+    // real peak -> bars (amplitude, not fake animation)
+    try {
+      const peak = Number(await window.dockAPI?.getAudioPeak?.()) || 0;
+      const bars = mediaPage.querySelectorAll('.island-spectrum i');
+      bars.forEach((bar, i) => {
+        bar.style.animation = 'none';
+        const v = Math.max(.12, Math.min(1, peak * (1.6 - Math.abs(i - 2) * .28) * (0.85 + Math.random() * .3)));
+        bar.style.transform = `scaleY(${v.toFixed(2)})`;
+      });
+    } catch {}
+  }, 220);
   window.__showIslandPage = showIslandPage;
   syncIslandWindowSize(); scheduleIslandSizeSync(420);
   // Demo/screenshot mode (?demo=<state>, set via LUME_DEMO env in cloud CI):
@@ -7749,6 +7877,9 @@ if (isTopBarWindow) {
           const dot = document.querySelector('#islandMuseDot'); if (dot) dot.hidden = false;
           const mq = document.querySelector('#islandMuseQuota'); if (mq) mq.textContent = 'Miku 额度 68% · 示例';
         });
+      } else if (islandDemo === 'shelf') {
+        try { localStorage.setItem('lume-island-shelf', JSON.stringify(['C:\\示例\\金融学复习.docx','C:\\示例\\课表.pdf','C:\\示例\\截图.png'])); } catch {}
+        void showIslandPage('shelf', { noToggle: true });
       } else if (islandDemo === 'settings') {
         void window.dockAPI?.openSettings?.();
       } else if (islandDemo === 'launcher') {
@@ -7958,13 +8089,12 @@ async function refreshWeather({ force = false, silent = true } = {}) {
     paintWeatherUI(cached);
     return cached;
   }
-  if (weatherPending || !window.dockAPI?.fetchWeather) {
-    paintWeatherUI(cached);
-    return cached;
-  }
+  if (weatherPending) { if (force) refreshWeather._queued = true; paintWeatherUI(cached); return cached; }
+  if (!window.dockAPI?.fetchWeather) { paintWeatherUI(cached); return cached; }
   weatherPending = true;
   try {
-    const res = await window.dockAPI.fetchWeather(city);
+    const res = await Promise.race([window.dockAPI.fetchWeather(city), new Promise(r => setTimeout(() => r(null), 15000))]);
+    if (String(settings.weatherCity || '').trim().toLowerCase() !== city.toLowerCase()) return null; // city changed mid-flight: drop stale result
     if (res?.ok) {
       const enriched = { ...res, queryCity: city, fetchedAtMs: Date.now() };
       try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(enriched)); } catch {}
@@ -7980,6 +8110,7 @@ async function refreshWeather({ force = false, silent = true } = {}) {
     return null;
   } finally {
     weatherPending = false;
+    if (refreshWeather._queued) { refreshWeather._queued = false; void refreshWeather({ force: true, silent }); }
   }
 }
 

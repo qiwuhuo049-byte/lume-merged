@@ -1389,6 +1389,7 @@ pub fn spawn_background_monitor(
         let mut last_fg_seq: u64 = 0;
         let mut last_list_seq: u64 = 0;
         let mut last_cursor_phys: Option<(i32, i32)> = None;
+        let mut last_island_dodge: bool = false;
         let mut last_lbutton: bool = false;
         let mut last_hit_version: u64 = u64::MAX;
         let mut last_modal_open: bool = false;
@@ -1648,6 +1649,32 @@ pub fn spawn_background_monitor(
                     || modal_open != last_modal_open;
                 last_cursor_phys = cursor_phys;
                 last_lbutton = lbutton;
+                // Smart Dodge: cursor approaching the top strip beside/below
+                // the island (browser tab bar zone) -> island shrinks 4px.
+                // Inside the island window itself hover-expand wins, no dodge.
+                #[cfg(windows)]
+                {
+                    let dodge_now = match (cursor_phys, app.get_webview_window("topbar")) {
+                        (Some((cx, cy)), Some(tb)) => {
+                            match (tb.outer_position(), tb.outer_size()) {
+                                (Ok(pos), Ok(sz)) => {
+                                    let (l, t) = (pos.x, pos.y);
+                                    let (r, b) = (pos.x + sz.width as i32, pos.y + sz.height as i32);
+                                    let inside = cx >= l && cx < r && cy >= t && cy < b;
+                                    !inside && cx >= l - 32 && cx < r + 32 && cy >= t - 8 && cy < b + 36
+                                }
+                                _ => false,
+                            }
+                        }
+                        _ => false,
+                    };
+                    if dodge_now != last_island_dodge {
+                        last_island_dodge = dodge_now;
+                        if let Some(tb) = app.get_webview_window("topbar") {
+                            let _ = tb.emit("island:dodge", dodge_now);
+                        }
+                    }
+                }
                 last_hit_version = hit_version;
                 last_modal_open = modal_open;
 

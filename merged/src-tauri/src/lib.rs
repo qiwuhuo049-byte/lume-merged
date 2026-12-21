@@ -959,6 +959,15 @@ async fn cmd_fetch_website_favicon(url: String) -> win_desktop::FaviconFetchResu
 }
 
 #[tauri::command]
+async fn cmd_fetch_lyrics(title: String, artist: String) -> Option<String> {
+    tauri::async_runtime::spawn_blocking(move || win_desktop::fetch_lyrics(&title, &artist))
+        .await.ok().flatten()
+}
+
+#[tauri::command]
+fn cmd_get_audio_peak() -> f32 { win_desktop::get_audio_peak() }
+
+#[tauri::command]
 async fn cmd_fetch_weather(city: String) -> win_desktop::WeatherSnapshot {
     let city_c = city.clone();
     tauri::async_runtime::spawn_blocking(move || win_desktop::fetch_weather(&city_c))
@@ -2750,6 +2759,8 @@ pub fn run() {
             cmd_eject_removable_drive,
             cmd_fetch_website_favicon,
             cmd_fetch_weather,
+            cmd_fetch_lyrics,
+            cmd_get_audio_peak,
             cmd_search_local_files,
             cmd_set_top_bar,
             cmd_set_top_bar_height,
