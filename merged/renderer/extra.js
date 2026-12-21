@@ -93,7 +93,7 @@
       dndTile.setAttribute('aria-pressed', String(dnd));
       const lbl = dndTile.querySelector('small'); if (lbl) lbl.textContent = dnd ? '勿扰中' : '勿扰';
     }
-    try { window.__renderLife?.(); } catch {}
+    try { window.__renderLife?.(); window.__renderDevices?.(); } catch {}
     lastSig = sig; // only after successful render, else a throw would freeze chips
   }
 
