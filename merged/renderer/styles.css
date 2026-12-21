@@ -1973,3 +1973,27 @@ body.topbar-window .top-status-bar[data-shape="squircle"].is-mini{border-radius:
 body.topbar-window .top-status-bar[data-shape="notch"]{border-radius:0 0 28px 28px}
 body.topbar-window .top-status-bar[data-shape="notch"].is-mini{border-radius:0 0 19px 19px}
 .weather-briefing{margin:8px 0;padding:8px 12px;border-radius:12px;background:rgba(64,224,208,.10);color:#ccfbf1;font-size:13px;text-align:center}
+
+/* ===== v41: slim home (user 2026-12-21 不要把这么多东西全部堆在主页) =====
+   Home expanded = date/clock + ONE quiet line (weather brief, click -> weather
+   page). Everything else moved to subpages: dorm trend/exam/device batteries
+   -> 日历组·生活, quota -> Muse page, sysmon -> 控制·性能, focus -> 任务·专注,
+   keep-awake -> 控制. Chips stay in DOM as data holders for mini pill/pages,
+   just not displayed on home. Sole exception: dorm-low alert chip shows. */
+body.topbar-window .top-status-bar:not(.is-mini) .island-home .topbar-right > *:not(#weatherBriefChip):not(#extraDormChip){
+  display:none!important}
+body.topbar-window .top-status-bar:not(.is-mini):not(.has-dorm-low) .island-home #extraDormChip{
+  display:none!important}
+body.topbar-window .top-status-bar:not(.is-mini) .island-home{gap:6px}
+body.topbar-window .top-status-bar:not(.is-mini) .island-home .topbar-right{
+  justify-content:center;min-height:0}
+body.topbar-window .top-status-bar:not(.is-mini) #weatherBriefChip{
+  max-width:360px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:rgba(204,251,241,.92);background:rgba(64,224,208,.08);
+  border-color:rgba(64,224,208,.16);cursor:pointer}
+body.topbar-window .top-status-bar:not(.is-mini).has-dorm-low #extraDormChip{
+  color:#fda4af;background:rgba(244,63,94,.14);border-color:rgba(244,63,94,.30);cursor:pointer}
+/* Life subpage rows */
+.island-life-items{display:flex;flex-direction:column;gap:7px}
+.island-life-row{display:flex;align-items:center;gap:12px;text-align:left}
+.island-life-key{flex:none;width:76px;color:rgba(255,255,255,.52);font-size:12px;letter-spacing:.06em}

@@ -7410,6 +7410,24 @@ if (isTopBarWindow) {
     <small id="islandMuseStatus">暂无新消息</small>
     <small id="islandMuseQuota" class="island-muse-quota">Miku 额度 --</small></div>
     <button type="button" id="islandMuseOpen" class="island-muse-open">打开 Muse</button></div>`);
+  // v41: home slimmed (user: 不要把这么多东西全部堆在主页) — dorm trend /
+  // exam / device batteries live here (日历组·生活), quota stays on Muse page,
+  // weather brief on weather page, sysmon on perf, focus/keep-awake in tasks/control.
+  const lifePage = mkPage('life', `<h3>生活</h3><div class="island-items island-life-items" id="islandLifeList"></div>`);
+  function renderLife() {
+    const list = lifePage.querySelector('#islandLifeList');
+    const grab = (sel) => { const el = document.querySelector(sel); return el && !el.hidden ? (el.textContent || '').trim() : ''; };
+    const dormTitle = document.querySelector('#extraDormChip')?.title || '';
+    const rows = [
+      ['宿舍电量', grab('#extraDormChip') || '暂无数据', dormTitle],
+      ['考试倒计时', grab('#extraExamChip') || '暂无数据', ''],
+      ['外设电量', grab('#extraBtChip') || '蓝牙连接后显示', ''],
+      ['手机 / 手表', grab('#extraPhoneChip') || '暂无数据', ''],
+    ];
+    list.innerHTML = rows.map(([k, v, t]) =>
+      `<div class="island-item island-life-row" title="${esc(t)}"><span class="island-life-key">${esc(k)}</span><span class="grow">${esc(v)}</span></div>`).join('');
+  }
+  window.__renderLife = renderLife;
   musePage.querySelector('#islandMuseOpen').addEventListener('click', () => {
     void window.dockAPI?.openTarget?.('https://muse.ai');
     // Opening Muse counts as read; extra-data poll only re-adds on change.
@@ -7573,7 +7591,7 @@ if (isTopBarWindow) {
   // v20 merge: 12 pages -> 7 nav entries. Related pages share one entry
   // with a small segmented sub-tab inside; no feature is dropped.
   const PAGE_GROUPS = {
-    day: [['calendar','日历'],['weather','天气'],['countdown','倒数']],
+    day: [['calendar','日历'],['weather','天气'],['countdown','倒数'],['life','生活']],
     tasks: [['todo','待办'],['focus','专注']],
     control: [['volume','音频'],['tray','托盘'],['perf','性能']],
     clip: [['clip','剪贴板'],['shelf','文件架']],
@@ -7683,7 +7701,7 @@ if (isTopBarWindow) {
   islandGear.addEventListener('click', () => void window.dockAPI?.openSettings?.());
   islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:252, muse:282, calendar:422, weather:346, media:282, todo:388, countdown:354, clip:368, shelf:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
+  const PAGE_HEIGHT = { home:196, life:340, muse:282, calendar:422, weather:346, media:282, todo:388, countdown:354, clip:368, shelf:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
   async function showIslandPage(name, opts = {}) {
     if (PAGE_GROUPS[name]) name = lastSubOfGroup[name] || PAGE_GROUPS[name][0][0];
@@ -7700,24 +7718,25 @@ if (isTopBarWindow) {
     if (name === 'home') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true; islandHome.hidden = false;
-      for (const k of ['todo','countdown','clip','shelf','muse']) if (islandPages[k]) islandPages[k].hidden = true;
+      for (const k of ['todo','countdown','clip','shelf','muse','life']) if (islandPages[k]) islandPages[k].hidden = true;
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
     islandHome.hidden = true;
-    if (['todo','countdown','clip','shelf','muse'].includes(name)) {
+    if (['todo','countdown','clip','shelf','muse','life'].includes(name)) {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = true;
-      for (const k of ['todo','countdown','clip','shelf','muse']) islandPages[k].hidden = k !== name;
+      for (const k of ['todo','countdown','clip','shelf','muse','life']) islandPages[k].hidden = k !== name;
       if (name === 'todo') renderTodos();
       if (name === 'countdown') renderCountdown();
       if (name === 'clip') void renderClip();
       if (name === 'shelf') renderShelf();
       if (name === 'muse') syncMusePage();
+      if (name === 'life') renderLife();
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
-    for (const k of ['todo','countdown','clip','shelf','muse']) if (islandPages[k]) islandPages[k].hidden = true;
+    for (const k of ['todo','countdown','clip','shelf','muse','life']) if (islandPages[k]) islandPages[k].hidden = true;
     if (name === 'media') {
       closeAllStatusFlyouts({ restoreWindow:false });
       mediaPage.hidden = false;
@@ -7879,6 +7898,9 @@ if (isTopBarWindow) {
           const dot = document.querySelector('#islandMuseDot'); if (dot) dot.hidden = false;
           const mq = document.querySelector('#islandMuseQuota'); if (mq) mq.textContent = 'Miku 额度 68% · 示例';
         });
+      } else if (islandDemo === 'life') {
+        show('#extraDormChip', '宿舍电 154.8度 · 约25天 · 示例');
+        void showIslandPage('life', { noToggle: true });
       } else if (islandDemo === 'shelf') {
         try { localStorage.setItem('lume-island-shelf', JSON.stringify(['C:\\示例\\金融学复习.docx','C:\\示例\\课表.pdf','C:\\示例\\截图.png'])); } catch {}
         void showIslandPage('shelf', { noToggle: true });
@@ -7923,6 +7945,8 @@ if (isTopBarWindow) {
   document.querySelector('#tbTaskViewBtn')?.addEventListener('click', () => void window.dockAPI?.openTaskView?.());
   document.querySelector('#tbNextDesktopBtn')?.addEventListener('click', () => void window.dockAPI?.switchVirtualDesktop?.(1));
   document.querySelector('#tbClockBtn')?.addEventListener('click', () => void showIslandPage('calendar'));
+  document.querySelector('#weatherBriefChip')?.addEventListener('click', () => void showIslandPage('weather'));
+  document.querySelector('#extraDormChip')?.addEventListener('click', () => void showIslandPage('life', { noToggle: true }));
   document.querySelector('#tbLyricsBtn')?.addEventListener('click', () => void showIslandPage('media'));
   document.querySelector('#tbMediaPrev')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('previous'));
   document.querySelector('#tbMediaPlay')?.addEventListener('click', () => void window.dockAPI?.controlMedia?.('play-pause'));
