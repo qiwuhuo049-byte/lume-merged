@@ -279,11 +279,20 @@ pub fn poll_if_enabled() {
         if seq == 0 || seq == LAST_SEQ.load(Ordering::Relaxed) {
             return;
         }
-        LAST_SEQ.store(seq, Ordering::Relaxed);
+        // Read first, advance sequence only on success: OpenClipboard is often
+        // briefly busy right after a copy, and storing first lost that entry.
+        // Bounded retries so sensitive/unreadable content is not re-read forever.
+        static RETRY_SEQ: AtomicU32 = AtomicU32::new(0);
+        static RETRY_N: AtomicU32 = AtomicU32::new(0);
         if let Some(text) = platform::read_clipboard_text_if_safe() {
+            LAST_SEQ.store(seq, Ordering::Relaxed);
+            RETRY_N.store(0, Ordering::Relaxed);
             if let Ok(mut g) = store().lock() {
                 g.record_text(&text, now_ms());
             }
+        } else {
+            let n = if RETRY_SEQ.load(Ordering::Relaxed) == seq { RETRY_N.fetch_add(1, Ordering::Relaxed) + 1 } else { RETRY_SEQ.store(seq, Ordering::Relaxed); RETRY_N.store(1, Ordering::Relaxed); 1 };
+            if n >= 5 { LAST_SEQ.store(seq, Ordering::Relaxed); RETRY_N.store(0, Ordering::Relaxed); }
         }
     }
 }
