@@ -135,6 +135,6 @@
     $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
     renderCalendar();
     // Delay first data poll so dock startup is never blocked by extras.
-    setTimeout(() => { void refresh(); setInterval(refresh, 60000); }, 600); // 60s: Muse unread/quota must not lag 5min (bluetooth is Rust-cached 5min)
+    setTimeout(() => { void refresh(); setInterval(() => { if (document.hidden) return; if (document.querySelector('#topStatusBar')?.classList.contains('is-tucked')) return; void refresh(); }, 60000); }, 600); // tucked/hidden: no poll // 60s: Muse unread/quota must not lag 5min (bluetooth is Rust-cached 5min)
   });
 })();
