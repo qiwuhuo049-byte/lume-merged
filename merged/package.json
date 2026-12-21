@@ -1,6 +1,6 @@
 {
   "name": "lume-merged",
-  "version": "10.0.11",
+  "version": "10.0.12",
   "private": true,
   "description": "Lume Merged - Windows desktop dock, dynamic island and widgets (Rust + Tauri).",
   "scripts": {
