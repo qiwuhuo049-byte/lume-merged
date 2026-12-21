@@ -2438,13 +2438,7 @@ pub fn run() {
             }
             match id {
                 "tray:show" => show_dock_window(app, &shared_menu, false),
-                "tray:settings" => {
-                    let app_clone = app.clone();
-                    let shared_clone = shared_menu.clone();
-                    tauri::async_runtime::spawn_blocking(move || {
-                        let _ = open_settings_window_inner(&app_clone, &shared_clone);
-                    });
-                }
+                "tray:settings" => { let _ = app.emit("tray:open-settings", ()); } // v45 island settings, not old Dock window
                 "tray:auto-hide" => {
                     let next = {
                         let mut g = shared_menu.state.lock().unwrap_or_else(|e| e.into_inner());
@@ -2629,13 +2623,7 @@ pub fn run() {
                         ..
                     } = ev
                     {
-                        {
-                            let app_clone = tray.app_handle().clone();
-                            let shared_clone = shared_tray.clone();
-                            tauri::async_runtime::spawn_blocking(move || {
-                                let _ = open_settings_window_inner(&app_clone, &shared_clone);
-                            });
-                        }
+                        { let _ = tray.app_handle().emit("tray:open-settings", ()); } // v45 left click opens island settings
                     }
                 });
             if let Some(icon) = app.default_window_icon().cloned() {
