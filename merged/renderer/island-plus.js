@@ -502,7 +502,7 @@
     row.className = 'island-set-row';
     row.innerHTML = `<span>本地接口</span><span class="island-set-inline">
       <small>127.0.0.1:17321 · 额度/消息/进度推送</small></span>`;
-    settingsBox.appendChild(row);
+    settingsBox.insertBefore(row, settingsBox.children[3] || null);
   }
   if (demo === 'api') setTimeout(() => {
     window.__islandPeek('✦', 'Miku 额度剩 21%（接口示例）', '12-22 20:08 重置 · POST /quota', { ms: 9000, force: true });
