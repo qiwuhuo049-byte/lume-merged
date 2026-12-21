@@ -32,10 +32,17 @@
       .join(' · ');
     chip('#extraBtChip', bt ? `🎧 ${bt}` : '', '蓝牙外设电量（鼠标/键盘/耳机切蓝牙后显示）');
     chip('#extraDormChip',
-      d.dormKwh != null ? `宿舍电 ${Number(d.dormKwh).toFixed(1)}度` : '',
+      d.dormKwh != null ? `${d.dormKwh < 10 ? '⚠ ' : ''}宿舍电 ${Number(d.dormKwh).toFixed(1)}度` : '',
       d.dormUpdated ? `宿舍剩余电量，更新于 ${d.dormUpdated}` : '宿舍剩余电量');
     const dormEl = $('#extraDormChip');
     if (dormEl) dormEl.classList.toggle('is-low', d.dormKwh != null && d.dormKwh < 10);
+    if (d.dormKwh != null && d.dormKwh < 10) { // below 10度: alert once per day
+      const today = new Date().toDateString();
+      if (localStorage.getItem('lume-dorm-low-alert') !== today) {
+        try { localStorage.setItem('lume-dorm-low-alert', today); } catch {}
+        try { showToast(`⚠ 宿舍电量只剩 ${Number(d.dormKwh).toFixed(1)} 度，记得充电费`); } catch {}
+      }
+    }
     const pw = [
       d.phoneBattery != null ? `手机 ${Math.round(Math.max(0, Math.min(100, d.phoneBattery)))}%` : '',
       d.watchBattery != null ? `手表 ${Math.round(Math.max(0, Math.min(100, d.watchBattery)))}%` : '',

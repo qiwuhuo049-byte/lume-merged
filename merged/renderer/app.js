@@ -7889,6 +7889,7 @@ if (isTopBarWindow) {
       // Keep demo placeholders from being overwritten by data polling.
       setInterval(() => {
         show('#tbQuotaChip', 'Miku 额度 68% · 示例');
+        show('#extraDormChip', '宿舍电 154.8度 · 示例');
         if (islandDemo === 'media') {
           show('#tbMediaChip');
           const t = document.querySelector('#tbMediaTitle');
