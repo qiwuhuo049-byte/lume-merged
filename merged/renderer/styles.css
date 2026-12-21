@@ -2201,3 +2201,6 @@ body.topbar-window .top-status-bar.fx-paused .island-sakura i,
 body.topbar-window .top-status-bar.is-tucked .island-sakura i{animation-play-state:paused!important}
 @media (prefers-reduced-motion:reduce){.island-sakura{display:none!important}
   body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::after{animation:none!important}}
+/* v47 fix: sakura layer was forced position:relative by island child rule */
+body.topbar-window .top-status-bar>.island-sakura{position:absolute;inset:0;z-index:1}
+body.topbar-window .top-status-bar>.island-aurora{position:absolute;z-index:0}
