@@ -50,6 +50,7 @@
     },
     onSettingsPreview: (cb) => subscribe('settings:preview', () => cb()),
     openTarget: (target) => invoke('cmd_open_target', { target }),
+    openMuseApp: () => invoke('cmd_open_muse_app'),
     openTargetWith: (target, paths) => invoke('cmd_open_target_with', { target, paths }),
     revealTarget: (target) => invoke('cmd_reveal_target', { target }),
     listFolder: (target, options) => invoke('cmd_list_folder', { target, options: options || null }),
