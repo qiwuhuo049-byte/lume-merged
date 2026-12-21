@@ -2217,8 +2217,16 @@ mod platform {
                 };
             };
             let mut returned = 0u32;
-            let _ = DeviceIoControl(handle, FSCTL_LOCK_VOLUME, None, 0, None, 0, Some(&mut returned), None);
-            let _ = DeviceIoControl(handle, FSCTL_DISMOUNT_VOLUME, None, 0, None, 0, Some(&mut returned), None);
+            // Lock failure = files in use: abort instead of force-dismounting.
+            if DeviceIoControl(handle, FSCTL_LOCK_VOLUME, None, 0, None, 0, Some(&mut returned), None).is_err()
+                || DeviceIoControl(handle, FSCTL_DISMOUNT_VOLUME, None, 0, None, 0, Some(&mut returned), None).is_err() {
+                let _ = CloseHandle(handle);
+                return EjectDriveResult {
+                    ok: false,
+                    letter: format!("{ch}:"),
+                    message: Some(format!("{ch}: 有文件正在占用，未弹出，请关闭占用窗口后重试")),
+                };
+            }
             let pmr = PREVENT_MEDIA_REMOVAL {
                 PreventMediaRemoval: BOOLEAN(0),
             };

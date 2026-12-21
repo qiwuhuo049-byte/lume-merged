@@ -135,7 +135,7 @@ struct SharedApp {
 
 fn sync_tray_checks(shared: &SharedApp) {
     let (auto_hide, dodge_window, hide_taskbar, position, display_mode) = {
-        let g = shared.state.lock().unwrap();
+        let g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         (
             g.auto_hide,
             g.dodge_window,
@@ -255,7 +255,7 @@ impl Drop for AtomicResetGuard<'_> {
 fn open_settings_window_inner(app: &AppHandle, shared: &SharedApp) -> Result<(), String> {
     if let Some(existing) = app.get_webview_window("settings") {
         {
-            let mut g = shared.state.lock().unwrap();
+            let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
             g.settings_open = true;
             g.auto_hide_policy.reset();
             for m in g.mirrors.values_mut() {
@@ -280,7 +280,7 @@ fn open_settings_window_inner(app: &AppHandle, shared: &SharedApp) -> Result<(),
     // Re-check after acquiring the creation guard in case another thread finished first
     if let Some(existing) = app.get_webview_window("settings") {
         {
-            let mut g = shared.state.lock().unwrap();
+            let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
             g.settings_open = true;
             g.auto_hide_policy.reset();
             for m in g.mirrors.values_mut() {
@@ -295,7 +295,7 @@ fn open_settings_window_inner(app: &AppHandle, shared: &SharedApp) -> Result<(),
     }
 
     let (saved_bounds, backdrop, dark) = {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.settings_open = true;
         g.auto_hide_policy.reset();
         for m in g.mirrors.values_mut() {
@@ -466,7 +466,7 @@ fn cmd_set_window_backdrop(
 ) -> bool {
     let norm = win_backdrop::normalize_backdrop(&backdrop).to_string();
     {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.settings_backdrop = norm.clone();
         g.settings_dark = dark;
     }
@@ -512,7 +512,7 @@ async fn cmd_show_dock_context_menu(
     };
     let shared_arc = shared.inner().clone();
     {
-        let mut g = shared_arc.state.lock().unwrap();
+        let mut g = shared_arc.state.lock().unwrap_or_else(|e| e.into_inner());
         if g.context_menu_open {
             return Ok(ContextMenuResult { action: None });
         }
@@ -1015,7 +1015,7 @@ async fn cmd_set_top_bar(
     enabled: bool,
 ) -> Result<bool, String> {
     {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.top_bar_enabled = enabled;
     }
     let app_c = app.clone();
@@ -1063,7 +1063,7 @@ fn cmd_screenshot() {
 #[tauri::command]
 async fn cmd_toggle_island(app: AppHandle, shared: State<'_, Arc<SharedApp>>) -> Result<bool, String> {
     let enabled = {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.top_bar_enabled = !g.top_bar_enabled;
         g.top_bar_enabled
     };
@@ -1367,7 +1367,7 @@ fn build_diagnostics_report(
         .get_webview_window("main")
         .and_then(|w| w.is_visible().ok())
         .unwrap_or(false);
-    let g = shared.state.lock().unwrap();
+    let g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
     serde_json::json!({
         "format": "lume-merged-diagnostics",
         "runtimeEngine": "tauri-v2-rust",
@@ -1480,7 +1480,7 @@ fn cmd_set_height(
     let label = window.label().to_string();
     if label != "main" {
         let (should_reveal, should_focus) = {
-            let mut g = shared.state.lock().unwrap();
+            let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
             let Some(m) = g.mirrors.get_mut(&label) else {
                 return;
             };
@@ -1503,7 +1503,7 @@ fn cmd_set_height(
         return;
     }
     {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.expanded = h >= 300;
         g.popover_open = false;
         if g.expanded {
@@ -1515,7 +1515,7 @@ fn cmd_set_height(
         let _ = set_click_through(&win, false);
         apply_dock_bounds(&win, &shared.state, &app);
         let (should_reveal, should_focus) = {
-            let g = shared.state.lock().unwrap();
+            let g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
             let reveal = !g.fullscreen_policy.should_hide() && !win.is_visible().unwrap_or(true);
             (reveal, g.expanded)
         };
@@ -1537,7 +1537,7 @@ fn cmd_set_popover_open(
     let label = window.label().to_string();
     if label != "main" {
         let changed = {
-            let mut g = shared.state.lock().unwrap();
+            let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
             let Some(m) = g.mirrors.get_mut(&label) else {
                 return;
             };
@@ -1562,7 +1562,7 @@ fn cmd_set_popover_open(
         return;
     }
     let changed = {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         if g.expanded {
             g.popover_open = false;
             return;
@@ -1620,7 +1620,7 @@ fn cmd_set_layout(
 ) -> DockLayout {
     let mut clean = layout.sanitize();
     {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         if clean.launcher_fullscreen.is_none() {
             clean.launcher_fullscreen = g.layout.launcher_fullscreen;
         }
@@ -1635,7 +1635,7 @@ fn cmd_set_layout(
 fn cmd_set_fullscreen_hide(shared: State<'_, Arc<SharedApp>>, app: AppHandle, enabled: bool) {
     let mut reveal = false;
     {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.fullscreen_hide = enabled;
         if !enabled {
             g.fullscreen_policy.update(false);
@@ -1654,7 +1654,7 @@ fn cmd_set_fullscreen_hide(shared: State<'_, Arc<SharedApp>>, app: AppHandle, en
 fn cmd_set_dodge_window(shared: State<'_, Arc<SharedApp>>, app: AppHandle, enabled: bool) {
     let mut reveal = false;
     {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.dodge_window = enabled;
         if !enabled {
             g.dodge_occluded = false;
@@ -1685,7 +1685,7 @@ fn cmd_set_dodge_exclude_apps(
         .take(64)
         .collect();
     let reveal = {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.dodge_exclude_apps = clean;
         g.dodge_occluded = false;
         g.fullscreen_policy.update(false);
@@ -1705,7 +1705,7 @@ fn cmd_set_dodge_exclude_apps(
 #[tauri::command]
 fn cmd_set_auto_hide(shared: State<'_, Arc<SharedApp>>, app: AppHandle, enabled: bool) {
     let reveal = {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.auto_hide = enabled;
         g.auto_hide_policy.reset();
         for m in g.mirrors.values_mut() {
@@ -1731,7 +1731,7 @@ async fn cmd_set_display_mode(
     mode: String,
 ) -> Result<DisplaySnapshot, String> {
     {
-        let mut g = shared.state.lock().unwrap();
+        let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
         g.display_mode = normalize_display_mode(&mode);
         g.auto_hide_policy.reset();
     }
@@ -1860,7 +1860,7 @@ struct ShortcutResult {
 }
 
 fn register_launcher_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str) -> ShortcutResult {
-    let current = shared.state.lock().unwrap().launcher_shortcut.clone();
+    let current = shared.state.lock().unwrap_or_else(|e| e.into_inner()).launcher_shortcut.clone();
     let Some(norm) = normalize_accelerator(raw) else {
         return ShortcutResult {
             ok: false,
@@ -1876,7 +1876,7 @@ fn register_launcher_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &st
         }
     }
     if norm.is_empty() {
-        shared.state.lock().unwrap().launcher_shortcut = String::new();
+        shared.state.lock().unwrap_or_else(|e| e.into_inner()).launcher_shortcut = String::new();
         return ShortcutResult {
             ok: true,
             accelerator: String::new(),
@@ -1899,7 +1899,7 @@ fn register_launcher_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &st
             if let Ok(mut prev) = shared.registered_launcher_shortcut.lock() {
                 *prev = Some(tauri_combo);
             }
-            shared.state.lock().unwrap().launcher_shortcut = norm.clone();
+            shared.state.lock().unwrap_or_else(|e| e.into_inner()).launcher_shortcut = norm.clone();
             ShortcutResult {
                 ok: true,
                 accelerator: norm,
@@ -1930,7 +1930,7 @@ fn clear_boss_shortcut(app: &AppHandle, shared: &SharedApp) {
 }
 
 fn register_boss_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str) -> ShortcutResult {
-    let current = shared.state.lock().unwrap().boss_key.clone();
+    let current = shared.state.lock().unwrap_or_else(|e| e.into_inner()).boss_key.clone();
     let Some(norm) = normalize_accelerator(raw) else {
         return ShortcutResult {
             ok: false,
@@ -1941,7 +1941,7 @@ fn register_boss_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str) -
         };
     };
     if !norm.is_empty() {
-        let launcher = shared.state.lock().unwrap().launcher_shortcut.clone();
+        let launcher = shared.state.lock().unwrap_or_else(|e| e.into_inner()).launcher_shortcut.clone();
         if !launcher.is_empty() && launcher.eq_ignore_ascii_case(&norm) {
             return ShortcutResult {
                 ok: false,
@@ -1955,7 +1955,7 @@ fn register_boss_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str) -
     clear_boss_shortcut(app, shared);
     if norm.is_empty() {
         let was_hidden = {
-            let mut g = shared.state.lock().unwrap();
+            let mut g = shared.state.lock().unwrap_or_else(|e| e.into_inner());
             g.boss_key = String::new();
             g.boss_hidden
         };
@@ -1977,7 +1977,7 @@ fn register_boss_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str) -
         .on_shortcut(tauri_combo.as_str(), move |app_handle, _sc, event| {
             if event.state == ShortcutState::Pressed {
                 let next_hidden = {
-                    let g = shared_clone.state.lock().unwrap();
+                    let g = shared_clone.state.lock().unwrap_or_else(|e| e.into_inner());
                     !g.boss_hidden
                 };
                 set_boss_hidden(app_handle, &shared_clone.state, next_hidden);
@@ -1987,7 +1987,7 @@ fn register_boss_shortcut(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str) -
             if let Ok(mut prev) = shared.registered_boss_shortcut.lock() {
                 *prev = Some(tauri_combo);
             }
-            shared.state.lock().unwrap().boss_key = norm.clone();
+            shared.state.lock().unwrap_or_else(|e| e.into_inner()).boss_key = norm.clone();
             ShortcutResult {
                 ok: true,
                 accelerator: norm,
@@ -2044,7 +2044,7 @@ fn apply_slot_shortcut_mode(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str)
     clear_slot_shortcuts(app, shared);
 
     if mode == "off" {
-        shared.state.lock().unwrap().slot_shortcut_mode = mode.clone();
+        shared.state.lock().unwrap_or_else(|e| e.into_inner()).slot_shortcut_mode = mode.clone();
         return SlotShortcutResult {
             ok: true,
             mode,
@@ -2060,7 +2060,7 @@ fn apply_slot_shortcut_mode(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str)
             .map(|mut h| h.start(app.clone()))
             .unwrap_or(false);
         if started {
-            shared.state.lock().unwrap().slot_shortcut_mode = mode.clone();
+            shared.state.lock().unwrap_or_else(|e| e.into_inner()).slot_shortcut_mode = mode.clone();
             return SlotShortcutResult {
                 ok: true,
                 mode,
@@ -2068,7 +2068,7 @@ fn apply_slot_shortcut_mode(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str)
                 message: None,
             };
         }
-        shared.state.lock().unwrap().slot_shortcut_mode = "off".to_string();
+        shared.state.lock().unwrap_or_else(|e| e.into_inner()).slot_shortcut_mode = "off".to_string();
         return SlotShortcutResult {
             ok: false,
             mode: "off".to_string(),
@@ -2103,7 +2103,7 @@ fn apply_slot_shortcut_mode(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str)
         *list = registered;
     }
     if count == 0 {
-        shared.state.lock().unwrap().slot_shortcut_mode = "off".to_string();
+        shared.state.lock().unwrap_or_else(|e| e.into_inner()).slot_shortcut_mode = "off".to_string();
         return SlotShortcutResult {
             ok: false,
             mode: "off".to_string(),
@@ -2111,7 +2111,7 @@ fn apply_slot_shortcut_mode(app: &AppHandle, shared: &Arc<SharedApp>, raw: &str)
             message: Some("该数字快捷键组合已被其他软件占用，请换一组快捷键".into()),
         };
     }
-    shared.state.lock().unwrap().slot_shortcut_mode = mode.clone();
+    shared.state.lock().unwrap_or_else(|e| e.into_inner()).slot_shortcut_mode = mode.clone();
     SlotShortcutResult {
         ok: true,
         mode,
@@ -2200,7 +2200,7 @@ async fn cmd_set_media_enabled(
     shared: State<'_, Arc<SharedApp>>,
     enabled: bool,
 ) -> Result<MediaState, String> {
-    shared.state.lock().unwrap().media_enabled = enabled;
+    shared.state.lock().unwrap_or_else(|e| e.into_inner()).media_enabled = enabled;
     // SMTC query synchronously waits on other apps; keep it off the main thread.
     let state = if enabled {
         tauri::async_runtime::spawn_blocking(query_media_state).await.unwrap_or_default()
@@ -2441,7 +2441,7 @@ pub fn run() {
                 }
                 "tray:auto-hide" => {
                     let next = {
-                        let mut g = shared_menu.state.lock().unwrap();
+                        let mut g = shared_menu.state.lock().unwrap_or_else(|e| e.into_inner());
                         g.auto_hide = !g.auto_hide;
                         g.auto_hide_policy.reset();
                         g.auto_hide
@@ -2456,7 +2456,7 @@ pub fn run() {
                 }
                 "tray:dodge-window" => {
                     let (next, reveal) = {
-                        let mut g = shared_menu.state.lock().unwrap();
+                        let mut g = shared_menu.state.lock().unwrap_or_else(|e| e.into_inner());
                         g.dodge_window = !g.dodge_window;
                         if !g.dodge_window {
                             g.dodge_occluded = false;
@@ -2475,7 +2475,7 @@ pub fn run() {
                 }
                 "tray:hide-taskbar" => {
                     let next_mode = {
-                        let g = shared_menu.state.lock().unwrap();
+                        let g = shared_menu.state.lock().unwrap_or_else(|e| e.into_inner());
 "off"
                     };
                     let app_clone = app.clone();
@@ -2511,7 +2511,7 @@ pub fn run() {
                         _ => (DockPosition::Bottom, "bottom"),
                     };
                     {
-                        let mut g = shared_menu.state.lock().unwrap();
+                        let mut g = shared_menu.state.lock().unwrap_or_else(|e| e.into_inner());
                         g.layout.position = pos;
                         g.auto_hide_policy.reset();
                     }
@@ -2526,7 +2526,7 @@ pub fn run() {
                         _ => "primary",
                     };
                     {
-                        let mut g = shared_menu.state.lock().unwrap();
+                        let mut g = shared_menu.state.lock().unwrap_or_else(|e| e.into_inner());
                         g.display_mode = mode.to_string();
                         g.auto_hide_policy.reset();
                     }
@@ -2652,7 +2652,7 @@ pub fn run() {
                 });
             }
 
-            let initial_sc = shared_setup.state.lock().unwrap().launcher_shortcut.clone();
+            let initial_sc = shared_setup.state.lock().unwrap_or_else(|e| e.into_inner()).launcher_shortcut.clone();
             let _ = register_launcher_shortcut(&handle, &shared_setup, &initial_sc);
 
             let args: Vec<String> = std::env::args().collect();

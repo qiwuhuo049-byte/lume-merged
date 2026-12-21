@@ -659,7 +659,7 @@ mod platform {
 
 pub fn get_displays_snapshot(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>) -> DisplaySnapshot {
     let displays = enumerate_all_displays(app);
-    let guard = state.lock().unwrap();
+    let guard = state.lock().unwrap_or_else(|e| e.into_inner());
     let active = select_display(
         &guard.display_mode,
         &displays,
@@ -783,7 +783,7 @@ pub fn apply_dock_bounds(win: &WebviewWindow, state: &Arc<Mutex<RuntimeState>>, 
     let displays = enumerate_all_displays(app);
     if label != "main" {
         let (target_display, layout, expanded, panel_height, popover_open, prev_sf, prev_bounds) = {
-            let guard = state.lock().unwrap();
+            let guard = state.lock().unwrap_or_else(|e| e.into_inner());
             let Some(m) = guard.mirrors.get(&label) else {
                 return;
             };
@@ -812,7 +812,7 @@ pub fn apply_dock_bounds(win: &WebviewWindow, state: &Arc<Mutex<RuntimeState>>, 
             })
             .unwrap_or(true);
         {
-            let mut guard = state.lock().unwrap();
+            let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
             if let Some(m) = guard.mirrors.get_mut(&label) {
                 m.dock_scale_factor = sf;
                 m.dock_bounds_phys = Some(phys_rect);
@@ -823,7 +823,7 @@ pub fn apply_dock_bounds(win: &WebviewWindow, state: &Arc<Mutex<RuntimeState>>, 
         return;
     }
 
-    let mut guard = state.lock().unwrap();
+    let mut guard = state.lock().unwrap_or_else(|e| e.into_inner());
     #[cfg_attr(not(windows), allow(unused_variables))]
     let allow_cursor = !guard.expanded && !guard.context_menu_open && !guard.popover_open;
     let display = {
@@ -907,7 +907,7 @@ pub fn sync_mirror_dock_windows(app: &AppHandle, state: &Arc<Mutex<RuntimeState>
 
     let displays = enumerate_all_displays(app);
     let (mode, layout, should_show) = {
-        let g = state.lock().unwrap();
+        let g = state.lock().unwrap_or_else(|e| e.into_inner());
         let show = !g.is_effective_auto_hide() && !g.fullscreen_policy.should_hide();
         (g.display_mode.clone(), g.layout.clone(), show)
     };
@@ -937,7 +937,7 @@ pub fn sync_mirror_dock_windows(app: &AppHandle, state: &Arc<Mutex<RuntimeState>
 
     // Destroy stale mirror windows first
     let stale_labels: Vec<String> = {
-        let mut g = state.lock().unwrap();
+        let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
         let stale: Vec<String> = g
             .mirrors
             .keys()
@@ -958,7 +958,7 @@ pub fn sync_mirror_dock_windows(app: &AppHandle, state: &Arc<Mutex<RuntimeState>
     // Create or reposition desired mirror windows
     for (label, disp) in desired_labels {
         {
-            let mut g = state.lock().unwrap();
+            let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
             g.mirrors
                 .entry(label.clone())
                 .or_insert_with(|| MirrorDockRuntime {
@@ -987,7 +987,7 @@ pub fn sync_mirror_dock_windows(app: &AppHandle, state: &Arc<Mutex<RuntimeState>
             .visible(false);
         if let Ok(win) = builder.build() {
             {
-                let mut g = state.lock().unwrap();
+                let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
                 if let Some(m) = g.mirrors.get_mut(&label) {
                     m.dock_scale_factor = sf;
                     m.dock_bounds_phys = Some(phys_rect);
@@ -1195,7 +1195,7 @@ pub fn set_top_bar_size(
     let bar_h = raw_height.clamp(24, 600);
     let bar_w = raw_width.clamp(120, 900);
     let (display_mode, current_id, unchanged) = {
-        let mut g = state.lock().unwrap();
+        let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
         let unchanged = g.top_bar_height == bar_h && g.top_bar_width == bar_w;
         g.top_bar_height = bar_h;
         g.top_bar_width = bar_w;
@@ -1256,7 +1256,7 @@ pub fn set_all_docks_visible(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>, 
 
 pub fn set_boss_hidden(app: &AppHandle, state: &Arc<Mutex<RuntimeState>>, hidden: bool) {
     let (top_bar_enabled, should_show_main) = {
-        let mut g = state.lock().unwrap();
+        let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
         g.boss_hidden = hidden;
         if !hidden {
             g.auto_hide_policy.reset();
@@ -1285,7 +1285,7 @@ pub fn reassert_all_overlays_topmost(app: &AppHandle, state: &Arc<Mutex<RuntimeS
     #[cfg(windows)]
     {
         let (skip, mirror_labels, top_bar_enabled) = {
-            let g = state.lock().unwrap();
+            let g = state.lock().unwrap_or_else(|e| e.into_inner());
             let skip = g.boss_hidden || g.fullscreen_policy.should_hide();
             (skip, g.mirrors.keys().cloned().collect::<Vec<_>>(), g.top_bar_enabled)
         };
@@ -1419,7 +1419,7 @@ pub fn spawn_background_monitor(
                 hit_version,
                 _taskbar_mode,
             ) = {
-                let g = state.lock().unwrap();
+                let g = state.lock().unwrap_or_else(|e| e.into_inner());
                 (
                     g.power_paused,
                     g.boss_hidden,
@@ -1540,7 +1540,7 @@ pub fn spawn_background_monitor(
                     last_fg_seq = fg_seq;
                     last_probe = Instant::now();
                     let (layout, current_id, exclude_apps) = {
-                        let g = state.lock().unwrap();
+                        let g = state.lock().unwrap_or_else(|e| e.into_inner());
                         (
                             g.layout.clone(),
                             g.current_display_id.clone(),
@@ -1594,7 +1594,7 @@ pub fn spawn_background_monitor(
                         let mut need_show = false;
                         let mut need_hide = false;
                         {
-                            let mut g = state.lock().unwrap();
+                            let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
                             if fs_hide && !outcome.own {
                                 let was_hidden = g.fullscreen_policy.should_hide();
                                 g.fullscreen_policy.update(outcome.fullscreen);
@@ -1680,7 +1680,7 @@ pub fn spawn_background_monitor(
 
                 let visible = win.is_visible().unwrap_or(true);
                 let effective_auto = {
-                    let g = state.lock().unwrap();
+                    let g = state.lock().unwrap_or_else(|e| e.into_inner());
                     if !modal_open && g.fullscreen_policy.should_hide() {
                         if visible {
                             set_dock_visible(&win, false);
@@ -1696,7 +1696,7 @@ pub fn spawn_background_monitor(
                 if cursor_switch_allowed {
                     if let Some((px, py)) = cursor_phys {
                         let switched = {
-                            let mut g = state.lock().unwrap();
+                            let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
                             if let Some(chosen) = select_display_by_phys(
                                 "cursor",
                                 displays,
@@ -1720,7 +1720,7 @@ pub fn spawn_background_monitor(
                             last_ignore_cursor = None;
                             apply_dock_bounds(&win, &state, &app);
                             let should_show_now = {
-                                let g = state.lock().unwrap();
+                                let g = state.lock().unwrap_or_else(|e| e.into_inner());
                                 (!g.is_effective_auto_hide() || g.settings_open)
                                     && !g.fullscreen_policy.should_hide()
                             };
@@ -1735,7 +1735,7 @@ pub fn spawn_background_monitor(
                     if let Some(cursor) = platform::cursor_dip_point(displays) {
                         let cur_vis = win.is_visible().unwrap_or(true);
                         let desired = {
-                            let mut g = state.lock().unwrap();
+                            let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
                             let disp = cursor_phys
                                 .and_then(|(px, py)| {
                                     select_display_by_phys(
@@ -1791,7 +1791,7 @@ pub fn spawn_background_monitor(
                         false
                     } else if let Some((px, py)) = cursor_phys {
                         let currently_interactive = last_ignore_cursor == Some(false);
-                        let g = state.lock().unwrap();
+                        let g = state.lock().unwrap_or_else(|e| e.into_inner());
                         if let Some(dock_bounds) = g.dock_bounds_phys {
                             should_ignore_cursor_events(
                                 Point { x: px, y: py },
@@ -1828,7 +1828,7 @@ pub fn spawn_background_monitor(
                             continue;
                         };
                         let (m_disp_id, m_expanded, m_popover, m_bounds_phys, m_hit_rects, m_sf, m_layout, m_last_ign, m_auto_hide_global) = {
-                            let g = state.lock().unwrap();
+                            let g = state.lock().unwrap_or_else(|e| e.into_inner());
                             let Some(m) = g.mirrors.get(&mlabel) else {
                                 continue;
                             };
@@ -1932,7 +1932,7 @@ pub fn spawn_background_monitor(
                         }
 
                         let (m_fs_hide, m_eff_auto) = {
-                            let g = state.lock().unwrap();
+                            let g = state.lock().unwrap_or_else(|e| e.into_inner());
                             if let Some(m) = g.mirrors.get(&mlabel) {
                                 (
                                     m.fullscreen_policy.should_hide(),
@@ -1952,7 +1952,7 @@ pub fn spawn_background_monitor(
                             if let Some(cur_dip) = cursor_dip {
                                 let cur_vis = mwin.is_visible().unwrap_or(true);
                                 let desired = {
-                                    let mut g = state.lock().unwrap();
+                                    let mut g = state.lock().unwrap_or_else(|e| e.into_inner());
                                     let pos = g.layout.position;
                                     let bounds = compute_dock_bounds(disp.work_area, &g.layout, false, 600, false);
                                     if let Some(m) = g.mirrors.get_mut(&mlabel) {
