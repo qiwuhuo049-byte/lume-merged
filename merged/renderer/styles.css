@@ -1912,3 +1912,6 @@ body.topbar-window .toast{bottom:76px;max-width:420px}
 body.topbar-window .top-status-bar .topbar-chip{max-width:210px}
 body.topbar-window .top-status-bar span.topbar-chip{cursor:default}
 .island-nav button{color:rgba(255,255,255,.58)}
+/* v32: chips never flex-squeeze text away; wrap instead. No permanent will-change layer. */
+body.topbar-window .top-status-bar .topbar-chip{flex:none}
+body.topbar-window .top-status-bar{will-change:auto}
