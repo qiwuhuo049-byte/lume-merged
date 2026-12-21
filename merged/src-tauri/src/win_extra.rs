@@ -240,18 +240,25 @@ static BT_CACHE: std::sync::Mutex<Option<(std::time::Instant, Vec<BtDevice>)>> =
     std::sync::Mutex::new(None);
 
 fn bluetooth_batteries_cached() -> Vec<BtDevice> {
-    // Single-flight: hold the cache lock across the PowerShell query so
-    // concurrent callers queue on it instead of spawning many powershell.exe.
-    let Ok(mut guard) = BT_CACHE.lock() else { return Vec::new() };
-    if let Some((at, ref devices)) = *guard {
-        let ttl = if devices.is_empty() { 30 } else { 300 }; // failure/no-device retries sooner
-        if at.elapsed() < std::time::Duration::from_secs(ttl) {
-            return devices.clone();
-        }
+    // v49 NON-BLOCKING: PowerShell PnP query can take tens of seconds;
+    // holding it inline starved quota/dorm (whole extra-data waited).
+    // Return stale/empty immediately, refresh in a background thread.
+    static REFRESHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+    let (stale, fresh) = match BT_CACHE.lock() {
+        Ok(g) => match &*g {
+            Some((at, d)) => (d.clone(), at.elapsed() < std::time::Duration::from_secs(if d.is_empty() {30} else {300})),
+            None => (Vec::new(), false),
+        },
+        Err(_) => return Vec::new(),
+    };
+    if !fresh && !REFRESHING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        std::thread::spawn(|| {
+            let devices = std::panic::catch_unwind(bluetooth_batteries).unwrap_or_default();
+            if let Ok(mut g) = BT_CACHE.lock() { *g = Some((std::time::Instant::now(), devices)); }
+            REFRESHING.store(false, std::sync::atomic::Ordering::SeqCst);
+        });
     }
-    let devices = std::panic::catch_unwind(bluetooth_batteries).unwrap_or_default();
-    *guard = Some((std::time::Instant::now(), devices.clone()));
-    devices
+    stale
 }
 
 #[cfg(windows)]
@@ -366,7 +373,7 @@ pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
         // v45: snapshot expires at reset; stale seed in file must not live forever.
         quota: if today <= parse_date_days("2026-12-22").unwrap_or(0) {
             file.quota.or_else(|| Some(QuotaInfo { reset_date: "12-22 20:08".into(), remaining_text: "额度剩 21%".into(), percent_used: Some(79.0) }))
-        } else { None },
+        } else { Some(QuotaInfo { reset_date: String::new(), remaining_text: "额度已重置 · 待更新".into(), percent_used: None }) },
         muse: file.muse,
         phone_battery: file.phone_battery,
         watch_battery: file.watch_battery,
