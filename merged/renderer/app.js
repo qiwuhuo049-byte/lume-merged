@@ -6739,7 +6739,7 @@ function paintKeepAwakeUI(st) {
   if (st) keepAwakeState = { ...keepAwakeState, ...st };
   const active = Boolean(keepAwakeState.active);
   const minsLeft = keepAwakeState.remainingSec > 0 ? Math.ceil(keepAwakeState.remainingSec / 60) : 0;
-  const label = active ? (minsLeft > 0 ? `☕ ${minsLeft}m` : '☕') : '☕';
+  const label = active ? (minsLeft > 0 ? `☕ 防息屏 ${minsLeft}m` : '☕ 防息屏中') : '☕ 防息屏';
   const tip = active
     ? (minsLeft > 0 ? `防息屏已开启（剩余约 ${minsLeft} 分钟，点击关闭，右键切换时长）` : '防息屏已开启（持续模式，点击关闭，右键切换时长）')
     : '防息屏咖啡因模式（左键开启 · 右键切换定时）';
@@ -6916,7 +6916,7 @@ function paintPomoUI() {
     const el = document.querySelector(id);
     if (!el) continue;
     el.classList.toggle('is-lit', pomoRunning);
-    el.textContent = pomoRunning ? `🍅 ${formatPomo(pomoRemainingSec)}` : '🍅';
+    const pomoLabel = pomoRunning ? `🍅 ${formatPomo(pomoRemainingSec)}` : '🍅 专注'; if (el.textContent !== pomoLabel) el.textContent = pomoLabel;
   }
 }
 
@@ -7811,19 +7811,24 @@ if (isTopBarWindow) {
       const lines = lyricsLines();
       const showLyr = Boolean(settings.lyricsBar && lines.length);
       tbLyrics.hidden = !showLyr;
-      if (showLyr) tbLyrics.textContent = `♪ ${lines[lyricsIndex % lines.length]}`;
+      if (showLyr) { const t = `♪ ${lines[lyricsIndex % lines.length]}`; if (tbLyrics.textContent !== t) tbLyrics.textContent = t; }
+    }
+    const appEl = document.querySelector('#tbActiveApp');
+    if (appEl && appEl.offsetParent !== null) { // island hides active-app label: skip costly window enumeration
+      try {
+        const winRes = await window.dockAPI?.listWindows?.();
+        const activeWin = Array.isArray(winRes?.windows) ? winRes.windows.find(w => w.active) : null;
+        const isEn = activeLocale() === 'en-US';
+        const label = activeWin?.appName || (isEn ? 'Desktop' : '桌面');
+        if (appEl.textContent !== label) appEl.textContent = label;
+      } catch {}
     }
     try {
-      const winRes = await window.dockAPI?.listWindows?.();
-      const activeWin = Array.isArray(winRes?.windows) ? winRes.windows.find(w => w.active) : null;
-      const appEl = document.querySelector('#tbActiveApp');
-      if (appEl) {
-        const isEn = activeLocale() === 'en-US';
-        appEl.textContent = activeWin?.appName || (isEn ? 'Desktop' : '桌面');
+      const nowMs = Date.now();
+      if (!window.__batCache || nowMs - window.__batCache.at > 60000) {
+        window.__batCache = { at: nowMs, bat: await window.dockAPI?.getBattery?.() };
       }
-    } catch {}
-    try {
-      const bat = await window.dockAPI?.getBattery?.();
+      const bat = window.__batCache.bat;
       const batEl = document.querySelector('#tbBatteryChip');
       if (batEl) {
         if (bat && Number.isFinite(bat.percent)) {
@@ -7844,7 +7849,7 @@ if (isTopBarWindow) {
           if (snap?.supported) {
             recordPerfSample(snap);
             tbMon.hidden = false;
-            tbMon.textContent = `↓${formatCompactRate(snap.netDownBps)} ↑${formatCompactRate(snap.netUpBps)} · CPU ${Math.round(snap.cpuPercent || 0)}%`;
+            const monText = `↓${formatCompactRate(snap.netDownBps)} ↑${formatCompactRate(snap.netUpBps)} · CPU ${Math.round(snap.cpuPercent || 0)}%`; if (tbMon.textContent !== monText) tbMon.textContent = monText;
           } else tbMon.hidden = true;
         } else {
           tbMon.hidden = true;
