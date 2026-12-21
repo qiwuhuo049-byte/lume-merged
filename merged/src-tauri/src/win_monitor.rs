@@ -1194,12 +1194,14 @@ pub fn set_top_bar_size(
 ) {
     let bar_h = raw_height.clamp(24, 600);
     let bar_w = raw_width.clamp(120, 900);
-    let (display_mode, current_id) = {
+    let (display_mode, current_id, unchanged) = {
         let mut g = state.lock().unwrap();
+        let unchanged = g.top_bar_height == bar_h && g.top_bar_width == bar_w;
         g.top_bar_height = bar_h;
         g.top_bar_width = bar_w;
-        (g.display_mode.clone(), g.current_display_id.clone())
+        (g.display_mode.clone(), g.current_display_id.clone(), unchanged)
     };
+    if unchanged { return; } // animation frames with same size: no display enum / SetWindowPos flood
     let Some(existing) = app.get_webview_window("topbar") else {
         return;
     };
@@ -1501,9 +1503,8 @@ pub fn spawn_background_monitor(
 
                 // Refresh display geometry only every 2s or when foreground changes (avoids 20Hz EnumDisplayMonitors)
                 if cached_displays.is_empty()
-                    || last_displays_at.elapsed() >= Duration::from_secs(2)
-                    || fg_changed
-                {
+                    || last_displays_at.elapsed() >= Duration::from_secs(5)
+                { // display topology does not change on foreground switch
                     let fresh = platform::enumerate_displays();
                     if !fresh.is_empty() {
                         let topology_changed = fresh.len() != cached_displays.len()
@@ -1533,6 +1534,7 @@ pub fn spawn_background_monitor(
                     Duration::from_millis(2000)
                 };
                 let event_triggered = fg_changed && last_probe.elapsed() >= Duration::from_millis(45);
+                if fg_changed && !(fs_hide || dodge) { last_fg_seq = fg_seq; }
                 if (fs_hide || dodge) && (event_triggered || last_probe.elapsed() >= fallback_interval) {
                     last_fg_seq = fg_seq;
                     last_probe = Instant::now();
