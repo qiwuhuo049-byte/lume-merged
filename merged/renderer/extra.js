@@ -99,7 +99,7 @@
   let refreshing = false, refreshQueued = false;
   async function refresh() {
     if (refreshing) { refreshQueued = true; return; } refreshing = true;
-    try { render(await api().getExtraData?.()); const dk = new Date().toDateString(); if (refresh._dk !== dk) { refresh._dk = dk; renderCalendar(); } } // widgets calendar across midnight catch (e) { try { api().reportRuntimeError?.('extra:data', e?.message || String(e)); } catch {} }
+    try { render(await Promise.race([api().getExtraData?.(), new Promise(r=>setTimeout(()=>r(null),8000))])); const dk = new Date().toDateString(); if (refresh._dk !== dk) { refresh._dk = dk; renderCalendar(); } } // widgets calendar across midnight catch (e) { try { api().reportRuntimeError?.('extra:data', e?.message || String(e)); } catch {} }
     finally { refreshing = false; if (refreshQueued) { refreshQueued = false; void refresh(); } }
   }
 
@@ -137,6 +137,6 @@
     $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
     renderCalendar();
     // Delay first data poll so dock startup is never blocked by extras.
-    setTimeout(() => { void refresh(); setInterval(() => { if (document.hidden) return; void refresh(); }, 60000); }, 600); // tucked still polls: unread slide-out depends on it
+    setTimeout(() => { void refresh(); setTimeout(()=>void refresh(),3000); setInterval(() => { if (document.hidden) return; void refresh(); }, 60000); }, 600); // tucked still polls: unread slide-out depends on it
   });
 })();
