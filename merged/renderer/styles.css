@@ -2164,3 +2164,40 @@ body.topbar-window .top-status-bar.fx-paused .island-aurora::after{animation-pla
 /* settings fits window after fancy row added */
 .island-settings{gap:4px}
 .island-set-row{padding:6px 14px}
+
+/* ===== v47 neon sakura theme (user picked 霓虹粒子+樱花) =====
+   Fancy slider neon level: deep-purple base, pink/cyan neon border pulse,
+   sakura petals + stars drifting while expanded (~16, transform/opacity
+   only). Paused/hidden when mini, tucked, fx-paused, reduced-motion. */
+body.topbar-window .top-status-bar[data-fancy="neon"]{
+  background:linear-gradient(160deg,rgba(46,16,84,.94),rgba(24,8,52,.96) 55%,rgba(38,10,66,.94))!important;
+}
+body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::before{
+  background:conic-gradient(from var(--aurora-angle) at 50% 50%,
+    transparent 0deg, rgba(255,80,190,.34) 55deg, rgba(120,60,255,.30) 125deg,
+    rgba(0,240,255,.30) 195deg, transparent 270deg, rgba(255,140,210,.24) 330deg, transparent 360deg)}
+body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::after{
+  animation:neonPulse 2.4s ease-in-out infinite}
+@keyframes neonPulse{
+  0%,100%{box-shadow:inset 0 0 0 2px rgba(255,80,190,.95),inset 0 0 22px rgba(255,60,180,.42),0 0 16px rgba(255,80,190,.45)}
+  50%{box-shadow:inset 0 0 0 2px rgba(0,240,255,.95),inset 0 0 26px rgba(0,220,255,.42),0 0 20px rgba(0,240,255,.5)}}
+.island-sakura{position:absolute;inset:0;border-radius:inherit;overflow:hidden;pointer-events:none;z-index:1;display:none}
+body.topbar-window .top-status-bar[data-fancy="neon"]:not(.is-mini):not(.is-tucked) .island-sakura{display:block}
+.island-sakura i{position:absolute;top:-14px;width:var(--sz);height:var(--sz);opacity:0;
+  animation:sakuraFall var(--dur) linear var(--delay) infinite;will-change:transform,opacity}
+.island-sakura i.petal{border-radius:90% 4px 90% 4px;
+  background:radial-gradient(circle at 30% 30%,rgba(255,214,236,.98),rgba(255,120,190,.92) 62%,rgba(240,70,160,.85));
+  box-shadow:0 0 7px rgba(255,120,200,.75)}
+.island-sakura i.star{border-radius:2px;transform:rotate(45deg);
+  background:radial-gradient(circle,rgba(220,255,255,1),rgba(0,230,255,.9) 60%,rgba(0,180,255,.55));
+  box-shadow:0 0 9px rgba(0,235,255,.95),0 0 16px rgba(255,90,200,.5)}
+@keyframes sakuraFall{
+  0%{transform:translate3d(0,-16px,0) rotate(0deg);opacity:0}
+  10%{opacity:.95}
+  50%{transform:translate3d(var(--sway),130px,0) rotate(calc(var(--spin)/2));opacity:.9}
+  88%{opacity:.75}
+  100%{transform:translate3d(calc(var(--sway)*-.6),270px,0) rotate(var(--spin));opacity:0}}
+body.topbar-window .top-status-bar.fx-paused .island-sakura i,
+body.topbar-window .top-status-bar.is-tucked .island-sakura i{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.island-sakura{display:none!important}
+  body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::after{animation:none!important}}
