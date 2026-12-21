@@ -2506,11 +2506,26 @@ mod platform {
         if t.is_empty() || t.chars().count() > 120 { return None; }
         let path = format!("/api/get?track_name={}&artist_name={}",
             percent_encode_query(t), percent_encode_query(a));
-        let body = winhttp_https_get_json("lrclib.net", &path, 256 * 1024)?;
+        if let Some(body) = winhttp_https_get_json("lrclib.net", &path, 256 * 1024) {
+            if let Ok(v) = serde_json::from_str::<serde_json::Value>(&body) {
+                for key in ["syncedLyrics", "plainLyrics"] {
+                    if let Some(s) = v.get(key).and_then(|x| x.as_str()) {
+                        if !s.trim().is_empty() { return Some(s.chars().take(20000).collect()); }
+                    }
+                }
+            }
+        }
+        // Search fallback: NetEase titles rarely match LRCLIB exactly.
+        let q = if a.is_empty() { t.to_string() } else { format!("{t} {a}") };
+        let spath = format!("/api/search?q={}", percent_encode_query(&q));
+        let body = winhttp_https_get_json("lrclib.net", &spath, 512 * 1024)?;
         let v: serde_json::Value = serde_json::from_str(&body).ok()?;
+        let arr = v.as_array()?;
         for key in ["syncedLyrics", "plainLyrics"] {
-            if let Some(s) = v.get(key).and_then(|x| x.as_str()) {
-                if !s.trim().is_empty() { return Some(s.chars().take(20000).collect()); }
+            for item in arr.iter().take(8) {
+                if let Some(s) = item.get(key).and_then(|x| x.as_str()) {
+                    if !s.trim().is_empty() { return Some(s.chars().take(20000).collect()); }
+                }
             }
         }
         None
