@@ -7418,7 +7418,7 @@ if (isTopBarWindow) {
   devicesPage.querySelector('#islandBtSettings').addEventListener('click',()=>void window.dockAPI?.openTarget?.('ms-settings:bluetooth'));
   // v44: island's own settings (old Dock settings window retired)
   const settingsPage = mkPage('settings', `<h3>灵动岛设置</h3><div class="island-settings">
-    <label class="island-set-row"><span>岛形</span><select id="islandSetShape"><option value="squircle">圆角矩形</option><option value="pill">胶囊</option><option value="notch">贴顶刘海</option></select></label>
+    <label class="island-set-row"><span>岛形</span><select id="islandSetShape"><option value="squircle">圆角矩形</option><option value="pill">胶囊</option><option value="notch">贴顶刘海</option><option value="hud">切角 HUD</option></select></label>
     <label class="island-set-row"><span>天气城市</span><span class="island-set-inline"><input id="islandSetCity" type="text" maxlength="24" placeholder="泰州"><button type="button" id="islandSetCitySave">保存</button></span></label>
     <label class="island-set-row"><span>剪贴板历史</span><input id="islandSetClip" type="checkbox" class="switch"></label>
     <label class="island-set-row"><span>全屏时自动隐藏</span><input id="islandSetFs" type="checkbox" class="switch"></label>
@@ -7652,14 +7652,14 @@ if (isTopBarWindow) {
     islandEl.style.setProperty('--burn-y', `${burnSteps[burnIdx][1]}px`);
   }, 60000);
   // Island shape switching: right-click island cycles pill/squircle/notch
-  const SHAPES = ['pill','squircle','notch'];
+  const SHAPES = ['pill','squircle','notch','hud'];
   islandEl.dataset.shape = SHAPES.includes(localStorage.getItem('lume-island-shape')) ? localStorage.getItem('lume-island-shape') : 'squircle'; // v37 default shell
   islandEl.addEventListener('contextmenu', (e) => {
     if (e.target.closest('input,textarea')) return;
     e.preventDefault();
     const next = SHAPES[(SHAPES.indexOf(islandEl.dataset.shape) + 1) % SHAPES.length];
     islandEl.dataset.shape = next; try { localStorage.setItem('lume-island-shape', next); } catch {}
-    showToast(`岛形：${{pill:'胶囊',squircle:'圆角矩形',notch:'贴顶刘海'}[next]}`);
+    showToast(`岛形：${{pill:'胶囊',squircle:'圆角矩形',notch:'贴顶刘海',hud:'切角 HUD'}[next]}`);
   });
   const islandGear = document.createElement('button');
   islandGear.type = 'button'; islandGear.className = 'island-gear'; islandGear.title = '设置';
