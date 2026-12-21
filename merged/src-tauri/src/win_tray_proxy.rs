@@ -1058,7 +1058,27 @@ mod platform {
 }
 
 #[cfg(windows)]
-pub use platform::{activate_system_tray_icon, list_system_tray_icons, open_native_tray_overflow};
+pub use platform::{activate_system_tray_icon, open_native_tray_overflow};
+
+/// Tray UIA scan is expensive (cross-process COM over the whole taskbar).
+/// Cache 4s + single-flight via the cache lock so rapid drawer opens /
+/// frontend polls don't re-run the full scan every time.
+#[cfg(windows)]
+pub fn list_system_tray_icons() -> TrayProxyListResult {
+    static CACHE: std::sync::Mutex<Option<(std::time::Instant, TrayProxyListResult)>> =
+        std::sync::Mutex::new(None);
+    let Ok(mut guard) = CACHE.lock() else {
+        return platform::list_system_tray_icons();
+    };
+    if let Some((at, ref result)) = *guard {
+        if at.elapsed() < std::time::Duration::from_secs(4) {
+            return result.clone();
+        }
+    }
+    let result = platform::list_system_tray_icons();
+    *guard = Some((std::time::Instant::now(), result.clone()));
+    result
+}
 
 #[cfg(not(windows))]
 pub fn list_system_tray_icons() -> TrayProxyListResult {
