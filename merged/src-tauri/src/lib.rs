@@ -2188,7 +2188,7 @@ async fn cmd_set_media_enabled(
     app: AppHandle,
     shared: State<'_, Arc<SharedApp>>,
     enabled: bool,
-) -> MediaState {
+) -> Result<MediaState, String> {
     shared.state.lock().unwrap().media_enabled = enabled;
     // SMTC query synchronously waits on other apps; keep it off the main thread.
     let state = if enabled {
@@ -2197,7 +2197,7 @@ async fn cmd_set_media_enabled(
         MediaState::default()
     };
     let _ = app.emit("dock:media-state", state.clone());
-    state
+    Ok(state)
 }
 
 #[tauri::command]
