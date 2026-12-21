@@ -12,10 +12,10 @@
   function chip(id, text, title) {
     const el = $(id);
     if (!el) return;
-    if (!text) { el.hidden = true; el.textContent = ''; return; }
+    if (!text) { if (!el.hidden) { el.hidden = true; el.textContent = ''; el.title = ''; } return; }
     el.hidden = false;
-    el.textContent = text;
-    if (title) el.title = title;
+    if (el.textContent !== text) el.textContent = text;
+    if (title && el.title !== title) el.title = title;
   }
 
   let lastSig = '';
@@ -97,7 +97,7 @@
   let refreshing = false, refreshQueued = false;
   async function refresh() {
     if (refreshing) { refreshQueued = true; return; } refreshing = true;
-    try { render(await api().getExtraData?.()); } catch (e) { try { api().reportRuntimeError?.('extra:data', e?.message || String(e)); } catch {} }
+    try { render(await api().getExtraData?.()); const dk = new Date().toDateString(); if (refresh._dk !== dk) { refresh._dk = dk; renderCalendar(); } } // widgets calendar across midnight catch (e) { try { api().reportRuntimeError?.('extra:data', e?.message || String(e)); } catch {} }
     finally { refreshing = false; if (refreshQueued) { refreshQueued = false; void refresh(); } }
   }
 
