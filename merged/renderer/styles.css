@@ -1997,3 +1997,27 @@ body.topbar-window .top-status-bar:not(.is-mini).has-dorm-low #extraDormChip{
 .island-life-items{display:flex;flex-direction:column;gap:7px}
 .island-life-row{display:flex;align-items:center;gap:12px;text-align:left}
 .island-life-key{flex:none;width:76px;color:rgba(255,255,255,.52);font-size:12px;letter-spacing:.06em}
+
+/* ===== v42 user实测修复 ===== */
+.island-satellite{display:none!important}
+body.topbar-window .top-status-bar{transition:width .22s cubic-bezier(.34,1.25,.4,1),height .22s cubic-bezier(.34,1.25,.4,1),border-radius .2s ease,padding .2s ease,transform .2s cubic-bezier(.34,1.25,.4,1),opacity .18s ease}
+body.topbar-window .top-status-bar.is-morphing{will-change:width,height,transform}
+body.topbar-window .top-status-bar.is-morphing .island-gloss{opacity:0!important}
+body.topbar-window .top-status-bar:not(.is-mini){animation:islandExpand .3s cubic-bezier(.22,1.2,.36,1)}
+@keyframes islandExpand{from{transform:translateY(-8px) scale(.965);opacity:.55}60%{opacity:1}to{transform:none;opacity:1}}
+body.topbar-window .top-status-bar.page-enter .island-page:not([hidden]){animation:pageIn .24s cubic-bezier(.22,1,.36,1)}
+@keyframes pageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+/* inner-radius clipping: keep text clear of squircle corners */
+body.topbar-window .top-status-bar .island-page{padding:6px 18px 10px;box-sizing:border-box}
+body.topbar-window .top-status-bar .flyout-header{padding:2px 6px 8px}
+body.topbar-window .top-status-bar[data-page="calendar"] .island-page,
+body.topbar-window .top-status-bar[data-page="weather"] .island-page,
+body.topbar-window .top-status-bar[data-page="countdown"] .island-page,
+body.topbar-window .top-status-bar[data-page="life"] .island-page{height:400px;max-height:400px}
+.island-subtab{position:relative;z-index:5;flex:none}
+.island-nav{position:relative;z-index:5;flex:none}
+/* control centre tidy */
+body.topbar-window .top-status-bar .cc-tile-grid{gap:8px}
+body.topbar-window .top-status-bar .cc-tile{border-radius:16px;padding:10px 4px;background:rgba(255,255,255,.06)}
+body.topbar-window .top-status-bar .cc-mixer-row{padding:5px 8px;border-radius:12px;background:rgba(255,255,255,.04)}
+body.topbar-window .top-status-bar .vol-slider-row{padding:4px 6px}
