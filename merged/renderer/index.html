@@ -162,14 +162,6 @@
           <button class="flyout-mini-btn vol-mute-btn" id="volMuteBtn" type="button" aria-label="静音或取消静音" title="切换静音">🔊</button>
           <input class="vol-range" id="volSliderInput" type="range" min="0" max="100" step="1" value="50" aria-label="系统主音量" />
         </div>
-        <div class="cc-brightness-wrap" id="ccBrightnessWrap" hidden>
-          <div class="cc-row-head"><span id="ccBrightnessLabel">☀ 屏幕亮度</span><output class="flyout-meta" id="ccBrightnessVal">--%</output></div>
-          <input class="vol-range" id="ccBrightnessSlider" type="range" min="0" max="100" step="1" value="70" aria-label="屏幕亮度（外接屏与笔记本）" />
-        </div>
-        <div class="cc-mixer-wrap" id="ccMixerWrap" hidden>
-          <div class="cc-row-head"><span id="ccMixerTitle">🎚 应用混音器</span><span class="flyout-meta" id="ccMixerCount">0</span></div>
-          <div class="cc-mixer-list" id="ccMixerList" role="list" aria-label="单应用音量控制"></div>
-        </div>
         <div class="cc-tile-grid" role="group" aria-label="快捷控制开关">
           <button class="cc-tile" id="ccTileAwake" type="button" aria-pressed="false"><span>☕</span><small>防息屏</small></button>
           <button class="cc-tile" id="ccTileTheme" type="button"><span>☾</span><small>深浅切换</small></button>
@@ -188,7 +180,7 @@
           </div>
         </div>
         <footer class="flyout-footer">
-          <span class="flyout-meta" id="volHint">音量 / 亮度 / 快捷开关</span>
+          <span class="flyout-meta" id="volHint">音量 / 快捷开关</span>
           <button class="text-button" id="volOpenSettingsBtn" type="button">系统声音设置</button>
         </footer>
       </section>
