@@ -202,8 +202,8 @@ function normalizeSettings(value) {
   result.quickSnippets = typeof source.quickSnippets === 'string'
     ? source.quickSnippets.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '').trim().slice(0, 6000)
     : '';
-  result.showWeather = source.showWeather === true;
-  result.weatherCity = boundedString(source.weatherCity, 48);
+  result.showWeather = source.showWeather === undefined ? true : source.showWeather === true;
+  result.weatherCity = boundedString(source.weatherCity, 48) || '泰州'; // v44: old stored ''/false killed weather page
   result.weatherUnit = source.weatherUnit === 'f' ? 'f' : 'c';
   result.glassTexture = ['none', 'aurora', 'sunset', 'ocean', 'cyber', 'paper', 'custom'].includes(source.glassTexture) ? source.glassTexture : 'none';
   result.dockGradStart = typeof source.dockGradStart === 'string' && /^#[a-f\d]{6}$/i.test(source.dockGradStart) ? source.dockGradStart.toUpperCase() : defaultSettings.dockGradStart;
@@ -286,6 +286,7 @@ try {
     localStorage.setItem('lume-merged-v2', '1');
   }
 } catch {}
+try { if (!localStorage.getItem('lume-merged-v44')) { settings.showWeather = true; if (!settings.weatherCity) settings.weatherCity = '泰州'; settings.taskbarMode='off'; settings.hideTaskbar=false; localStorage.setItem('lume-merged-v44','1'); } } catch {}
 const storedDismissedTargets = readJSON(DISMISSED_KEY, []);
 let dismissedTargets = new Set(Array.isArray(storedDismissedTargets) ? storedDismissedTargets.map(safeTarget).filter(Boolean).slice(0, 500) : []);
 let recentItems = normalizeRecent(readJSON(RECENT_KEY, []));
@@ -7110,7 +7111,7 @@ if (isTopBarWindow) {
   }
   let islandIdleTimer = null;
   let islandInteractUntil = 0;
-  const islandHold = (ms=6000) => { islandInteractUntil = Date.now()+ms; };
+  const islandHold = (ms=6000) => { islandInteractUntil = Math.max(islandInteractUntil, Date.now()+ms); };
   let islandLastWake = 0;
   let islandShrinkTimer = null;
   let islandTuckTimer = null;
@@ -7136,6 +7137,7 @@ if (isTopBarWindow) {
   // Single shrink path: page reset must NOT wake the island (that re-expanded it 9s later).
   const shrinkIsland = (force = false) => {
     if (new URLSearchParams(location.search).get('demo')) return; // screenshots stay put
+    if (!force && Date.now() < islandInteractUntil) { clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, Math.max(200, islandInteractUntil - Date.now())); return; } // v44: page-switch/interaction guard, 0.4s retract must not steal clicks
     if (!force && !islandEl?.classList.contains('is-mini') && islandEl?.matches(':hover')) {
       clearTimeout(islandIdleTimer); islandIdleTimer = setTimeout(shrinkIsland, 1000); return;
     }
@@ -7210,13 +7212,13 @@ if (isTopBarWindow) {
   // Completion alerts (pomodoro) must be visible even when tucked away.
   window.__islandAlert = () => { untuckIsland(); islandWake(true); void showIslandPage('focus', { noToggle: true }); };
   window.__shrinkIsland = () => { shrinkIsland(true); scheduleTuck(0); }; // force: screenshot must not capture the island while cursor hovers it
-  islandEl?.addEventListener('pointerdown', () => islandHold(800), true);
+  islandEl?.addEventListener('pointerdown', () => islandHold(2500), true);
   islandEl?.addEventListener('wheel', () => islandHold(800), {passive:true,capture:true});
   islandEl?.addEventListener('scroll', () => islandHold(800), true);
   islandEl?.addEventListener('pointerleave', () => {
     clearTimeout(islandDwellTimer); clearTimeout(islandIdleTimer);
     if (islandEl.classList.contains('is-mini')) { scheduleTuck(1200); return; }
-    islandInteractUntil = 0; // user: mouse leave -> shrink within 0.3-0.5s (v43)
+    // v44: fast retract 400ms, but if user just switched page/clicked, guard wins (shrinkIsland re-checks)
     islandIdleTimer = setTimeout(() => shrinkIsland(), 400);
   });
   islandWake();
@@ -7408,6 +7410,35 @@ if (isTopBarWindow) {
       `<div class="island-item island-life-row" title="${esc(t)}"><span class="island-life-key">${esc(k)}</span><span class="grow">${esc(v)}</span></div>`).join('');
   }
   window.__renderLife = renderLife;
+  // v44: explicit peripheral battery entry (user couldn't find keyboard/mouse)
+  const devicesPage = mkPage('devices', `<h3>外设电量</h3><div class="island-sub">键盘 / 鼠标 / 耳机切到蓝牙连接后显示电量</div><div class="island-items" id="islandDevicesList"></div><div class="island-add-row"><button type="button" id="islandBtSettings">打开蓝牙设置</button></div>`);
+  function renderDevices(){ const el=devicesPage.querySelector('#islandDevicesList'); const bt=(document.querySelector('#extraBtChip')?.textContent||'').replace(/^🎧\s*/,'').trim();
+    const rows = bt ? bt.split(' · ').map(s=>{const m=s.match(/^(.*?)\s+(\d+)%$/); return m?[m[1],m[2]+'%']:[s,''];}) : [['键盘','未检测到（蓝牙连接后显示）'],['鼠标','未检测到（蓝牙连接后显示）'],['耳机','未检测到（蓝牙连接后显示）']];
+    el.innerHTML=rows.map(([k,v])=>`<div class="island-item island-life-row"><span class="island-life-key">${esc(k)}</span><span class="grow">${esc(v)}</span></div>`).join(''); }
+  window.__renderDevices = renderDevices;
+  devicesPage.querySelector('#islandBtSettings').addEventListener('click',()=>void window.dockAPI?.openTarget?.('ms-settings:bluetooth'));
+  // v44: island's own settings (old Dock settings window retired)
+  const settingsPage = mkPage('settings', `<h3>灵动岛设置</h3><div class="island-settings">
+    <label class="island-set-row"><span>岛形</span><select id="islandSetShape"><option value="squircle">圆角矩形</option><option value="pill">胶囊</option><option value="notch">贴顶刘海</option></select></label>
+    <label class="island-set-row"><span>天气城市</span><span class="island-set-inline"><input id="islandSetCity" type="text" maxlength="24" placeholder="泰州"><button type="button" id="islandSetCitySave">保存</button></span></label>
+    <label class="island-set-row"><span>剪贴板历史</span><input id="islandSetClip" type="checkbox" class="switch"></label>
+    <label class="island-set-row"><span>全屏时自动隐藏</span><input id="islandSetFs" type="checkbox" class="switch"></label>
+    <label class="island-set-row"><span>开机自启</span><input id="islandSetLaunch" type="checkbox" class="switch"></label>
+    <div class="island-set-row"><span>外设电量</span><button type="button" id="islandSetDevices">查看键盘/鼠标电量</button></div>
+    <div class="island-set-row"><span>关于</span><small>灵动岛 · 字体 MiSans</small></div>
+    <div class="island-set-row"><span></span><button type="button" id="islandSetQuit" class="island-clear-btn">退出灵动岛</button></div></div>`);
+  function renderIslandSettings(){ settingsPage.querySelector('#islandSetShape').value=islandEl.dataset.shape||'squircle';
+    settingsPage.querySelector('#islandSetCity').value=settings.weatherCity||'泰州';
+    settingsPage.querySelector('#islandSetClip').checked=!!settings.clipboardHistory;
+    settingsPage.querySelector('#islandSetFs').checked=!!settings.hideOnFullscreen;
+    settingsPage.querySelector('#islandSetLaunch').checked=!!settings.launch; }
+  settingsPage.querySelector('#islandSetShape').addEventListener('change',e=>{islandEl.dataset.shape=e.target.value;try{localStorage.setItem('lume-island-shape',e.target.value)}catch{}});
+  settingsPage.querySelector('#islandSetCitySave').addEventListener('click',()=>{settings.weatherCity=settingsPage.querySelector('#islandSetCity').value.trim()||'泰州';settings.showWeather=true;persistPreferences();void refreshWeather({force:true});showToast('天气城市已保存');});
+  settingsPage.querySelector('#islandSetClip').addEventListener('change',e=>{settings.clipboardHistory=e.target.checked;persistPreferences();});
+  settingsPage.querySelector('#islandSetFs').addEventListener('change',e=>{settings.hideOnFullscreen=e.target.checked;persistPreferences();});
+  settingsPage.querySelector('#islandSetLaunch').addEventListener('change',e=>{settings.launch=e.target.checked;persistPreferences();});
+  settingsPage.querySelector('#islandSetDevices').addEventListener('click',()=>void showIslandPage('devices',{noToggle:true}));
+  settingsPage.querySelector('#islandSetQuit').addEventListener('click',()=>void window.dockAPI?.quit?.());
   musePage.querySelector('#islandMuseOpen').addEventListener('click', () => {
     void (window.dockAPI?.openMuseApp ? window.dockAPI.openMuseApp() : window.dockAPI?.openTarget?.('muse://'));
     // Opening Muse counts as read; extra-data poll only re-adds on change.
@@ -7562,7 +7593,7 @@ if (isTopBarWindow) {
   const PAGE_GROUPS = {
     day: [['calendar','日历'],['weather','天气'],['countdown','倒数'],['life','生活']],
     tasks: [['todo','待办'],['focus','专注']],
-    control: [['volume','音频'],['tray','托盘'],['perf','性能']],
+    control: [['volume','音频'],['devices','外设'],['perf','性能']], // v44 tray (Dock residue) removed, peripherals explicit
     clip: [['clip','剪贴板'],['shelf','文件架']],
   };
   const groupOfPage = (name) => Object.keys(PAGE_GROUPS).find(g => PAGE_GROUPS[g].some(([n]) => n === name)) || name;
@@ -7657,12 +7688,12 @@ if (isTopBarWindow) {
   const islandGear = document.createElement('button');
   islandGear.type = 'button'; islandGear.className = 'island-gear'; islandGear.title = '设置';
   islandGear.setAttribute('aria-label', '设置'); islandGear.textContent = '⚙';
-  islandGear.addEventListener('click', () => void window.dockAPI?.openSettings?.());
+  islandGear.addEventListener('click', () => void window.__showIslandPage?.('settings', { noToggle: true })); // v44 island settings, not old Dock window
   islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:196, life:450, muse:282, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, tray:370, perf:362, focus:396 }; // merged pages include the sub-tab row
+  const PAGE_HEIGHT = { home:196, life:450, muse:282, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, devices:360, settings:420, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
-  async function showIslandPage(name, opts = {}) {
+  async function showIslandPage(name, opts = {}) { islandHold(3000); // v44 switching pages must not shrink under cursor
     if (PAGE_GROUPS[name] && !(opts.noToggle && islandPages[name])) name = lastSubOfGroup[name] || PAGE_GROUPS[name][0][0]; // clip is both group+page: subtab click must reach clip page, not bounce to shelf (v43)
     if (!islandPages[name]) name = 'home'; // settings/unknown must never blank the island
     const seq = ++islandPageSeq;
@@ -7693,6 +7724,8 @@ if (isTopBarWindow) {
       if (name === 'shelf') renderShelf();
       if (name === 'muse') syncMusePage();
       if (name === 'life') renderLife();
+      if (name === 'devices') renderDevices();
+      if (name === 'settings') renderIslandSettings();
       syncIslandWindowSize(); scheduleIslandSizeSync(420);
       return;
     }
@@ -7710,7 +7743,7 @@ if (isTopBarWindow) {
     if (target && !target.hidden) target.hidden = true; // force reopen, not toggle-close
     try {
       if (name === 'calendar') await toggleCalendarFlyout();
-      else if (name === 'weather') await toggleWeatherFlyout();
+      else if (name === 'weather') { settings.showWeather = true; if (!settings.weatherCity) settings.weatherCity = '泰州'; await toggleWeatherFlyout(); void refreshWeather({ force: true }); }
       else if (name === 'volume') await toggleVolumeFlyout();
       else if (name === 'tray') await openTrayProxyPopover();
       else if (name === 'focus') await openFocusHubFlyout();
@@ -7835,8 +7868,7 @@ if (isTopBarWindow) {
         void showIslandPage('calendar');
       } else if (islandDemo === 'volume') {
         void showIslandPage('volume');
-      } else if (islandDemo === 'tray') {
-        void showIslandPage('tray');
+      } else if (islandDemo === 'devices' || islandDemo === 'tray') { show('#extraBtChip','🎧 键盘 82% · 鼠标 64% · 耳机 91%'); void showIslandPage('devices', { noToggle: true }); renderDevices();
       } else if (islandDemo === 'focus') {
         show('#tbFocusBtn', '🍅 专注'); void showIslandPage('focus');
       } else if (islandDemo === 'perf') {
@@ -7864,8 +7896,7 @@ if (isTopBarWindow) {
       } else if (islandDemo === 'shelf') {
         try { localStorage.setItem('lume-island-shelf', JSON.stringify(['C:\\示例\\金融学复习.docx','C:\\示例\\课表.pdf','C:\\示例\\截图.png'])); } catch {}
         void showIslandPage('shelf', { noToggle: true });
-      } else if (islandDemo === 'settings') {
-        void window.dockAPI?.openSettings?.();
+      } else if (islandDemo === 'settings') { void showIslandPage('settings', { noToggle: true });
       } else if (islandDemo === 'launcher') {
         void window.dockAPI?.openLauncherFromBar?.();
       }
