@@ -475,6 +475,39 @@
       ls.set('lume-island-walltint', wallTint); void applyWallTint(); window.__islandHold?.(5000); });
   }
 
+  /* ---------- v52 local push API (127.0.0.1:17321) ----------
+     Miku/scripts POST /quota /message /progress; Rust emits
+     island:push, we Peek instantly. Settings shows the address. */
+  try {
+    window.dockAPI?.onIslandPush?.((p) => {
+      if (!p) return;
+      if (p.type === 'quota' && p.quota) {
+        const q = p.quota;
+        window.__islandPeek('✦', `Miku ${q.remainingText || '额度已更新'}`,
+          q.resetDate ? `${q.resetDate} 重置` : '额度已更新', { ms: 3200 });
+      } else if (p.type === 'message' && p.message) {
+        window.__islandPeek(p.message.icon || '✦', p.message.title || 'Miku',
+          p.message.text || '', { ms: p.message.ms || 3500, force: true });
+      } else if (p.type === 'progress' && p.progress) {
+        const pr = p.progress;
+        window.__islandPeek(pr.done ? '✓' : '↓', pr.title || '进度',
+          pr.percent != null ? `${Math.round(pr.percent)}%` : '',
+          { ms: pr.done ? 4000 : 2200, progress: pr.percent ?? undefined,
+            gold: !!pr.done, force: true });
+      }
+    });
+  } catch {}
+  if (settingsBox) {
+    const row = document.createElement('div');
+    row.className = 'island-set-row';
+    row.innerHTML = `<span>本地接口</span><span class="island-set-inline">
+      <small>127.0.0.1:17321 · 额度/消息/进度推送</small></span>`;
+    settingsBox.appendChild(row);
+  }
+  if (demo === 'api') setTimeout(() => {
+    window.__islandPeek('✦', 'Miku 额度剩 21%（接口示例）', '12-22 20:08 重置 · POST /quota', { ms: 9000, force: true });
+  }, 2300);
+
   // demo states for cloud screenshots (default-on features, labelled 示例)
   if (demo === 'peek') setTimeout(() => {
     window.__islandPeek('↓', '正在下载 金融学复习.zip（示例）', '68%', { ms: 9000, progress: 68, force: true });
