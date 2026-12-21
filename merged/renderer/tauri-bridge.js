@@ -76,6 +76,7 @@
     setTopBarHeight: (height) => invoke('cmd_set_top_bar_height', { height: Number(height) || 32 }),
     setTopBarSize: (width, height) => invoke('cmd_set_top_bar_size', { width: Number(width) || 484, height: Number(height) || 252 }),
     getExtraData: () => invoke('cmd_get_extra_data'),
+    onIslandPush: (cb) => subscribe('island:push', (payload) => cb(payload)),
     setDnd: (enabled) => invoke('cmd_set_dnd', { enabled: enabled === true }),
     toggleDesktopIcons: () => invoke('cmd_toggle_desktop_icons'),
     desktopOrganizePlan: () => invoke('cmd_desktop_organize_plan'),
