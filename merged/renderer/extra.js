@@ -64,7 +64,7 @@
     // unread count drives the mini-pill reminder dot + Muse page status.
     const muse = d.muse || {};
     const unreadRaw = Number(muse.unread) || 0; window.__museUnreadRaw = unreadRaw; if (unreadRaw === 0) window.__museReadCount = 0;
-    const unread = unreadRaw > (window.__museReadCount || 0) ? unreadRaw : 0; // read dot must not revive on unrelated data change
+    const unread = Math.max(0, unreadRaw - (window.__museReadCount || 0)); // read dot must not revive on unrelated data change
     const bar = $('#topStatusBar');
     if (bar) bar.classList.toggle('has-muse-unread', unread > 0);
     const museStatus = $('#islandMuseStatus');
@@ -127,14 +127,14 @@
     $('#extraShotBtn')?.addEventListener('click', () => { void api().screenshot?.(); });
     // Dock removed: DND / screenshot must be reachable inside the island.
     $('#ccTileDnd')?.addEventListener('click', () => void toggleDnd());
-    $('#ccTileShot')?.addEventListener('click', (e) => { e.stopPropagation(); window.__suppressWakeUntil = Date.now() + 900;
+    $('#ccTileShot')?.addEventListener('click', (e) => { e.stopPropagation(); window.__suppressWakeUntil = Date.now() + 2500;
       // Tuck the island away first so it isn't in its own screenshot.
       try { window.__shrinkIsland?.(); } catch {}
-      setTimeout(() => { void api().screenshot?.(); }, 500);
+      setTimeout(() => { void api().screenshot?.(); }, 700); // after .42s morph + window shrink
     });
     $('#extraIconsBtn')?.addEventListener('click', () => { void api().toggleDesktopIcons?.(); });
     renderCalendar();
     // Delay first data poll so dock startup is never blocked by extras.
-    setTimeout(() => { void refresh(); setInterval(() => { if (document.hidden) return; if (document.querySelector('#topStatusBar')?.classList.contains('is-tucked')) return; void refresh(); }, 60000); }, 600); // tucked/hidden: no poll // 60s: Muse unread/quota must not lag 5min (bluetooth is Rust-cached 5min)
+    setTimeout(() => { void refresh(); setInterval(() => { if (document.hidden) return; void refresh(); }, 60000); }, 600); // tucked still polls: unread slide-out depends on it
   });
 })();
