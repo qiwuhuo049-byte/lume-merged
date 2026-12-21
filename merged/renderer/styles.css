@@ -2083,3 +2083,68 @@ body.topbar-window .top-status-bar .cal-cell{height:30px}
 body.topbar-window .top-status-bar.is-mini[data-mini-state="volume"]{width:168px}
 body.topbar-window .top-status-bar.is-mini[data-mini-state="dorm"]{width:230px}
 body.topbar-window .top-status-bar.is-mini.is-tucked{transform:translateY(calc(-100% - 5px))}
+
+/* ===== v46 A feel pack + A+B aurora (user: 花里胡哨一点) =====
+   Flowing aurora border (conic-gradient + @property angle) + inner aurora
+   wash + media hue tint. Levels via data-fancy: off/glow/aurora/neon.
+   Animation pauses tucked/hidden/reduced-motion; mini keeps border only. */
+@property --aurora-angle{syntax:"<angle>";initial-value:0deg;inherits:false}
+body.topbar-window .top-status-bar{isolation:isolate}
+.island-aurora{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;overflow:hidden}
+.island-aurora::before{content:"";position:absolute;inset:-40%;
+  background:conic-gradient(from var(--aurora-angle) at 50% 50%,
+    transparent 0deg, rgba(64,224,208,.20) 60deg, rgba(120,140,255,.16) 130deg,
+    rgba(255,120,200,.14) 200deg, transparent 280deg, rgba(64,224,208,.12) 330deg, transparent 360deg);
+  filter:blur(28px);opacity:0;transition:opacity .5s ease}
+body.topbar-window .top-status-bar[data-fancy="glow"] .island-aurora::before{opacity:.45}
+body.topbar-window .top-status-bar[data-fancy="aurora"] .island-aurora::before{opacity:.85;animation:auroraSpin 9s linear infinite}
+body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::before{opacity:1;animation:auroraSpin 5s linear infinite;
+  background:conic-gradient(from var(--aurora-angle) at 50% 50%,
+    transparent 0deg, rgba(0,255,220,.34) 55deg, rgba(140,90,255,.30) 125deg,
+    rgba(255,60,180,.28) 195deg, transparent 270deg, rgba(0,255,220,.22) 330deg, transparent 360deg)}
+@keyframes auroraSpin{to{--aurora-angle:360deg}}
+/* flowing border ring */
+body.topbar-window .top-status-bar::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
+  padding:1.5px;opacity:0;transition:opacity .5s ease;
+  background:conic-gradient(from var(--aurora-angle),
+    rgba(64,224,208,.0),rgba(64,224,208,.85),rgba(120,140,255,.85),rgba(255,120,200,.85),rgba(64,224,208,.0));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;mask-composite:exclude}
+body.topbar-window .top-status-bar[data-fancy="glow"]::after{opacity:.35}
+body.topbar-window .top-status-bar[data-fancy="aurora"]::after{opacity:.9;animation:auroraSpin 7s linear infinite}
+body.topbar-window .top-status-bar[data-fancy="neon"]::after{opacity:1;animation:auroraSpin 3.6s linear infinite;
+  filter:drop-shadow(0 0 6px rgba(255,120,200,.55)) drop-shadow(0 0 10px rgba(64,224,208,.45))}
+/* media page: tint aurora wash with track hue */
+body.topbar-window .top-status-bar[data-page="media"] .island-aurora::before{
+  background:conic-gradient(from var(--aurora-angle) at 50% 50%,
+    transparent 0deg, hsl(var(--media-hue,175) 90% 65%/.30) 70deg,
+    hsl(calc(var(--media-hue,175) + 70) 90% 65%/.24) 160deg, transparent 280deg,
+    hsl(var(--media-hue,175) 90% 65%/.18) 335deg, transparent 360deg)}
+/* pause: tucked / hidden / reduced motion / mini-idle keeps still border */
+body.topbar-window .top-status-bar.is-tucked .island-aurora::before,
+body.topbar-window .top-status-bar.is-tucked::after,
+body.topbar-window .top-status-bar.fx-paused .island-aurora::before,
+body.topbar-window .top-status-bar.fx-paused::after{animation-play-state:paused!important}
+body.topbar-window .top-status-bar.is-mini .island-aurora{display:none}
+@media (prefers-reduced-motion:reduce){
+  .island-aurora::before,body.topbar-window .top-status-bar::after{animation:none!important}
+}
+/* press rebound */
+body.topbar-window .top-status-bar button.fx-press{transform:scale(.96)!important;filter:brightness(1.18)}
+body.topbar-window .top-status-bar button.fx-rebound{transition:transform .32s cubic-bezier(.34,1.8,.4,1)}
+/* nav sliding pill + hover glow (active bg now comes from pill) */
+.island-nav{position:relative}
+.island-nav-pill{position:absolute;top:9px;bottom:6px;left:0;border-radius:14px;pointer-events:none;z-index:0;
+  background:linear-gradient(180deg,rgba(64,224,208,.30),rgba(120,140,255,.20));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 4px 16px rgba(64,224,208,.22);opacity:0;transition:opacity .25s ease}
+.island-nav button{position:relative;z-index:1}
+.island-nav button.is-active{background:transparent;box-shadow:none}
+.island-nav button::before{content:"";position:absolute;inset:0;border-radius:14px;pointer-events:none;opacity:0;transition:opacity .25s ease;
+  background:radial-gradient(70px 44px at var(--gx,50%) 0%,rgba(140,240,225,.20),transparent 70%)}
+.island-nav button:hover::before{opacity:1}
+.island-nav button span{transition:transform .18s ease-out}
+/* pinned (long-press) marker */
+body.topbar-window .top-status-bar.is-pinned{outline:1px solid rgba(64,224,208,.55);outline-offset:-1px}
+.island-set-row input[type="range"]{width:110px;accent-color:#2dd4bf}
+body.topbar-window .top-status-bar>*:not(.island-aurora){position:relative;z-index:1}
+body.topbar-window .top-status-bar>.island-gloss{z-index:3}
