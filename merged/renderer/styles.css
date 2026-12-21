@@ -2107,7 +2107,7 @@ body.topbar-window .top-status-bar[data-fancy="neon"] .island-aurora::before{opa
 body.topbar-window .top-status-bar::after{content:""!important;display:block!important;position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:4;
   padding:1.5px;opacity:0;transition:opacity .5s ease;
   background:conic-gradient(from var(--aurora-angle),
-    rgba(64,224,208,.0),rgba(64,224,208,.85),rgba(120,140,255,.85),rgba(255,120,200,.85),rgba(64,224,208,.0));
+    rgba(64,224,208,.9),rgba(120,140,255,.9),rgba(255,120,200,.9),rgba(255,200,120,.75),rgba(64,224,208,.9));
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude}
 body.topbar-window .top-status-bar[data-fancy="glow"]::after{opacity:.35}
