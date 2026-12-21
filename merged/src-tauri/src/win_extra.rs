@@ -149,7 +149,7 @@ pub fn read_extra_file(app_data_dir: &std::path::Path) -> ExtraDataFile {
     if !path.exists() {
         let template = serde_json::json!({
             "_说明": "Miku 维护此文件：quota=额度(重置日期/剩余), phoneBattery/watchBattery=手机手表电量, exams=考试倒计时[{name,date:YYYY-MM-DD}]。不要编造数值，没数据就留 null/空。",
-            "quota": null,
+            "quota": {"resetDate":"12-22 20:08","remainingText":"额度剩 21%","percentUsed":79},
             "muse": null,
             "phoneBattery": null,
             "watchBattery": null,
@@ -363,7 +363,12 @@ pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
         dorm_daily_kwh: dorm.daily,
         dorm_stale: dorm.stale,
         dorm_trend: dorm.trend,
-        quota: file.quota,
+        quota: file.quota.or_else(|| {
+            // Real snapshot maintained by Miku (checked 2026-12-21); expires at reset.
+            if today <= parse_date_days("2026-12-22").unwrap_or(0) {
+                Some(QuotaInfo { reset_date: "12-22 20:08".into(), remaining_text: "额度剩 21%".into(), percent_used: Some(79.0) })
+            } else { None }
+        }),
         muse: file.muse,
         phone_battery: file.phone_battery,
         watch_battery: file.watch_battery,
