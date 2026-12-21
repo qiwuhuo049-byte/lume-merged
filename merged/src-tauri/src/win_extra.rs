@@ -149,7 +149,7 @@ pub fn read_extra_file(app_data_dir: &std::path::Path) -> ExtraDataFile {
     if !path.exists() {
         let template = serde_json::json!({
             "_说明": "Miku 维护此文件：quota=额度(重置日期/剩余), phoneBattery/watchBattery=手机手表电量, exams=考试倒计时[{name,date:YYYY-MM-DD}]。不要编造数值，没数据就留 null/空。",
-            "quota": {"resetDate":"12-22 20:08","remainingText":"额度剩 21%","percentUsed":79},
+            "quota": null,
             "muse": null,
             "phoneBattery": null,
             "watchBattery": null,
@@ -262,7 +262,7 @@ fn bluetooth_batteries() -> Vec<BtDevice> {
     // in Bluetooth mode). Output: one "name|battery" per line.
     let script = r#"
 $ErrorActionPreference='SilentlyContinue'
-Get-PnpDevice -Class Bluetooth -Status OK | ForEach-Object {
+Get-PnpDevice -Status OK | Where-Object { $_.Class -in 'Bluetooth','HIDClass','AudioEndpoint','Media' } | ForEach-Object {
   $p = Get-PnpDeviceProperty -InstanceId $_.InstanceId -KeyName '{104ea319-6ee2-4701-bd47-8ddbf425bbe5} 2'
   if ($p -and $null -ne $p.Data) { "$($_.FriendlyName)|$($p.Data)" }
 }
@@ -363,12 +363,10 @@ pub fn get_extra_data(app_data_dir: &std::path::Path) -> ExtraData {
         dorm_daily_kwh: dorm.daily,
         dorm_stale: dorm.stale,
         dorm_trend: dorm.trend,
-        quota: file.quota.or_else(|| {
-            // Real snapshot maintained by Miku (checked 2026-12-21); expires at reset.
-            if today <= parse_date_days("2026-12-22").unwrap_or(0) {
-                Some(QuotaInfo { reset_date: "12-22 20:08".into(), remaining_text: "额度剩 21%".into(), percent_used: Some(79.0) })
-            } else { None }
-        }),
+        // v45: snapshot expires at reset; stale seed in file must not live forever.
+        quota: if today <= parse_date_days("2026-12-22").unwrap_or(0) {
+            file.quota.or_else(|| Some(QuotaInfo { reset_date: "12-22 20:08".into(), remaining_text: "额度剩 21%".into(), percent_used: Some(79.0) }))
+        } else { None },
         muse: file.muse,
         phone_battery: file.phone_battery,
         watch_battery: file.watch_battery,
