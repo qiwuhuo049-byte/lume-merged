@@ -2204,3 +2204,7 @@ body.topbar-window .top-status-bar.is-tucked .island-sakura i{animation-play-sta
 /* v47 fix: sakura layer was forced position:relative by island child rule */
 body.topbar-window .top-status-bar>.island-sakura{position:absolute;inset:0;z-index:1}
 body.topbar-window .top-status-bar>.island-aurora{position:absolute;z-index:0}
+
+/* demo screenshot: force particles even if CI reports reduced-motion */
+body.topbar-window .top-status-bar.fx-force .island-sakura{display:block!important}
+body.topbar-window .top-status-bar.fx-force .island-sakura i{animation-play-state:running!important}
