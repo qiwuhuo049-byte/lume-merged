@@ -466,7 +466,7 @@
         <option value="autumn">秋枫</option><option value="winter">冬雪</option>
         <option value="off">关</option></select>
       <label class="season-wall"><input type="checkbox" id="wallTintChk">壁纸取色</label></span>`;
-    settingsBox.appendChild(row);
+    settingsBox.insertBefore(row, settingsBox.children[2] || null);
     const sel = row.querySelector('#seasonSel'); sel.value = seasonPref;
     sel.addEventListener('change', () => { seasonPref = sel.value;
       ls.set('lume-island-season', seasonPref); applySeason(); window.__islandHold?.(5000); });
