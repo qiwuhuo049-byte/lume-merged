@@ -2063,3 +2063,7 @@ body.topbar-window .top-status-bar .island-subtab{margin-inline:8px}
 .island-set-row button{background:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.14);
   color:#fff;border-radius:10px;padding:6px 12px;font-size:12.5px;cursor:pointer}
 .island-set-row small{color:rgba(255,255,255,.55)}
+/* v44.1 screenshot fixes: devices button squashed, settings nav clipped */
+.island-add-row button{min-height:36px;padding:8px 16px;flex:none}
+.island-set-row{padding:8px 14px}
+.island-settings{gap:6px}
