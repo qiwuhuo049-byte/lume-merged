@@ -7431,7 +7431,7 @@ if (isTopBarWindow) {
     settingsPage.querySelector('#islandSetLaunch').checked=!!settings.launch; }
   settingsPage.querySelector('#islandSetShape').addEventListener('change',e=>{islandEl.dataset.shape=e.target.value;try{localStorage.setItem('lume-island-shape',e.target.value)}catch{}});
   settingsPage.querySelector('#islandSetCitySave').addEventListener('click',()=>{settings.weatherCity=settingsPage.querySelector('#islandSetCity').value.trim()||'泰州';settings.showWeather=true;persistPreferences();void refreshWeather({force:true});showToast('天气城市已保存');});
-  settingsPage.querySelector('#islandSetClip').addEventListener('change',e=>{settings.clipboardHistory=e.target.checked;persistPreferences();});
+  settingsPage.querySelector('#islandSetClip').addEventListener('change',e=>{settings.clipboardHistory=e.target.checked;persistPreferences();void window.dockAPI?.setClipboardHistory?.(e.target.checked);});
   settingsPage.querySelector('#islandSetFs').addEventListener('change',e=>{settings.hideOnFullscreen=e.target.checked;persistPreferences();});
   settingsPage.querySelector('#islandSetLaunch').addEventListener('change',e=>{settings.launch=e.target.checked;persistPreferences();});
   settingsPage.querySelector('#islandSetDevices').addEventListener('click',()=>void showIslandPage('devices',{noToggle:true}));
