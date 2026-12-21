@@ -2392,3 +2392,7 @@ body.topbar-window .top-status-bar.is-sucking{animation:blackHole .42s cubic-bez
   body.topbar-window .top-status-bar.is-sucking{animation:none}
   body.topbar-window .top-status-bar.is-tilting{transform:none}
 }
+/* v50 fix: settings+workshop scroll inside island, nav never clipped */
+body.topbar-window .top-status-bar[data-page="settings"] .island-page{
+  max-height:398px;overflow-y:auto;scrollbar-width:none}
+body.topbar-window .top-status-bar[data-page="settings"] .island-page::-webkit-scrollbar{display:none}
