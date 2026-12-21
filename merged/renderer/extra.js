@@ -12,7 +12,7 @@
   function chip(id, text, title) {
     const el = $(id);
     if (!el) return;
-    if (!text) { el.hidden = true; return; }
+    if (!text) { el.hidden = true; el.textContent = ''; return; }
     el.hidden = false;
     el.textContent = text;
     if (title) el.title = title;
@@ -23,12 +23,11 @@
     if (!d) return;
     const sig = JSON.stringify(d);
     if (sig === lastSig) return; // no DOM writes when nothing changed
-    lastSig = sig;
     dnd = d.dnd === true;
     const btSeen = new Set();
-    const bt = (d.bluetooth || [])
+    const bt = (Array.isArray(d.bluetooth) ? d.bluetooth : [])
       .filter((b) => b.battery != null)
-      .map((b) => `${shortName(b.name)} ${Math.max(0, Math.min(100, b.battery))}%`)
+      .map((b) => `${shortName(b.name)} ${Math.round(Math.max(0, Math.min(100, b.battery)))}%`)
       .filter((t) => !btSeen.has(t) && btSeen.add(t)).sort().slice(0, 3)
       .join(' · ');
     chip('#extraBtChip', bt ? `🎧 ${bt}` : '', '蓝牙外设电量（鼠标/键盘/耳机切蓝牙后显示）');
@@ -38,11 +37,11 @@
     const dormEl = $('#extraDormChip');
     if (dormEl) dormEl.classList.toggle('is-low', d.dormKwh != null && d.dormKwh < 10);
     const pw = [
-      d.phoneBattery != null ? `手机 ${d.phoneBattery}%` : '',
-      d.watchBattery != null ? `手表 ${d.watchBattery}%` : '',
+      d.phoneBattery != null ? `手机 ${Math.round(Math.max(0, Math.min(100, d.phoneBattery)))}%` : '',
+      d.watchBattery != null ? `手表 ${Math.round(Math.max(0, Math.min(100, d.watchBattery)))}%` : '',
     ].filter(Boolean).join(' · ');
     chip('#extraPhoneChip', pw ? `📱 ${pw}` : '', '手机/手表电量（由 Miku 维护数据文件）');
-    const exam = (d.exams || []).filter((e) => e.daysLeft != null && e.daysLeft >= 0).sort((a, b) => a.daysLeft - b.daysLeft)[0]; // nearest exam, not first in file
+    const exam = (Array.isArray(d.exams) ? d.exams : []).filter((e) => e.daysLeft != null && e.daysLeft >= 0).sort((a, b) => a.daysLeft - b.daysLeft)[0]; // nearest exam, not first in file
     chip('#extraExamChip',
       exam ? `${exam.name} ${exam.daysLeft}天` : '',
       exam ? `${exam.name}：${exam.date}，还有 ${exam.daysLeft} 天` : '');
@@ -84,6 +83,7 @@
       dndTile.setAttribute('aria-pressed', String(dnd));
       const lbl = dndTile.querySelector('small'); if (lbl) lbl.textContent = dnd ? '勿扰中' : '勿扰';
     }
+    lastSig = sig; // only after successful render, else a throw would freeze chips
   }
 
   function shortName(name) {
@@ -94,11 +94,11 @@
     return n.slice(0, 8);
   }
 
-  let refreshing = false;
+  let refreshing = false, refreshQueued = false;
   async function refresh() {
-    if (refreshing) return; refreshing = true;
+    if (refreshing) { refreshQueued = true; return; } refreshing = true;
     try { render(await api().getExtraData?.()); } catch (e) { try { api().reportRuntimeError?.('extra:data', e?.message || String(e)); } catch {} }
-    finally { refreshing = false; }
+    finally { refreshing = false; if (refreshQueued) { refreshQueued = false; void refresh(); } }
   }
 
   function renderCalendar() {
