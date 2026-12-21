@@ -1026,8 +1026,11 @@ async fn cmd_get_extra_data(app: AppHandle) -> win_extra::ExtraData {
 }
 
 #[tauri::command]
-fn cmd_set_dnd(enabled: bool) -> bool {
-    std::panic::catch_unwind(|| win_extra::set_dnd(enabled)).unwrap_or(false)
+async fn cmd_set_dnd(enabled: bool) -> bool {
+    // COM audio-session enumeration must not block the UI/main thread.
+    tauri::async_runtime::spawn_blocking(move || std::panic::catch_unwind(|| win_extra::set_dnd(enabled)).unwrap_or(false))
+        .await
+        .unwrap_or(false)
 }
 
 #[tauri::command]
@@ -2181,14 +2184,15 @@ fn cmd_cancel_update() {
 }
 
 #[tauri::command]
-fn cmd_set_media_enabled(
+async fn cmd_set_media_enabled(
     app: AppHandle,
     shared: State<'_, Arc<SharedApp>>,
     enabled: bool,
 ) -> MediaState {
     shared.state.lock().unwrap().media_enabled = enabled;
+    // SMTC query synchronously waits on other apps; keep it off the main thread.
     let state = if enabled {
-        query_media_state()
+        tauri::async_runtime::spawn_blocking(query_media_state).await.unwrap_or_default()
     } else {
         MediaState::default()
     };
@@ -2197,8 +2201,10 @@ fn cmd_set_media_enabled(
 }
 
 #[tauri::command]
-fn cmd_control_media(app: AppHandle, action: String) -> BasicResult {
-    let res = control_media(&action);
+async fn cmd_control_media(app: AppHandle, action: String) -> BasicResult {
+    let res = tauri::async_runtime::spawn_blocking(move || control_media(&action))
+        .await
+        .unwrap_or(BasicResult { ok: false, message: Some("media control failed".into()), count: None, canceled: None });
     if res.ok {
         let app_clone = app.clone();
         std::thread::spawn(move || {
