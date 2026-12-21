@@ -409,6 +409,72 @@
       }
     });
   }
+
+  /* ---------- J: seasonal edge effects + wallpaper tint (v51) ----------
+     Default ON (auto by month): spring sakura / summer vine /
+     autumn maple / winter snow. 12 particles, transform/opacity
+     only, paused mini/tucked/hidden/reduced-motion. Wallpaper
+     accent via existing Rust cmd, refresh 10min, custom theme wins. */
+  const SEASONS = { spring: '春樱', summer: '夏藤', autumn: '秋枫', winter: '冬雪' };
+  const autoSeason = () => { const m = new Date().getMonth() + 1;
+    return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter'; };
+  let seasonPref = ls.get('lume-island-season', 'auto'); // auto|spring|summer|autumn|winter|off
+  let wallTint = ls.get('lume-island-walltint', true);
+  const seasonLayer = document.createElement('div');
+  seasonLayer.className = 'island-season'; seasonLayer.setAttribute('aria-hidden', 'true');
+  { let sd = 20261222; const r2 = () => { sd = (sd * 1103515245 + 12345) % 2147483648; return sd / 2147483648; };
+    for (let i = 0; i < 12; i++) { const p = document.createElement('i');
+      p.style.left = `${(3 + r2() * 94).toFixed(1)}%`;
+      p.style.setProperty('--sz', `${(6 + r2() * 8).toFixed(1)}px`);
+      p.style.setProperty('--dur', `${(7 + r2() * 8).toFixed(1)}s`);
+      p.style.setProperty('--delay', `${(-r2() * 14).toFixed(1)}s`);
+      p.style.setProperty('--sway', `${(8 + r2() * 24).toFixed(0)}px`);
+      p.style.setProperty('--spin', `${(120 + r2() * 300).toFixed(0)}deg`);
+      seasonLayer.appendChild(p); }
+    // vine curls on both top corners (summer), CSS shows per season
+    for (const side of ['l', 'r']) { const v = document.createElement('b');
+      v.className = `season-vine ${side}`; v.textContent = '❦'; seasonLayer.appendChild(v); } }
+  island.prepend(seasonLayer);
+  const applySeason = () => {
+    const cur = seasonPref === 'off' ? 'off' : seasonPref === 'auto' ? autoSeason() : seasonPref;
+    island.dataset.season = cur;
+    if (demo === 'season') { island.dataset.season = 'winter'; island.classList.add('fx-force'); }
+  };
+  applySeason();
+  const applyWallTint = async () => {
+    if (!wallTint || island.classList.contains('has-custom-theme')) {
+      island.classList.remove('has-wall-tint'); return; }
+    try {
+      const res = await window.dockAPI?.extractWallpaperAccent?.();
+      const pal = (res?.palette || []).filter(c => /^#[0-9a-f]{6}$/i.test(c));
+      if (pal.length) {
+        island.style.setProperty('--wall-a', pal[0]);
+        island.style.setProperty('--wall-b', pal[1] || pal[0]);
+        island.classList.add('has-wall-tint');
+      }
+    } catch {}
+  };
+  void applyWallTint();
+  setInterval(() => { if (!document.hidden) void applyWallTint(); }, 600000);
+  if (settingsBox) {
+    const row = document.createElement('div');
+    row.className = 'island-set-row';
+    row.innerHTML = `<span>季节特效</span><span class="island-set-inline">
+      <select id="seasonSel" aria-label="季节特效">
+        <option value="auto">自动（${SEASONS[autoSeason()]}）</option>
+        <option value="spring">春樱</option><option value="summer">夏藤</option>
+        <option value="autumn">秋枫</option><option value="winter">冬雪</option>
+        <option value="off">关</option></select>
+      <label class="season-wall"><input type="checkbox" id="wallTintChk">壁纸取色</label></span>`;
+    settingsBox.appendChild(row);
+    const sel = row.querySelector('#seasonSel'); sel.value = seasonPref;
+    sel.addEventListener('change', () => { seasonPref = sel.value;
+      ls.set('lume-island-season', seasonPref); applySeason(); window.__islandHold?.(5000); });
+    const chk = row.querySelector('#wallTintChk'); chk.checked = !!wallTint;
+    chk.addEventListener('change', () => { wallTint = chk.checked;
+      ls.set('lume-island-walltint', wallTint); void applyWallTint(); window.__islandHold?.(5000); });
+  }
+
   // demo states for cloud screenshots (default-on features, labelled 示例)
   if (demo === 'peek') setTimeout(() => {
     window.__islandPeek('↓', '正在下载 金融学复习.zip（示例）', '68%', { ms: 9000, progress: 68, force: true });
