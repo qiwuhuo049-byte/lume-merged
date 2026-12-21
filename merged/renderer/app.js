@@ -7666,7 +7666,7 @@ if (isTopBarWindow) {
   islandGear.addEventListener('click', () => void window.__showIslandPage?.('settings', { noToggle: true })); // v44 island settings, not old Dock window
   islandHome.appendChild(islandGear);
   let islandCurrentPage = 'home';
-  const PAGE_HEIGHT = { home:222, life:450, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, devices:360, settings:420, perf:362, focus:396 }; // merged pages include the sub-tab row
+  const PAGE_HEIGHT = { home:222, life:450, calendar:450, weather:450, media:282, todo:388, countdown:450, clip:368, shelf:368, volume:438, devices:360, settings:472, perf:362, focus:396 }; // merged pages include the sub-tab row
   let islandPageSeq = 0;
   async function showIslandPage(name, opts = {}) { islandHold(700); // v44 switching pages must not shrink under cursor
     if (PAGE_GROUPS[name] && !(opts.noToggle && islandPages[name])) name = name==='clip' ? 'clip' : (lastSubOfGroup[name] || PAGE_GROUPS[name][0][0]); // v45 nav 剪贴板 always opens clipboard, not remembered shelf // clip is both group+page: subtab click must reach clip page, not bounce to shelf (v43)
